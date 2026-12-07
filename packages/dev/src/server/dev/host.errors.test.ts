@@ -106,7 +106,7 @@ describe.each([2, 0])(
       const logged = error.mock.calls.map((args) => args.join(" ")).join("\n");
       expect(logged).not.toContain("App worker stopped");
       // A worker logs on its own stdio, so only this thread's log shows here.
-      if (workers === 0) expect(logged).toContain("/preview/annie/broken.tar");
+      if (workers === 0) expect(logged).toContain("broken annie");
     });
   },
 );

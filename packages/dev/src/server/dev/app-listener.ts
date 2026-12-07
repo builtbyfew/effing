@@ -5,12 +5,13 @@ import type { ServerBuild } from "react-router";
 /**
  * The dev app's request listener, on this thread or an app worker's.
  *
- * React Router's listener streams a response's body without catching its
- * errors, so an fn that fails once its response has started (an annie that
- * throws after its first frame) would reject unhandled, and stop the dev
- * server or the app worker along with every other request it serves. Log the
- * error instead, and abort the response so the client sees it failed rather
- * than a clean, truncated end.
+ * Before 7.18.6, React Router's listener streamed a response's body without
+ * catching its errors, so an fn that fails once its response has started (an
+ * annie that throws after its first frame) would reject unhandled, and stop
+ * the dev server or the app worker along with every other request it serves.
+ * Since 7.18.6 the listener logs such an error and aborts the response
+ * itself; this wrapper still does the same for anything that escapes it, so
+ * the client sees a failure rather than a clean, truncated end.
  */
 export function createAppListener(build: ServerBuild): http.RequestListener {
   const listener = createRequestListener({ build, mode: "development" });

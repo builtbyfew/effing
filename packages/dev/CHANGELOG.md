@@ -1,5 +1,16 @@
 # @effing/dev
 
+## 0.50.0
+
+### Patch Changes
+
+- 9020430: Upgrade `react-router` and `@react-router/*` to 7.18.7, which fixes prototype pollution in the turbo-stream deserializer and an unauthenticated denial of service during SSR in the dev server. An fn that fails mid-stream is now logged by React Router itself, with the error but without the request URL.
+  - @effing/effie@0.50.0
+  - @effing/fn@0.50.0
+  - @effing/serde@0.50.0
+  - @effing/annie-player@0.50.0
+  - @effing/effie-preview@0.50.0
+
 ## 0.49.0
 
 ### Patch Changes

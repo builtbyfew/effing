@@ -9,9 +9,11 @@ import type { ServerBuild } from "react-router";
  * catching its errors, so an fn that fails once its response has started (an
  * annie that throws after its first frame) would reject unhandled, and stop
  * the dev server or the app worker along with every other request it serves.
- * Since 7.18.6 the listener logs such an error and aborts the response
- * itself; this wrapper still does the same for anything that escapes it, so
- * the client sees a failure rather than a clean, truncated end.
+ * Since 7.18.6 the listener catches such an error itself: it logs it (without
+ * the request URL) and aborts the response, or sends a 500 if no headers went
+ * out yet. This wrapper is now only a safety net in case the listener ever
+ * rejects again, so the client still sees a failure rather than a clean,
+ * truncated end.
  */
 export function createAppListener(build: ServerBuild): http.RequestListener {
   const listener = createRequestListener({ build, mode: "development" });

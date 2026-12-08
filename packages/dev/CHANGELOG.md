@@ -1,5 +1,15 @@
 # @effing/dev
 
+## 0.50.1
+
+### Patch Changes
+
+- @effing/effie-preview@0.50.1
+- @effing/effie@0.50.1
+- @effing/fn@0.50.1
+- @effing/serde@0.50.1
+- @effing/annie-player@0.50.1
+
 ## 0.50.0
 
 ### Patch Changes

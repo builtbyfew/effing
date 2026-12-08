@@ -195,7 +195,7 @@ describe("EffieRenderer background color guard", () => {
     const command = buildCommand("#ff0000");
     const colorInput = command.inputs.find((input) => input.type === "color");
     expect(colorInput?.preArgs).toContain(
-      "color=#ff0000:size=100x100:rate=30,format=rgb24",
+      "color=#ff0000:size=100x100:rate=30,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv",
     );
   });
 
@@ -413,6 +413,24 @@ describe("EffieRenderer output colour", () => {
     expect(arg("-color_primaries")).toBe("bt709");
     expect(arg("-color_trc")).toBe("bt709");
     expect(arg("-color_range")).toBe("tv");
+  });
+
+  test("an untagged video background is read as BT.709", () => {
+    const effie = makeEffie({});
+    effie.background = { type: "video", source: "https://example.com/bg.mp4" };
+    const renderer = new EffieRenderer(effie);
+    const { inputs } = (
+      renderer as unknown as {
+        buildFFmpegCommand: (
+          out: string,
+          scale: number,
+        ) => { inputs: { preArgs: string[]; type: string }[] };
+      }
+    ).buildFFmpegCommand("out.mp4", 1);
+    const video = inputs.find((input) => input.type === "video");
+    const i = video?.preArgs.indexOf("-colorspace") ?? -1;
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(video?.preArgs[i + 1]).toBe("bt709");
   });
 
   test("the last filters convert to BT.709 and tag the frames", () => {

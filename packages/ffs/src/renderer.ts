@@ -363,7 +363,12 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       return {
         index: inputIndex,
         source: background.source,
-        preArgs: ["-stream_loop", "-1"],
+        // A video without colour tags is read as BT.709, as browsers and
+        // phones play it, rather than as BT.601, FFmpeg's default, which
+        // would convert its pixels to BT.709 a second time (see
+        // yuvFormatFilter). The decoder only takes this when the stream
+        // names no colour space itself.
+        preArgs: ["-colorspace", "bt709", "-stream_loop", "-1"],
         type: "video",
       };
     }
@@ -384,10 +389,11 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         "-f",
         "lavfi",
         "-i",
-        // Generated in RGB (the source's default is BT.601 YUV), so the
-        // background chain converts it to BT.709 straight from RGB (see
-        // yuvFormatFilter).
-        `color=${background.color}:size=${frameWidth}x${frameHeight}:rate=${this.effieData.fps},format=rgb24`,
+        // Generated in BT.709 (see yuvFormatFilter): the source fills its
+        // frames in the colour space it's asked for, and left to itself it
+        // would pick BT.601, which the background chain would then have to
+        // convert, a little less precisely, on every frame.
+        `color=${background.color}:size=${frameWidth}x${frameHeight}:rate=${this.effieData.fps},${yuvFormatFilter("yuv420p")}`,
       ],
       type: "color",
     };

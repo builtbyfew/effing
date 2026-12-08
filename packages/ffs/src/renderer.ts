@@ -41,13 +41,54 @@ const IMAGE_LOOP_FILTER = "loop=loop=-1:size=1";
 const ANIMATION_FRAME_NORMALISER = "scale=w=iw:h=ih:eval=init";
 
 /**
+ * Converts frames to a YUV pixel format with the BT.709 matrix in limited
+ * (tv) range. The output is tagged BT.709 (see OUTPUT_COLOR_FILTER), the
+ * matrix browsers and phones assume for HD video anyway, so every
+ * conversion to YUV in the graph must use it: left to its defaults, FFmpeg
+ * converts RGB with the BT.601 matrix, which shifts every colour (reds the
+ * most) when the video is decoded as BT.709. The colour space is
+ * negotiated like the pixel format (FFmpeg 7.1 or newer), so the scaler
+ * FFmpeg inserts converts an RGB source (a PNG, a colour background)
+ * straight to BT.709, and a YUV source tagged with another matrix (a
+ * BT.601 JPEG or video) from that matrix. Converting RGB to BT.601 first
+ * and BT.601 to BT.709 at the end instead would cost a few levels of
+ * precision per channel.
+ */
+function yuvFormatFilter(pixFmt: "yuv420p" | "yuva420p"): string {
+  return `format=pix_fmts=${pixFmt}:color_spaces=bt709:color_ranges=tv`;
+}
+
+/**
+ * The last filters before the encoder: frames in yuv420p, BT.709 limited
+ * range, tagged with BT.709 primaries and transfer too. The frames already
+ * are BT.709 (see yuvFormatFilter); the scale makes sure of it, converting
+ * any frame that isn't, so the matrix the pixels were converted with always
+ * matches the tags. The encoder takes the tags from the frames (the first
+ * frame decides), so they're set on the frames, and the output arguments
+ * set them as well (see buildOutputArgs).
+ */
+const OUTPUT_COLOR_FILTER = [
+  "scale=out_color_matrix=bt709:out_range=tv",
+  "format=yuv420p",
+  "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
+].join(",");
+
+/**
  * The pixel format of a layer's frames: yuva420p, which overlay takes anyway
  * (see buildLayerFilters), or, for an opaque layer that becomes its
  * segment's base instead of being overlaid (see baseLayerIndex), yuv420p,
  * the same frames without the alpha plane.
+ *
+ * A layer scaled with premultiplied alpha (see imageScaleFilters) leaves the
+ * scale in an alpha format (yuva444p for a JPEG), and swscale converts that
+ * to BT.709 through RGB, which rounds a little differently with an alpha
+ * plane in the output than without. A scaled base layer therefore goes
+ * through yuva420p as well, so its frames stay the same as overlaid ones.
  */
-function layerFormatFilter(opaque: boolean): string {
-  return `format=${opaque ? "yuv420p" : "yuva420p"}`;
+function layerFormatFilter(opaque: boolean, scaled: boolean): string {
+  if (!opaque) return yuvFormatFilter("yuva420p");
+  if (!scaled) return yuvFormatFilter("yuv420p");
+  return `${yuvFormatFilter("yuva420p")},${yuvFormatFilter("yuv420p")}`;
 }
 
 /** Scales a layer to floor(w * scaleFactor) x floor(h * scaleFactor), min 1. */
@@ -122,7 +163,7 @@ function animationChainHead(
   opaque: boolean,
 ): string[] {
   if (scaleFactor === 1) {
-    return [ANIMATION_FRAME_NORMALISER, layerFormatFilter(opaque), trim];
+    return [ANIMATION_FRAME_NORMALISER, layerFormatFilter(opaque, false), trim];
   }
   return [
     trim,
@@ -131,7 +172,7 @@ function animationChainHead(
     layerScaleFilter(scaleFactor),
     "unpremultiply=inplace=1",
     // An overlaid layer is converted by the overlay.
-    ...(opaque ? [layerFormatFilter(opaque)] : []),
+    ...(opaque ? [layerFormatFilter(opaque, true)] : []),
   ];
 }
 
@@ -148,14 +189,13 @@ const OPAQUE_EFFECTS = new Set<EffieEffect["type"]>([
 /**
  * Frame properties for the frames of a segment's base layer (see
  * baseLayerIndex). Overlaid on the background, the segment's frames kept the
- * background's properties, and a colour background's frames carry no colour
- * space and no side data. A layer's frames do (a JPEG's colour space and ICC
- * profile, say), and the frame that reaches the encoder first decides how
- * the output is tagged, so clear them: an output that starts with a base
- * layer stays tagged (and played back) the same way.
+ * background's side data, and a colour background's frames carry none. A
+ * layer's frames can (a JPEG's ICC profile, say), and the frame that reaches
+ * the encoder first decides how the output is tagged, so drop it. The colour
+ * space and range need nothing: every layer is converted to BT.709 limited
+ * range, overlaid or not (see yuvFormatFilter).
  */
-const BASE_LAYER_FRAME_PROPS =
-  "setparams=colorspace=unknown,sidedata=mode=delete";
+const BASE_LAYER_FRAME_PROPS = "sidedata=mode=delete";
 
 export type EffieRendererOptions = {
   /**
@@ -323,7 +363,16 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       return {
         index: inputIndex,
         source: background.source,
-        preArgs: ["-stream_loop", "-1"],
+        // A video without colour tags is read as BT.709, as browsers and
+        // phones play HD video, rather than as BT.601, FFmpeg's default,
+        // which would convert its pixels to BT.709 a second time (see
+        // yuvFormatFilter). This is the decoder's default colour space:
+        // H.264 and MPEG-4 part 2 decoders keep it when the bitstream names
+        // none (it then also wins over a colour space that only the
+        // container names), while HEVC, VP9 and ProRes decoders always set
+        // their own, so an untagged video in those codecs is still read as
+        // BT.601.
+        preArgs: ["-colorspace", "bt709", "-stream_loop", "-1"],
         type: "video",
       };
     }
@@ -344,7 +393,11 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         "-f",
         "lavfi",
         "-i",
-        `color=${background.color}:size=${frameWidth}x${frameHeight}:rate=${this.effieData.fps}`,
+        // Generated in BT.709 (see yuvFormatFilter): the source fills its
+        // frames in the colour space it's asked for, and left to itself it
+        // would pick BT.601, which the background chain would then have to
+        // convert, a little less precisely, on every frame.
+        `color=${background.color}:size=${frameWidth}x${frameHeight}:rate=${this.effieData.fps},${yuvFormatFilter("yuv420p")}`,
       ],
       type: "color",
     };
@@ -362,13 +415,20 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       this.effieData.fps.toString(),
       "-pix_fmt",
       "yuv420p",
-      // Pin the output to limited (tv) range. Since FFmpeg 7.1 colour range is
+      // Limited (tv) range, BT.709, as the frames are converted and tagged
+      // (see OUTPUT_COLOR_FILTER). Since FFmpeg 7.1 colour range is
       // negotiated separately from the pixel format: a full-range JPEG source
       // (yuvj420p) anywhere in the graph would otherwise make the whole output
       // full range, encoded as yuvj420p/pc — FFmpeg <= 6.1 always emitted
       // limited range here.
       "-color_range",
       "tv",
+      "-colorspace",
+      "bt709",
+      "-color_primaries",
+      "bt709",
+      "-color_trc",
+      "bt709",
       "-preset",
       "fast",
       "-crf",
@@ -457,20 +517,15 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
    * frame (at full opacity, the blend yields the layer's pixels).
    *
    * Only a colour background is replaced. Overlaid, the segment's frames
-   * carry the background's colour properties, which the base layer's get
-   * too (see BASE_LAYER_FRAME_PROPS) when that background is a colour. A video
-   * or image background has its own colour space, range and side data,
-   * which would then no longer reach the output (the encoder tags the
-   * stream from its first frame) or set the colour conversion of the layers
-   * above, so such a segment keeps the overlay.
+   * carry the background's side data, which the base layer's lose too (see
+   * BASE_LAYER_FRAME_PROPS) when that background is a colour. A video or
+   * image background can have its own (an ICC profile, say), which would
+   * then no longer reach the output (the encoder tags the stream from its
+   * first frame), so such a segment keeps the overlay.
    *
-   * The frames are the same as the overlay's, bit for bit, when FFmpeg
-   * negotiates the same colour range for the layer either way, as it does
-   * for JPEG layers. Overlaid, a layer shares its range with the
-   * background and the other layers it's connected to through overlays and
-   * the global background's split, though, so the range can differ (an RGB
-   * image in a graph with JPEG layers), and the frames then differ by the
-   * rounding of the range conversion.
+   * The frames are the same as the overlay's, bit for bit: the layer is
+   * converted to BT.709 limited range either way (see yuvFormatFilter), and
+   * through the same alpha format when it's scaled (see layerFormatFilter).
    */
   private baseLayerIndex(
     segment: EffieData<EffieSources<U>, U>["segments"][0],
@@ -545,7 +600,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         ...(layer.type === "image"
           ? [
               ...imageScaleFilters(scaleFactor),
-              layerFormatFilter(isBase),
+              layerFormatFilter(isBase, scaleFactor !== 1),
               IMAGE_LOOP_FILTER,
               trim,
             ]
@@ -615,7 +670,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         //   push the last frame to exactly segment.duration, which the
         //   overlay forwards to the output as an extra frame.
         filterParts.push(
-          `[${layerLabel}]fps=${this.effieData.fps},format=yuva420p,tpad=start=${this.layerFrame(delay)}:color=black@0,fps=${this.effieData.fps},trim=duration=${segment.duration}[delayed_${layerLabel}]`,
+          `[${layerLabel}]fps=${this.effieData.fps},${yuvFormatFilter("yuva420p")},tpad=start=${this.layerFrame(delay)}:color=black@0,fps=${this.effieData.fps},trim=duration=${segment.duration}[delayed_${layerLabel}]`,
         );
         overlayInputLabel = `delayed_${layerLabel}`;
       }
@@ -695,7 +750,9 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       videoSegmentLabels[i] = combineLabel;
       transitionOffset += segment.duration;
     });
-    filterParts.push(`${videoSegmentLabels.at(-1)}null[outv]`);
+    filterParts.push(
+      `${videoSegmentLabels.at(-1)}${OUTPUT_COLOR_FILTER}[outv]`,
+    );
   }
 
   /**
@@ -862,7 +919,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       // An image background is a single frame (see imageInputArgs), so it is
       // cover-scaled once and only then repeated; the fps= after the loop keeps
       // the stream on the same 1/fps timebase as every other background.
-      const coverFilter = `scale=${frameWidth}x${frameHeight}:force_original_aspect_ratio=increase,crop=${frameWidth}:${frameHeight},setsar=1`;
+      const coverFilter = `scale=${frameWidth}x${frameHeight}:force_original_aspect_ratio=increase,crop=${frameWidth}:${frameHeight},setsar=1,${yuvFormatFilter("yuv420p")}`;
       const bgFilter = (
         background: EffieData<EffieSources<U>, U>["background"],
       ): string =>

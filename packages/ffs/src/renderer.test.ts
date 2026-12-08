@@ -150,7 +150,7 @@ describe("EffieRenderer overlay enable window", () => {
     // extends the rendered output past the segment.
     expect(filterComplex({ delay: 2 })).toContain("trim=start=0:duration=8");
     expect(filterComplex({ delay: 2 })).toContain(
-      "[seg0_layer0]fps=30,format=yuva420p,tpad=start=60:color=black@0,fps=30,trim=duration=10[delayed_seg0_layer0]",
+      "[seg0_layer0]fps=30,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,tpad=start=60:color=black@0,fps=30,trim=duration=10[delayed_seg0_layer0]",
     );
   });
 
@@ -194,7 +194,9 @@ describe("EffieRenderer background color guard", () => {
   test("a valid hex color is passed through to the lavfi color source", () => {
     const command = buildCommand("#ff0000");
     const colorInput = command.inputs.find((input) => input.type === "color");
-    expect(colorInput?.preArgs).toContain("color=#ff0000:size=100x100:rate=30");
+    expect(colorInput?.preArgs).toContain(
+      "color=#ff0000:size=100x100:rate=30,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv",
+    );
   });
 
   test("a color containing filtergraph metacharacters is rejected", () => {
@@ -383,6 +385,72 @@ describe("EffieRenderer audio mixing levels", () => {
   });
 });
 
+describe("EffieRenderer output colour", () => {
+  // FFmpeg converts RGB to YUV with the BT.601 matrix by default and tags
+  // nothing, while browsers and phones decode untagged HD video as BT.709,
+  // which shifts every colour (reds the most). Every conversion uses BT.709
+  // instead, and the output is tagged to match.
+  function command(effie: EffieData<EffieSources>): {
+    filterComplex: string;
+    outputArgs: string[];
+  } {
+    const renderer = new EffieRenderer(effie);
+    return (
+      renderer as unknown as {
+        buildFFmpegCommand: (
+          out: string,
+          scale: number,
+        ) => { filterComplex: string; outputArgs: string[] };
+      }
+    ).buildFFmpegCommand("out.mp4", 1);
+  }
+
+  test("the output is tagged BT.709, limited range", () => {
+    const { outputArgs } = command(makeEffie({}));
+    const arg = (name: string) => outputArgs[outputArgs.indexOf(name) + 1];
+    expect(arg("-pix_fmt")).toBe("yuv420p");
+    expect(arg("-colorspace")).toBe("bt709");
+    expect(arg("-color_primaries")).toBe("bt709");
+    expect(arg("-color_trc")).toBe("bt709");
+    expect(arg("-color_range")).toBe("tv");
+  });
+
+  test("an untagged video background is read as BT.709", () => {
+    const effie = makeEffie({});
+    effie.background = { type: "video", source: "https://example.com/bg.mp4" };
+    const renderer = new EffieRenderer(effie);
+    const { inputs } = (
+      renderer as unknown as {
+        buildFFmpegCommand: (
+          out: string,
+          scale: number,
+        ) => { inputs: { preArgs: string[]; type: string }[] };
+      }
+    ).buildFFmpegCommand("out.mp4", 1);
+    const video = inputs.find((input) => input.type === "video");
+    const i = video?.preArgs.indexOf("-colorspace") ?? -1;
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(video?.preArgs[i + 1]).toBe("bt709");
+  });
+
+  test("the last filters convert to BT.709 and tag the frames", () => {
+    expect(command(makeEffie({})).filterComplex).toMatch(
+      /scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv\[outv\]$/,
+    );
+  });
+
+  test("every conversion to YUV uses BT.709", () => {
+    const graph = command(makeEffie({ delay: 1 })).filterComplex;
+    const formats = graph.match(/format=[^,;[]*/g) ?? [];
+    expect(formats.length).toBeGreaterThan(0);
+    for (const format of formats) {
+      expect(format).toMatch(
+        /^format=(pix_fmts=yuva?420p:color_spaces=bt709:color_ranges=tv|yuv420p)$/,
+      );
+    }
+  });
+});
+
 describe("EffieRenderer background cover-scale", () => {
   // Cover-scaling a background whose aspect doesn't divide evenly into the
   // frame (1920x1080 into 1080x1920 scales to 3413.33x1920 -> 3413x1920)
@@ -417,7 +485,7 @@ describe("EffieRenderer background cover-scale", () => {
 
   test("global background resets SAR to 1:1 after the cover crop", () => {
     expect(buildFilterComplex(backgroundEffie())).toContain(
-      "[0:v]fps=30,scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,split=2[bg_split_0][bg_split_1]",
+      "[0:v]fps=30,scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,split=2[bg_split_0][bg_split_1]",
     );
   });
 
@@ -432,13 +500,13 @@ describe("EffieRenderer background cover-scale", () => {
     const effie = backgroundEffie();
     effie.segments = [effie.segments[0]];
     expect(buildFilterComplex(effie)).toContain(
-      "setsar=1,split=1[bg_split_0];[bg_split_0]trim=start=0:duration=1",
+      "setsar=1,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,split=1[bg_split_0];[bg_split_0]trim=start=0:duration=1",
     );
   });
 
   test("segment background resets SAR to 1:1 after the cover crop", () => {
     expect(buildFilterComplex(backgroundEffie())).toContain(
-      "[1:v]fps=30,scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,trim=start=2:duration=1",
+      "[1:v]fps=30,scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,trim=start=2:duration=1",
     );
   });
 });
@@ -526,41 +594,41 @@ describe("EffieRenderer static images", () => {
       "30",
     ]);
     expect(filterComplex).toContain(
-      `[${animation.index}:v]scale=w=iw:h=ih:eval=init,format=yuva420p,trim=start=0:duration=2,setsar=1,setpts=PTS-STARTPTS[seg0_layer1]`,
+      `[${animation.index}:v]scale=w=iw:h=ih:eval=init,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,trim=start=0:duration=2,setsar=1,setpts=PTS-STARTPTS[seg0_layer1]`,
     );
   });
 
   test("an image layer is converted once, looped, then trimmed to the segment", () => {
     const { filterComplex } = buildCommand(imageEffie());
     expect(filterComplex).toContain(
-      "[2:v]format=yuva420p,loop=loop=-1:size=1,trim=start=0:duration=2,fade=t=in:st=0:d=1:alpha=1,setsar=1,setpts=PTS-STARTPTS[seg0_layer0]",
+      "[2:v]format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=2,fade=t=in:st=0:d=1:alpha=1,setsar=1,setpts=PTS-STARTPTS[seg0_layer0]",
     );
   });
 
   test("a delayed image layer is looped before the delay-reduced trim", () => {
     const { filterComplex } = buildCommand(imageEffie());
     expect(filterComplex).toContain(
-      "[4:v]format=yuva420p,loop=loop=-1:size=1,trim=start=0:duration=0.75,setsar=1,setpts=PTS-STARTPTS[seg1_layer0]",
+      "[4:v]format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=0.75,setsar=1,setpts=PTS-STARTPTS[seg1_layer0]",
     );
     expect(filterComplex).toContain(
-      "[seg1_layer0]fps=30,format=yuva420p,tpad=start=8:color=black@0,fps=30,trim=duration=1[delayed_seg1_layer0]",
+      "[seg1_layer0]fps=30,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,tpad=start=8:color=black@0,fps=30,trim=duration=1[delayed_seg1_layer0]",
     );
   });
 
   test("an image background is cover-scaled once, then looped", () => {
     const { filterComplex } = buildCommand(imageEffie());
     expect(filterComplex).toContain(
-      "[0:v]scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,loop=loop=-1:size=1,fps=30,split=1[bg_split_0]",
+      "[0:v]scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,fps=30,split=1[bg_split_0]",
     );
     expect(filterComplex).toContain(
-      "[1:v]scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,loop=loop=-1:size=1,fps=30,trim=start=0:duration=1,setpts=PTS-STARTPTS[bg_seg1]",
+      "[1:v]scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,fps=30,trim=start=0:duration=1,setpts=PTS-STARTPTS[bg_seg1]",
     );
   });
 
   test("a scaled render covers the background to the scaled frame before looping", () => {
     const { filterComplex } = buildCommand(imageEffie(), 0.5);
     expect(filterComplex).toContain(
-      "[0:v]scale=50x50:force_original_aspect_ratio=increase,crop=50:50,setsar=1,loop=loop=-1:size=1,fps=30,split=1[bg_split_0]",
+      "[0:v]scale=50x50:force_original_aspect_ratio=increase,crop=50:50,setsar=1,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,fps=30,split=1[bg_split_0]",
     );
   });
 });
@@ -618,7 +686,7 @@ describe("EffieRenderer layer scaling", () => {
   test("an image layer is scaled once, before it is converted and looped", () => {
     const { filterComplex } = buildCommand(layersEffie(), 0.5);
     expect(filterComplex).toContain(
-      `[1:v]${scaleFilters("0.5")},format=yuva420p,loop=loop=-1:size=1,trim=start=0:duration=2,fade=t=in:st=0:d=1:alpha=1,setsar=1,setpts=PTS-STARTPTS[seg0_layer0]`,
+      `[1:v]${scaleFilters("0.5")},format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=2,fade=t=in:st=0:d=1:alpha=1,setsar=1,setpts=PTS-STARTPTS[seg0_layer0]`,
     );
   });
 
@@ -631,7 +699,9 @@ describe("EffieRenderer layer scaling", () => {
     expect(filterComplex).toContain(
       `[3:v]trim=start=0:duration=1.5,scale=w=iw:h=ih:eval=init,premultiply=inplace=1,${scale("0.25")},unpremultiply=inplace=1,setsar=1,setpts=PTS-STARTPTS[seg0_layer2]`,
     );
-    expect(filterComplex).not.toContain("format=yuva420p,trim");
+    expect(filterComplex).not.toContain(
+      "format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,trim",
+    );
   });
 
   test("layer inputs are unchanged by scaling", () => {
@@ -659,7 +729,7 @@ describe("EffieRenderer layer scaling", () => {
       expect(chain).not.toMatch(/premultiply=/);
     }
     expect(filterComplex).toContain(
-      `[2:v]${scaleFilters("0.5")},format=yuva420p,loop=loop=-1:size=1,trim=start=0:duration=2,setsar=1,setpts=PTS-STARTPTS[seg0_layer1]`,
+      `[2:v]${scaleFilters("0.5")},format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=2,setsar=1,setpts=PTS-STARTPTS[seg0_layer1]`,
     );
   });
 
@@ -667,11 +737,11 @@ describe("EffieRenderer layer scaling", () => {
     const { filterComplex } = buildCommand(layersEffie(), 1);
     expect(filterComplex).not.toContain("alpha_modes");
     expect(filterComplex).toContain(
-      "[1:v]format=yuva420p,loop=loop=-1:size=1,trim=start=0:duration=2,fade=t=in:st=0:d=1:alpha=1,setsar=1,setpts=PTS-STARTPTS[seg0_layer0]",
+      "[1:v]format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=2,fade=t=in:st=0:d=1:alpha=1,setsar=1,setpts=PTS-STARTPTS[seg0_layer0]",
     );
     // The animation keeps its yuva420p normaliser ahead of the trim.
     expect(filterComplex).toContain(
-      "[3:v]scale=w=iw:h=ih:eval=init,format=yuva420p,trim=start=0:duration=1.5,setsar=1,setpts=PTS-STARTPTS[seg0_layer2]",
+      "[3:v]scale=w=iw:h=ih:eval=init,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,trim=start=0:duration=1.5,setsar=1,setpts=PTS-STARTPTS[seg0_layer2]",
     );
     expect(filterComplex).not.toMatch(/premultiply|trunc/);
   });
@@ -746,7 +816,7 @@ describe("EffieRenderer opaque base layers", () => {
     height,
     opaque: true,
   });
-  const baseProps = "setparams=colorspace=unknown,sidedata=mode=delete";
+  const baseProps = "sidedata=mode=delete";
 
   function graph(
     layers: Layer[],
@@ -779,7 +849,7 @@ describe("EffieRenderer opaque base layers", () => {
     // Inputs: 0 colour, 1 photo, 2 caption, 3 card
     const g = graph([photo, caption], { 1: opaque() });
     expect(g).toContain(
-      `[1:v]format=yuv420p,loop=loop=-1:size=1,trim=start=0:duration=2,scroll=h=0.002777777777777778,crop=100:100:0:0,setsar=1,setpts=PTS-STARTPTS,fps=30,${baseProps}[seg0_tmp0]`,
+      `[1:v]format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=2,scroll=h=0.002777777777777778,crop=100:100:0:0,setsar=1,setpts=PTS-STARTPTS,fps=30,${baseProps}[seg0_tmp0]`,
     );
     expect(g).not.toContain("seg0_layer0");
     expect(g).not.toContain("bg_seg0");
@@ -787,7 +857,7 @@ describe("EffieRenderer opaque base layers", () => {
     expect(g).toContain("[seg0_tmp0][delayed_seg0_layer1]overlay=0:0");
     // Only the second segment still uses the global background.
     expect(g).toContain(
-      "[0:v]fps=30,scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,split=1[bg_split_0]",
+      "[0:v]fps=30,scale=100x100:force_original_aspect_ratio=increase,crop=100:100,setsar=1,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,split=1[bg_split_0]",
     );
     expect(g).toContain(
       "[bg_split_0]trim=start=2:duration=1,setpts=PTS-STARTPTS[bg_seg1]",
@@ -798,7 +868,7 @@ describe("EffieRenderer opaque base layers", () => {
     const zoom: Layer = { type: "animation", source: "https://example.com/z" };
     const g = graph([zoom], { 1: opaque(100, 100) });
     expect(g).toContain(
-      `[1:v]scale=w=iw:h=ih:eval=init,format=yuv420p,trim=start=0:duration=2,crop=100:100:0:0,setsar=1,setpts=PTS-STARTPTS,fps=30,tpad=stop=-1:stop_mode=clone,trim=duration=2,fps=30,${baseProps}[seg0_tmp0]`,
+      `[1:v]scale=w=iw:h=ih:eval=init,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,trim=start=0:duration=2,crop=100:100:0:0,setsar=1,setpts=PTS-STARTPTS,fps=30,tpad=stop=-1:stop_mode=clone,trim=duration=2,fps=30,${baseProps}[seg0_tmp0]`,
     );
   });
 
@@ -807,14 +877,15 @@ describe("EffieRenderer opaque base layers", () => {
     const scale = `scale=w='max(1,trunc(iw*0.5))':h='max(1,trunc(ih*0.5))'`;
     const g = graph([zoom, photo], { 1: opaque(), 2: opaque() }, 0.5);
     // The photo is the topmost covering layer; the animation beneath it is
-    // left out.
+    // left out. The layer goes through yuva420p, like an overlaid one, so
+    // its colour conversion rounds the same.
     expect(g).not.toContain("[1:v]");
     expect(g).toContain(
-      `[2:v]format=alpha_modes=premultiplied,${scale},format=alpha_modes=straight,format=yuv420p,loop=loop=-1:size=1,trim=start=0:duration=2,scroll=h=0.002777777777777778,crop=50:50:0:0,`,
+      `[2:v]format=alpha_modes=premultiplied,${scale},format=alpha_modes=straight,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=2,scroll=h=0.002777777777777778,crop=50:50:0:0,`,
     );
     const anim = graph([zoom], { 1: opaque() }, 0.5);
     expect(anim).toContain(
-      `[1:v]trim=start=0:duration=2,scale=w=iw:h=ih:eval=init,premultiply=inplace=1,${scale},unpremultiply=inplace=1,format=yuv420p,crop=50:50:0:0,`,
+      `[1:v]trim=start=0:duration=2,scale=w=iw:h=ih:eval=init,premultiply=inplace=1,${scale},unpremultiply=inplace=1,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,crop=50:50:0:0,`,
     );
   });
 
@@ -859,7 +930,9 @@ describe("EffieRenderer opaque base layers", () => {
     const g = command.filterComplexBuilder(new Map([[2, opaque()]]));
     expect(command.filterComplex).toContain("[1:v]");
     expect(g).not.toContain("[1:v]");
-    expect(g).toContain("[2:v]format=yuv420p");
+    expect(g).toContain(
+      "[2:v]format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv",
+    );
   });
 
   test("a video or image background is never replaced", () => {
@@ -900,7 +973,7 @@ describe("EffieRenderer opaque base layers", () => {
     expect(g).not.toContain("[0:v]");
     expect(g).not.toContain("split");
     expect(g).toContain(
-      `[2:v]format=yuv420p,loop=loop=-1:size=1,trim=start=0:duration=1,crop=100:100:0:0,setsar=1,setpts=PTS-STARTPTS,fps=30,${baseProps}[seg1_tmp0]`,
+      `[2:v]format=pix_fmts=yuv420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=1,crop=100:100:0:0,setsar=1,setpts=PTS-STARTPTS,fps=30,${baseProps}[seg1_tmp0]`,
     );
   });
 });

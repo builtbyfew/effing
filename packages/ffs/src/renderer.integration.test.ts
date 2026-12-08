@@ -2072,7 +2072,12 @@ describe("scaled renders", () => {
       // format only for the RGBA PNG (converted for the premultiply).
       const scaled = new Map(
         links
-          .filter((link) => isScale(link.filter_id))
+          // Not the output's colour conversion, after the overlays.
+          .filter(
+            (link) =>
+              isScale(link.filter_id) &&
+              !upstream(link.filter_id).path.some((id) => /overlay/.test(id)),
+          )
           .map((link) => [upstream(link.filter_id).input, link.format]),
       );
       expect(scaled.get(inputIndex("#rgba"))).toBe("gbrap");
@@ -3122,6 +3127,219 @@ describe("layer hand-offs", () => {
         expect(
           frames.map((w, n) => (w ? n : -1)).filter((n) => n >= 0),
         ).toEqual(Array.from({ length: 119 - 75 }, (_, i) => 75 + i));
+      } finally {
+        await cleanupTestOutput(tempDir);
+      }
+    },
+  );
+});
+
+describe("output colour", () => {
+  // FFmpeg converts RGB to YUV with the BT.601 matrix by default, and an
+  // untagged output is decoded as BT.709 by browsers and phones, so a flat
+  // #DB4050 used to play as #E84F4E. The output is now converted with BT.709
+  // and tagged to match, whatever the source: a colour background, an RGB
+  // PNG layer (the segment's base layer) and image background, an overlaid
+  // annie of JPEG frames (full-range BT.601 YUV), a video tagged BT.601, and
+  // an untagged video, which is read as BT.709, as players read it.
+  const target = [0xdb, 0x40, 0x50];
+  const fps = 10;
+
+  /** A file of flat #DB4050, `size` square, made by `args`. */
+  async function solid(
+    dir: string,
+    name: string,
+    size: number,
+    args: string[],
+  ): Promise<string> {
+    const filePath = path.join(dir, name);
+    await execFileP(renderFFmpegBin, [
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      `color=c=#DB4050:s=${size}x${size}:r=${fps}:d=1,format=rgb24`,
+      ...args,
+      filePath,
+    ]);
+    return filePath;
+  }
+
+  test.for([1, 0.5])(
+    "a flat colour is tagged BT.709 and decodes to the same colour, at scale %s",
+    { timeout: 30000 },
+    async (scale) => {
+      const tempDir = await createTestOutputDir(`output-colour-${scale}`);
+      try {
+        // A composition twice the size at scale 0.5, so the output is the same.
+        const size = 64 / scale;
+        const png = await solid(tempDir, "solid.png", size, ["-frames:v", "1"]);
+        const jpegPath = await solid(tempDir, "solid.jpg", size, [
+          "-frames:v",
+          "1",
+          "-pix_fmt",
+          "yuvj420p",
+          "-q:v",
+          "1",
+        ]);
+        const jpeg = await fs.readFile(jpegPath);
+        async function* jpegFrames(): AsyncGenerator<Buffer> {
+          for (let i = 0; i < fps; i++) yield jpeg;
+        }
+        const anniePath = path.join(tempDir, "solid.tar");
+        await fs.writeFile(anniePath, await annieBuffer(jpegFrames()));
+        // Converted with the BT.601 matrix, as FFmpeg does by default, and
+        // tagged so.
+        const video601 = await solid(tempDir, "601.mp4", size, [
+          "-vf",
+          "format=yuv420p",
+          "-colorspace",
+          "smpte170m",
+          "-color_range",
+          "tv",
+        ]);
+        // Converted with the BT.709 matrix, but untagged.
+        const video709 = await solid(tempDir, "709.mp4", size, [
+          "-vf",
+          "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=unknown",
+        ]);
+        const sources: EffieSources<EffieFileUrl> = Object.fromEntries(
+          Object.entries({
+            png,
+            jpeg: jpegPath,
+            annie: anniePath,
+            video601,
+            video709,
+          }).map(([id, file]) => [
+            id,
+            effieFileUrl(pathToFileURL(file).toString()),
+          ]),
+        );
+        const black = { type: "color" as const, color: "black" };
+        const segments: EffieData<typeof sources, EffieFileUrl>["segments"] = [
+          { duration: 1, layers: [] },
+          { duration: 1, layers: [{ type: "image", source: "#png" }] },
+          {
+            duration: 1,
+            background: { type: "image", source: "#png" },
+            layers: [],
+          },
+          {
+            duration: 1,
+            background: black,
+            layers: [
+              {
+                type: "animation",
+                source: "#annie",
+                // A fade keeps the annie overlaid rather than the base layer.
+                effects: [{ type: "fade-in", start: 0, duration: 0.1 }],
+              },
+            ],
+          },
+          {
+            duration: 1,
+            background: { type: "video", source: "#video601" },
+            layers: [],
+          },
+          {
+            duration: 1,
+            background: { type: "video", source: "#video709" },
+            layers: [],
+          },
+        ];
+        const effieData: EffieData<typeof sources, EffieFileUrl> = {
+          width: size,
+          height: size,
+          fps,
+          cover: "https://example.com/cover.png",
+          background: { type: "color", color: "#DB4050" },
+          sources,
+          segments,
+        };
+        const renderer = new EffieRenderer(effieData, {
+          allowLocalFiles: true,
+          httpProxy: false,
+        });
+        const chunks: Buffer[] = [];
+        for await (const chunk of await renderer.render(scale)) {
+          chunks.push(chunk);
+        }
+        renderer.close();
+        const output = path.join(tempDir, "output.mp4");
+        await fs.writeFile(output, Buffer.concat(chunks));
+
+        // The tags in the stream, as the decoder reads them.
+        const { stderr } = await execFileP(renderFFmpegBin, [
+          "-hide_banner",
+          "-loglevel",
+          "info",
+          "-i",
+          output,
+          "-frames:v",
+          "1",
+          "-vf",
+          "showinfo",
+          "-f",
+          "null",
+          "-",
+        ]);
+        expect(stderr).toContain(
+          "color_range:tv color_space:bt709 color_primaries:bt709 color_trc:bt709",
+        );
+
+        // swscale's default YUV to RGB conversion rounds coarsely (it decodes
+        // an exact BT.709 #DB4050 as #D93E4D), so decode accurately, with the
+        // matrix the frames are tagged with.
+        async function rgbAt(
+          file: string,
+          args: string[] = [],
+        ): Promise<number[]> {
+          const { stdout } = await execFileP(
+            renderFFmpegBin,
+            [
+              ...args,
+              "-i",
+              file,
+              "-frames:v",
+              "1",
+              "-sws_flags",
+              "accurate_rnd+full_chroma_int",
+              "-vf",
+              "crop=16:16:24:24,format=rgb24",
+              "-f",
+              "rawvideo",
+              "-",
+            ],
+            { encoding: "buffer" },
+          );
+          return [...stdout.subarray(0, 3)];
+        }
+        // JPEG and H.264 are lossy, so the annie and the tagged video are
+        // compared with their source's own colour. (The untagged video
+        // decodes as BT.601 here, so it's compared with the target colour.)
+        const jpegColor = await rgbAt(jpegPath);
+        const video601Color = await rgbAt(video601, ["-ss", "0.5"]);
+        // A YUV source with another matrix (the JPEGs and the BT.601 video)
+        // is converted YUV to YUV, which swscale does through RGB with its
+        // default, coarser rounding: a few levels more than from RGB, and
+        // cheaper than accurate rounding on every frame of a video.
+        const expected: Array<[string, number[], number]> = [
+          ["colour background", target, 2],
+          ["PNG layer", target, 2],
+          ["PNG background", target, 2],
+          ["JPEG annie", jpegColor, 4],
+          ["BT.601 video", video601Color, 4],
+          ["untagged BT.709 video", target, 2],
+        ];
+        for (const [i, [segment, color, tolerance]] of expected.entries()) {
+          const rgb = await rgbAt(output, ["-ss", (i + 0.5).toString()]);
+          for (let c = 0; c < 3; c++) {
+            expect(
+              Math.abs(rgb[c] - color[c]),
+              `${segment}: rgb(${rgb.join(",")}), expected rgb(${color.join(",")})`,
+            ).toBeLessThanOrEqual(tolerance);
+          }
+        }
       } finally {
         await cleanupTestOutput(tempDir);
       }

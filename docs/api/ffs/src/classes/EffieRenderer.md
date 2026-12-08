@@ -6,7 +6,7 @@
 
 # Class: EffieRenderer\<U\>
 
-Defined in: [ffs/src/renderer.ts:188](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L188)
+Defined in: [ffs/src/renderer.ts:228](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L228)
 
 ## Type Parameters
 
@@ -20,7 +20,7 @@ Defined in: [ffs/src/renderer.ts:188](https://github.com/builtbyfew/effing/blob/
 
 > **new EffieRenderer**\<`U`\>(`effieData`, `options?`): `EffieRenderer`\<`U`\>
 
-Defined in: [ffs/src/renderer.ts:196](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L196)
+Defined in: [ffs/src/renderer.ts:236](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L236)
 
 #### Parameters
 
@@ -42,7 +42,7 @@ Defined in: [ffs/src/renderer.ts:196](https://github.com/builtbyfew/effing/blob/
 
 > **close**(): `void`
 
-Defined in: [ffs/src/renderer.ts:1071](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1071)
+Defined in: [ffs/src/renderer.ts:1118](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1118)
 
 Stops every render in progress.
 
@@ -56,7 +56,7 @@ Stops every render in progress.
 
 > **render**(`scaleFactor?`): `Promise`\<`Readable`\>
 
-Defined in: [ffs/src/renderer.ts:1025](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1025)
+Defined in: [ffs/src/renderer.ts:1072](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1072)
 
 Renders the effie data to a video stream.
 

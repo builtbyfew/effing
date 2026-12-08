@@ -2072,7 +2072,12 @@ describe("scaled renders", () => {
       // format only for the RGBA PNG (converted for the premultiply).
       const scaled = new Map(
         links
-          .filter((link) => isScale(link.filter_id))
+          // Not the output's colour conversion, after the overlays.
+          .filter(
+            (link) =>
+              isScale(link.filter_id) &&
+              !upstream(link.filter_id).path.some((id) => /overlay/.test(id)),
+          )
           .map((link) => [upstream(link.filter_id).input, link.format]),
       );
       expect(scaled.get(inputIndex("#rgba"))).toBe("gbrap");
@@ -3127,4 +3132,152 @@ describe("layer hand-offs", () => {
       }
     },
   );
+});
+
+describe("output colour", () => {
+  // FFmpeg converts RGB to YUV with the BT.601 matrix by default, and an
+  // untagged output is decoded as BT.709 by browsers and phones, so a flat
+  // #DB4050 used to play as #E84F4E. The output is now converted with BT.709
+  // and tagged to match, whatever the source: a colour background, an RGB
+  // PNG layer (the segment's base layer), and an overlaid annie of JPEG
+  // frames (full-range BT.601 YUV).
+  const target = [0xdb, 0x40, 0x50];
+  const fps = 10;
+  const size = 64;
+
+  async function solid(
+    dir: string,
+    name: string,
+    pixFmt: string,
+  ): Promise<Buffer> {
+    const filePath = path.join(dir, name);
+    await execFileP(renderFFmpegBin, [
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      `color=c=#DB4050:s=${size}x${size}:d=0.1,format=rgb24`,
+      "-frames:v",
+      "1",
+      "-pix_fmt",
+      pixFmt,
+      "-q:v",
+      "1",
+      filePath,
+    ]);
+    return fs.readFile(filePath);
+  }
+
+  test("a flat colour is tagged BT.709 and decodes to the same colour", async () => {
+    const tempDir = await createTestOutputDir("output-colour");
+    try {
+      const png = await solid(tempDir, "solid.png", "rgb24");
+      const jpeg = await solid(tempDir, "solid.jpg", "yuvj420p");
+      async function* jpegFrames(): AsyncGenerator<Buffer> {
+        for (let i = 0; i < fps; i++) yield jpeg;
+      }
+      const annie = await annieBuffer(jpegFrames());
+      const dataUrl = (bytes: Buffer, mediaType: string) =>
+        effieWebUrl(`data:${mediaType};base64,${bytes.toString("base64")}`);
+      const sources: EffieSources<EffieWebUrl> = {
+        png: dataUrl(png, "image/png"),
+        annie: dataUrl(annie, "application/x-tar"),
+      };
+      const effieData: EffieData<typeof sources, EffieWebUrl> = {
+        width: size,
+        height: size,
+        fps,
+        cover: "https://example.com/cover.png",
+        background: { type: "color", color: "#DB4050" },
+        sources,
+        segments: [
+          { duration: 1, layers: [] },
+          { duration: 1, layers: [{ type: "image", source: "#png" }] },
+          {
+            duration: 1,
+            background: { type: "color", color: "black" },
+            layers: [
+              {
+                type: "animation",
+                source: "#annie",
+                // A fade keeps the annie overlaid rather than the base layer.
+                effects: [{ type: "fade-in", start: 0, duration: 0.1 }],
+              },
+            ],
+          },
+        ],
+      };
+      const renderer = new EffieRenderer(effieData, { httpProxy: false });
+      const chunks: Buffer[] = [];
+      for await (const chunk of await renderer.render()) chunks.push(chunk);
+      renderer.close();
+      const output = path.join(tempDir, "output.mp4");
+      await fs.writeFile(output, Buffer.concat(chunks));
+
+      // The tags in the stream, as the decoder reads them.
+      const { stderr } = await execFileP(renderFFmpegBin, [
+        "-hide_banner",
+        "-loglevel",
+        "info",
+        "-i",
+        output,
+        "-frames:v",
+        "1",
+        "-vf",
+        "showinfo",
+        "-f",
+        "null",
+        "-",
+      ]);
+      expect(stderr).toContain(
+        "color_range:tv color_space:bt709 color_primaries:bt709 color_trc:bt709",
+      );
+
+      // swscale's default YUV to RGB conversion rounds coarsely (it decodes
+      // an exact BT.709 #DB4050 as #D93E4D), so decode accurately, with the
+      // matrix the frames are tagged with.
+      async function rgbAt(
+        file: string,
+        args: string[] = [],
+      ): Promise<number[]> {
+        const { stdout } = await execFileP(
+          renderFFmpegBin,
+          [
+            ...args,
+            "-i",
+            file,
+            "-frames:v",
+            "1",
+            "-sws_flags",
+            "accurate_rnd+full_chroma_int",
+            "-vf",
+            "crop=16:16:24:24,format=rgb24",
+            "-f",
+            "rawvideo",
+            "-",
+          ],
+          { encoding: "buffer" },
+        );
+        return [...stdout.subarray(0, 3)];
+      }
+      // JPEG is lossy even at its best quality, so the annie is compared
+      // with the JPEG's own colour.
+      const jpegColor = await rgbAt(path.join(tempDir, "solid.jpg"));
+      for (const [segment, t, expected] of [
+        ["colour background", 0.5, target],
+        ["PNG layer", 1.5, target],
+        ["JPEG annie", 2.5, jpegColor],
+      ] as const) {
+        const rgb = await rgbAt(output, ["-ss", t.toString()]);
+        for (let c = 0; c < 3; c++) {
+          expect(
+            Math.abs(rgb[c] - expected[c]),
+            `${segment}: rgb(${rgb.join(",")}), expected rgb(${expected.join(",")})`,
+          ).toBeLessThanOrEqual(2);
+        }
+      }
+    } finally {
+      await cleanupTestOutput(tempDir);
+    }
+  }, 30000);
 });

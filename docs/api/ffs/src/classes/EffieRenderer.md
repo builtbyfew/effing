@@ -42,7 +42,7 @@ Defined in: [ffs/src/renderer.ts:236](https://github.com/builtbyfew/effing/blob/
 
 > **close**(): `void`
 
-Defined in: [ffs/src/renderer.ts:1124](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1124)
+Defined in: [ffs/src/renderer.ts:1128](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1128)
 
 Stops every render in progress.
 
@@ -56,7 +56,7 @@ Stops every render in progress.
 
 > **render**(`scaleFactor?`): `Promise`\<`Readable`\>
 
-Defined in: [ffs/src/renderer.ts:1078](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1078)
+Defined in: [ffs/src/renderer.ts:1082](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L1082)
 
 Renders the effie data to a video stream.
 

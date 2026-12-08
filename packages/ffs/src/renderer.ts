@@ -364,10 +364,14 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         index: inputIndex,
         source: background.source,
         // A video without colour tags is read as BT.709, as browsers and
-        // phones play it, rather than as BT.601, FFmpeg's default, which
-        // would convert its pixels to BT.709 a second time (see
-        // yuvFormatFilter). The decoder only takes this when the stream
-        // names no colour space itself.
+        // phones play HD video, rather than as BT.601, FFmpeg's default,
+        // which would convert its pixels to BT.709 a second time (see
+        // yuvFormatFilter). This is the decoder's default colour space:
+        // H.264 and MPEG-4 part 2 decoders keep it when the bitstream names
+        // none (it then also wins over a colour space that only the
+        // container names), while HEVC, VP9 and ProRes decoders always set
+        // their own, so an untagged video in those codecs is still read as
+        // BT.601.
         preArgs: ["-colorspace", "bt709", "-stream_loop", "-1"],
         type: "video",
       };

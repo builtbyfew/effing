@@ -245,7 +245,7 @@ Coding agents (Claude Code, Codex, Cursor, etc.) work well with Effing by design
 
 At the composition layer, effies serialize to JSON, so an agent can fetch one and inspect the high-level structure directly. Layer sources are URLs it can follow to drill into individual images or animations as needed — a natural form of progressive disclosure.
 
-A useful trick here is to tell your agent to RTFM. The starter's `AGENTS.md` nudges agents to run and read `effing manual` — a focused reference of fn-module patterns, `fnUrl` semantics, and conventions — before touching fn modules.
+A useful trick here is to tell your agent to RTFM. The starter's `AGENTS.md` nudges agents to run and read `effing manual` — a focused reference of fn-module patterns, `fnUrl` semantics, and conventions — before touching fn modules. It also asks them to run `effing check` after changes — a linter-style pass that flags text overflowing its box or running off the frame, and effies that FFS can't render or would likely render wrong. It's much faster than a render.
 
 ## Where to go next
 

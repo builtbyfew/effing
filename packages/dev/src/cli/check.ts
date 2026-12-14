@@ -61,6 +61,14 @@ export async function runCheck(
   const props =
     options.props === undefined ? undefined : parseProps(options.props);
 
+  // With --json, stdout carries the report alone: whatever the project's
+  // code logs, its config included, goes to stderr.
+  const stdoutWrite = process.stdout.write.bind(process.stdout);
+  if (options.json) {
+    process.stdout.write = process.stderr.write.bind(
+      process.stderr,
+    ) as typeof process.stdout.write;
+  }
   const cwd = process.cwd();
   const { config, configDir } = await loadConfig(cwd, options.config);
   applyDotenv(configDir);
@@ -76,14 +84,6 @@ export async function runCheck(
     throw new Error("--props needs exactly one fn to check.");
   }
 
-  // With --json, stdout carries the report alone: whatever the project's
-  // code logs goes to stderr.
-  const stdoutWrite = process.stdout.write.bind(process.stdout);
-  if (options.json) {
-    process.stdout.write = process.stderr.write.bind(
-      process.stderr,
-    ) as typeof process.stdout.write;
-  }
   // Fns run in this process, loaded through Vite as the dev server loads
   // them, but with no server: a check only needs to run them.
   const viteConfig = fnViteConfig(configDir);

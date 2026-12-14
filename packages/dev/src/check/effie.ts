@@ -284,8 +284,11 @@ function checkLayer(
       );
       continue;
     }
-    if (start >= contentEnd) {
-      const never = `${where} never plays: it starts ${time(start)} into the layer, after the layer is gone (${time(contentEnd)})`;
+    // A fade starts and ends on the whole frames FFmpeg puts it on.
+    const fade = type === "fade-in" || type === "fade-out";
+    const startAt = fade ? startFrame : start;
+    if (startAt >= contentEnd) {
+      const never = `${where} never plays: it starts ${time(startAt)} into the layer, after the layer is gone (${time(contentEnd)})`;
       findings.push(
         type === "saturate-in"
           ? warning(`${never}, so the layer stays desaturated`)
@@ -293,10 +296,10 @@ function checkLayer(
       );
       continue;
     }
-    if (end > contentEnd + half) {
+    if (fade ? endFrame > contentEnd : end > contentEnd + half) {
       findings.push(
         warning(
-          `${where} is cut off: it runs until ${time(end)} into the layer, but the layer is gone after ${time(contentEnd)}`,
+          `${where} is cut off: it runs until ${time(fade ? endFrame : end)} into the layer, but the layer is gone after ${time(contentEnd)}`,
         ),
       );
       continue;

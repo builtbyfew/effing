@@ -299,6 +299,34 @@ describe("checkEffie", () => {
     ]);
   });
 
+  it("times a fade-out by the frames FFmpeg puts it on", () => {
+    const fadeOut = (start: number, duration: number) =>
+      messages(
+        effie(
+          [
+            {
+              duration: 1,
+              layers: [
+                layer({ effects: [{ type: "fade-out", start, duration }] }),
+              ],
+            },
+          ],
+          { fps: 32 },
+        ),
+      );
+    // Half a frame before the end: FFmpeg starts it on frame 32, past the
+    // layer's last frame (31).
+    expect(fadeOut(63 / 64, 1 / 64)).toEqual([
+      "warning: segments[0].layers[0].effects[0] never plays: it starts 1s into the layer, after the layer is gone (1s)",
+    ]);
+    // Starts on frame 1 and takes 32 frames: it runs one frame past the end.
+    expect(fadeOut(1 / 64, 63 / 64)).toEqual([
+      "warning: segments[0].layers[0].effects[0] is cut off: it runs until 1.031s into the layer, but the layer is gone after 1s",
+    ]);
+    // Ends exactly on the layer's end.
+    expect(fadeOut(0.5, 0.5)).toEqual([]);
+  });
+
   it("flags a negative fade start", () => {
     expect(
       messages(

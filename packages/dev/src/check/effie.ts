@@ -188,6 +188,8 @@ function checkLayer(
       at: `${at}.effects[${k}]`,
       type: effect.type,
       start: effect.type === "scroll" ? 0 : effect.start * fps,
+      // The frame FFmpeg starts it on.
+      startFrame: effect.type === "scroll" ? 0 : ffmpegFrame(effect.start, fps),
       end:
         effect.type === "scroll"
           ? effect.duration * fps
@@ -199,6 +201,7 @@ function checkLayer(
             at: `${at}.motion`,
             type: "motion",
             start: frames(layer.motion.start ?? 0),
+            startFrame: frames(layer.motion.start ?? 0),
             end:
               frames(layer.motion.start ?? 0) +
               (layer.motion.duration ?? 1) * fps,
@@ -209,7 +212,7 @@ function checkLayer(
   const half = 0.5;
   // The first frame the layer shows, on the content's clock.
   const shows = first - delayFrame;
-  for (const { at: where, type, start, end } of timed) {
+  for (const { at: where, type, start, startFrame, end } of timed) {
     if (end <= start) {
       findings.push(error(`${where} has no duration`));
       continue;
@@ -235,13 +238,11 @@ function checkLayer(
       );
       continue;
     }
-    // A fade-in is fully transparent on its first frame, and FFmpeg rounds
-    // its start to a frame.
-    // (FFmpeg rounds half a frame up; 1.14 * 25 is 28.499… in floating point.)
-    if (type === "fade-in" && start >= contentEnd - 1 - half - 1e-6) {
+    // A fade-in is fully transparent on the frame it starts on.
+    if (type === "fade-in" && startFrame >= contentEnd - 1) {
       findings.push(
         error(
-          `${where} never plays: it starts ${time(Math.round(start + 1e-6))} into the layer, on or past the layer's last frame (${time(contentEnd - 1)}), so the layer stays transparent`,
+          `${where} never plays: it starts ${time(startFrame)} into the layer, on or past the layer's last frame (${time(contentEnd - 1)}), so the layer stays transparent`,
         ),
       );
       continue;
@@ -274,6 +275,16 @@ function checkLayer(
     }
   }
   return findings;
+}
+
+/**
+ * The frame FFmpeg puts a time on: it parses the time to whole microseconds
+ * (truncating) and rounds that to a frame, half up. The tiny epsilon only
+ * absorbs floating-point error (1.14 * 1e6 is 1139999.9999999998).
+ */
+function ffmpegFrame(seconds: number, fps: number): number {
+  const us = Math.floor(seconds * 1e6 + 1e-6);
+  return Math.floor((us * fps) / 1e6 + 0.5);
 }
 
 function checkAudio(

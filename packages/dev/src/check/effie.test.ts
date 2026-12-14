@@ -198,6 +198,10 @@ describe("checkEffie", () => {
     expect(fadeIn(1.96)).toEqual([never]);
     expect(fadeIn(1.96, 0.2 / 30)).toEqual([never]);
     expect(fadeIn(1.95)).toEqual([never]);
+    // Just under half a frame: FFmpeg truncates to microseconds, rounds down.
+    expect(fadeIn(1.94999999)).toEqual([
+      expect.stringMatching(/effects\[0\] is cut off/),
+    ]);
     // 1.14 * 25 is a hair under 28.5 in floating point; FFmpeg rounds it up.
     expect(
       messages(

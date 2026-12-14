@@ -401,7 +401,7 @@ export async function runner({
 }
 \`\`\`
 
-\`renderReactElement\` lays out a React element with CSS flexbox and rasterizes onto the canvas — JSX in, image bytes out. \`@effing/canvas\` is satori-like, but a separate implementation with its own feature set — don't assume satori-only props or features carry over. It supports a subset of CSS; \`node_modules/@effing/canvas/README.md\` documents the subset in detail. Use \`renderReactElement\` for every piece of text, labels and buttons included (see "Text"), and draw directly to \`ctx\` with the standard 2D canvas API for custom graphics.
+\`renderReactElement\` lays out a React element with CSS flexbox and rasterizes onto the canvas — JSX in, image bytes out. \`@effing/canvas\` is satori-like, but a separate implementation with its own feature set — don't assume satori-only props or features carry over. It supports a subset of CSS; \`node_modules/@effing/canvas/README.md\` documents the subset in detail. Use JSX for high-level things like text (all of it, labels, badges and buttons included; see "Text"), and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics such as paths, shapes and charts.
 
 Encode as \`"jpeg"\` for photo-heavy stills, \`"png"\` when you need transparency or crisp text on solid backgrounds. \`"qoi"\` is lossless with alpha like PNG and much faster to encode, but its files are larger and browsers can't display it, so use it for a still only when FFS is its sole consumer (a layer source) — never for an effie's \`cover\` or an image a page shows.
 

@@ -202,6 +202,18 @@ export default function EffiePreviewPage() {
   // previous one (variant, resolution) can't report into this one.
   const renderGenerationRef = useRef(0);
   const eventSourceRef = useRef<EventSource | null>(null);
+  // The video the player is showing now, so a buffering callback from a
+  // superseded video can't hand its blob to this render.
+  const videoUrl =
+    render.step === "streaming" ||
+    render.step === "playing" ||
+    render.step === "done"
+      ? render.videoUrl
+      : null;
+  const videoUrlRef = useRef(videoUrl);
+  useEffect(() => {
+    videoUrlRef.current = videoUrl;
+  }, [videoUrl]);
 
   useEffect(() => {
     switch (render.step) {
@@ -271,7 +283,8 @@ export default function EffiePreviewPage() {
 
   const handleVideoPlay = () => dispatch({ type: "play" });
 
-  const handleFullyBuffered = (blob: Blob) => {
+  const handleFullyBuffered = (blob: Blob, bufferedUrl: string | null) => {
+    if (bufferedUrl === null || bufferedUrl !== videoUrlRef.current) return;
     if (prevDownloadUrlRef.current) {
       URL.revokeObjectURL(prevDownloadUrlRef.current);
     }
@@ -314,11 +327,13 @@ export default function EffiePreviewPage() {
       if (!res.ok) {
         try {
           const body = await res.json();
+          if (!isCurrent()) return;
           setRenderError({
             error: body.error || res.statusText,
             issues: parseEffieValidationIssues(body.issues),
           });
         } catch {
+          if (!isCurrent()) return;
           setRenderError({ error: res.statusText });
         }
         dispatch({ type: "error" });
@@ -453,15 +468,9 @@ export default function EffiePreviewPage() {
           <EffieCoverPreview
             cover={effie.cover}
             resolution={coverResolution}
-            video={
-              render.step === "streaming" ||
-              render.step === "playing" ||
-              render.step === "done"
-                ? render.videoUrl
-                : null
-            }
+            video={videoUrl}
             onPlay={handleVideoPlay}
-            onFullyBuffered={handleFullyBuffered}
+            onFullyBuffered={(blob) => handleFullyBuffered(blob, videoUrl)}
             style={{
               border: "1px solid var(--color-coal-light-5)",
               backgroundColor: "var(--color-coal-light-6)",

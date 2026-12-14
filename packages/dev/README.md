@@ -134,6 +134,37 @@ Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies 
 | `--skip-validation`        | Skip Effie schema validation, effie only.                                               |
 | `--allow-local-files`      | Allow `file://` sources in the composition, effie only.                                 |
 
+### `effing check`
+
+Checks fns the way an agent (or a reviewer) would after a change: it runs every fn with its `previewProps` and each of its `previewVariants`, at every `dev.resolutions` size, on an ephemeral dev server, and reports what's wrong like a linter.
+
+```bash
+npx --no effing check            # every fn
+npx --no effing check product-card annie/intro --resolution 9:16
+```
+
+```
+product-card  image
+  long-name · 9:16  error    text runs 34px past the bottom edge of the frame: "Adjustable architect desk lamp"
+promo  effie  12.5s
+  default · 1:1, 4:5, 9:16  warning  segments[2].layers[1].effects[0] is cut off: it runs until 3.5s into the layer, but the layer is gone after 3s
+1 error, 1 warning in 2 of 6 fns
+```
+
+- **Images and annies:** text that overflows its box, is cut off by an `overflow: hidden` parent, or runs past the edge of the frame. Text shortened on purpose (`text-overflow: ellipsis`, `line-clamp`) is fine. An annie often moves text in or out of view, so its text is only flagged when no frame draws it cleanly. The check reads where `@effing/canvas` lays text out; it doesn't look at pixels.
+- **Effies:** compositions FFS can't render or likely renders wrong. Errors: an invalid effie, a negative `delay`, a `delay` at or past the segment's end, a layer that's never visible. Warnings: an odd width or height, a transition on the first segment, a segment squeezed between two transitions, a layer that only shows during a transition, an entry effect or motion that plays entirely under the incoming transition, an effect or motion that's cut off or never plays, a scroll that wraps around, audio fades longer than the audio plays, and unused sources. The effie's length is printed after its kind.
+
+Errors make the command exit with code 1; warnings don't.
+
+| Option                     | Description                                                                |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `[fn...]`                  | Fns to check, as `<id>` (in every kind) or `<kind>/<id>` (default: all).   |
+| `-c, --config <p>`         | Path to `effing.config.ts`.                                                |
+| `--variant <name>`         | Check only this preview variant (fns without it are skipped unless named). |
+| `-r, --resolution <label>` | Check only this `dev.resolutions` preset (e.g. `"9:16"`).                  |
+| `-p, --props <json>`       | Check these props instead of the previews (one fn only).                   |
+| `--json`                   | Print the findings as JSON.                                                |
+
 ### `effing url`
 
 Prints a signed fn URL for the given props — handy for agents or `curl` fetching a specific propped variant without going through the HTML preview pages.

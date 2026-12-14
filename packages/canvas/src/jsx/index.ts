@@ -7,6 +7,7 @@ import { ensureFontsRegistered } from "./font.ts";
 import { buildLayoutTree } from "./layout.ts";
 import { releaseParagraphs } from "./text/native.ts";
 import type { RenderContext } from "./context.ts";
+import { checkListener } from "./check.ts";
 
 /**
  * Render a React element tree to a canvas context.
@@ -77,10 +78,12 @@ export async function renderReactElement(
   // Per-render context: shared image cache + cross-cutting fetch/diagnostic
   // config, threaded through both the layout and draw phases. The caller may
   // supply the cache to persist image loads across calls.
+  const listener = checkListener();
   const renderContext: RenderContext = {
     imageCache: options.imageCache ?? new Map(),
     userAgent: options.userAgent,
     debug: options.debug ?? false,
+    check: listener ? { texts: [], clips: [], path: [] } : undefined,
   };
 
   // Build layout tree (Yoga)
@@ -98,6 +101,7 @@ export async function renderReactElement(
 
   // Draw to canvas
   await drawNode(ctx, layoutTree, 0, 0, renderContext, emojiStyle);
+  if (listener && renderContext.check) listener(renderContext.check.texts);
 
   // Text is laid out as native paragraphs, whose memory Node releases only on
   // a turn of the event loop: take one when a caller's loop hasn't.

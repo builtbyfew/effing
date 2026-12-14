@@ -1,0 +1,294 @@
+import { effieDataWithFilesSchema, snapEffieDataToFrames } from "@effing/effie";
+import type { EffieAudio, EffieData, EffieSources } from "@effing/effie";
+import { error, warning } from "./findings";
+import type { Finding } from "./findings";
+
+type Effie = EffieData<EffieSources<string>, string>;
+type Layer = Effie["segments"][number]["layers"][number];
+
+/** What `effing check` finds in an effie, and how long the video runs. */
+export type EffieCheck = {
+  findings: Finding[];
+  /** The video's length in seconds, when the effie is valid. */
+  duration?: number;
+};
+
+/**
+ * Checks an effie for compositions that FFS can't render, or renders in a way
+ * that's likely not what was meant. Times are compared in frames, as FFS
+ * snaps them (see `snapEffieDataToFrames`), so off-grid values aren't a
+ * finding of their own.
+ */
+export function checkEffie(raw: unknown): EffieCheck {
+  // Local files are allowed: `effing render --allow-local-files` renders them.
+  const parsed = effieDataWithFilesSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      findings: parsed.error.issues.map((issue) =>
+        error(`${formatPath(issue.path)}${issue.message}`),
+      ),
+    };
+  }
+  const effie = snapEffieDataToFrames(parsed.data as Effie);
+  const { fps, width, height, segments } = effie;
+  const frames = (seconds: number) => Math.round(seconds * fps);
+  const time = (frameCount: number) => `${round(frameCount / fps)}s`;
+  const findings: Finding[] = [];
+
+  for (const [name, size] of [
+    ["width", width],
+    ["height", height],
+  ] as const) {
+    if (size % 2 !== 0) {
+      findings.push(
+        warning(
+          `${name} ${size} is odd: FFS rounds it down to ${Math.floor(size / 2) * 2} for H.264, so the video comes out 1px smaller`,
+        ),
+      );
+    }
+  }
+
+  if (segments[0]!.transition) {
+    findings.push(
+      warning(
+        "segments[0].transition is ignored: the first segment has nothing to transition from",
+      ),
+    );
+  }
+
+  let totalFrames = 0;
+  for (const [i, segment] of segments.entries()) {
+    const at = `segments[${i}]`;
+    const length = frames(segment.duration);
+    const incoming = i > 0 ? frames(segment.transition?.duration ?? 0) : 0;
+    const outgoing = frames(segments[i + 1]?.transition?.duration ?? 0);
+    totalFrames += length - incoming;
+
+    if (incoming + outgoing > length) {
+      findings.push(
+        warning(
+          `${at}: its incoming (${time(incoming)}) and outgoing (${time(outgoing)}) transitions overlap in its ${time(length)}, so it's never on screen on its own`,
+        ),
+      );
+    }
+
+    if (segment.audio) {
+      // Segment audio stops where the next transition starts.
+      findings.push(
+        ...checkAudio(
+          `${at}.audio`,
+          segment.audio,
+          length - outgoing,
+          fps,
+          time,
+        ),
+      );
+    }
+
+    for (const [j, layer] of segment.layers.entries()) {
+      findings.push(
+        ...checkLayer(`${at}.layers[${j}]`, layer, {
+          length,
+          incoming,
+          outgoing,
+          frames,
+          time,
+          fps,
+        }),
+      );
+    }
+  }
+
+  if (effie.audio) {
+    findings.push(...checkAudio("audio", effie.audio, totalFrames, fps, time));
+  }
+
+  for (const name of unusedSources(effie)) {
+    findings.push(warning(`sources["${name}"] is never used`));
+  }
+
+  return { findings, duration: round(totalFrames / fps) };
+}
+
+function checkLayer(
+  at: string,
+  layer: Layer,
+  segment: {
+    length: number;
+    incoming: number;
+    outgoing: number;
+    frames: (seconds: number) => number;
+    time: (frames: number) => string;
+    fps: number;
+  },
+): Finding[] {
+  const { length, incoming, outgoing, frames, time, fps } = segment;
+  const delay = layer.delay ?? 0;
+  if (delay < 0) {
+    return [
+      error(
+        `${at}.delay (${delay}s) is negative: FFS stretches the segment's video, so it runs out of sync with its audio`,
+      ),
+    ];
+  }
+  const delayFrame = frames(delay);
+  if (delayFrame >= length) {
+    return [
+      error(
+        `${at}.delay (${delay}s) is at or past the end of its ${time(length)} segment, so the layer never shows`,
+      ),
+    ];
+  }
+
+  // The layer shows from its `from` frame to its `until` frame, both
+  // included, within the segment's frames.
+  const fromFrame = frames(layer.from ?? delay);
+  const untilFrame = frames(layer.until ?? length / fps);
+  const first = Math.max(fromFrame, 0);
+  const last = Math.min(untilFrame, length - 1);
+  if (last < first) {
+    return [
+      error(
+        `${at} is never visible: it shows from ${time(fromFrame)} until ${time(untilFrame)} in a ${time(length)} segment`,
+      ),
+    ];
+  }
+
+  const findings: Finding[] = [];
+  if (incoming > 0 && last < incoming) {
+    findings.push(
+      warning(
+        `${at} only shows while its segment transitions in (the first ${time(incoming)})`,
+      ),
+    );
+  } else if (outgoing > 0 && first >= length - outgoing) {
+    findings.push(
+      warning(
+        `${at} only shows while the next segment transitions in (the last ${time(outgoing)})`,
+      ),
+    );
+  }
+
+  // Effects and motion run on the content's clock, which starts at `delay`,
+  // and stop when the layer does.
+  const contentEnd = last + 1 - delayFrame;
+  const timed = [
+    ...(layer.effects ?? []).map((effect, k) => ({
+      at: `${at}.effects[${k}]`,
+      type: effect.type,
+      start: effect.type === "scroll" ? 0 : effect.start * fps,
+      end:
+        effect.type === "scroll"
+          ? effect.duration * fps
+          : (effect.start + effect.duration) * fps,
+    })),
+    ...(layer.motion
+      ? [
+          {
+            at: `${at}.motion`,
+            type: "motion",
+            start: frames(layer.motion.start ?? 0),
+            end:
+              frames(layer.motion.start ?? 0) +
+              (layer.motion.duration ?? 1) * fps,
+          },
+        ]
+      : []),
+  ];
+  const half = 0.5;
+  for (const { at: where, type, start, end } of timed) {
+    if (type === "scroll") {
+      if (end < contentEnd - half) {
+        findings.push(
+          warning(
+            `${where} scrolls for ${time(end)} but the layer shows for ${time(contentEnd)}, so it wraps around and scrolls again`,
+          ),
+        );
+      }
+      continue;
+    }
+    if (start >= contentEnd) {
+      findings.push(
+        warning(
+          `${where} never plays: it starts ${time(start)} into the layer, after the layer is gone (${time(contentEnd)})`,
+        ),
+      );
+      continue;
+    }
+    if (end > contentEnd + half) {
+      findings.push(
+        warning(
+          `${where} is cut off: it runs until ${time(end)} into the layer, but the layer is gone after ${time(contentEnd)}`,
+        ),
+      );
+      continue;
+    }
+    const entry =
+      type === "fade-in" || type === "saturate-in" || type === "motion";
+    if (entry && incoming > 0 && delayFrame + end <= incoming + half) {
+      findings.push(
+        warning(
+          `${where} plays entirely while its segment transitions in (the first ${time(incoming)}), so it's hard to see`,
+        ),
+      );
+    }
+  }
+  return findings;
+}
+
+function checkAudio(
+  at: string,
+  audio: EffieAudio<EffieSources<string>, string>,
+  playFrames: number,
+  fps: number,
+  time: (frames: number) => string,
+): Finding[] {
+  if (playFrames <= 0) {
+    return [
+      warning(`${at} never plays: the next transition covers its segment`),
+    ];
+  }
+  const fades = (audio.fadeIn ?? 0) + (audio.fadeOut ?? 0);
+  if (fades * fps > playFrames + 0.5) {
+    return [
+      warning(
+        `${at} fades in and out over ${round(fades)}s but plays for ${time(playFrames)}`,
+      ),
+    ];
+  }
+  return [];
+}
+
+function unusedSources(effie: Effie): string[] {
+  const used = new Set<string>();
+  const use = (source: string | undefined) => {
+    if (source?.startsWith("#")) used.add(source.slice(1));
+  };
+  const useBackground = (background: Effie["background"] | undefined) => {
+    if (background && background.type !== "color") use(background.source);
+  };
+  useBackground(effie.background);
+  use(effie.audio?.source);
+  for (const segment of effie.segments) {
+    useBackground(segment.background);
+    use(segment.audio?.source);
+    for (const layer of segment.layers) use(layer.source);
+  }
+  return Object.keys(effie.sources ?? {}).filter((name) => !used.has(name));
+}
+
+function formatPath(path: PropertyKey[]): string {
+  if (path.length === 0) return "";
+  const formatted = path
+    .map((key, i) =>
+      typeof key === "number"
+        ? `[${key}]`
+        : `${i > 0 ? "." : ""}${String(key)}`,
+    )
+    .join("");
+  return `${formatted}: `;
+}
+
+function round(seconds: number): number {
+  return Math.round(seconds * 1000) / 1000;
+}

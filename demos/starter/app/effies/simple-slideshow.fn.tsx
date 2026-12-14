@@ -119,7 +119,9 @@ export async function runner({
                       {
                         type: "fade-out",
                         duration: 0.5,
-                        start: slide.duration - 0.5,
+                        // Effect times count from the content's start,
+                        // `delay` (1s) into the segment.
+                        start: slide.duration - 1 - 0.5,
                       },
                     ]
                   : undefined,

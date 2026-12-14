@@ -1,0 +1,266 @@
+import { describe, expect, it } from "vitest";
+import { checkEffie } from "./effie";
+
+type Segment = Record<string, unknown>;
+
+function effie(segments: Segment[], extra: Record<string, unknown> = {}) {
+  return {
+    width: 1080,
+    height: 1080,
+    fps: 30,
+    cover: "https://example.com/cover.png",
+    background: { type: "color", color: "black" },
+    segments,
+    ...extra,
+  };
+}
+
+function layer(extra: Record<string, unknown> = {}) {
+  return { type: "image", source: "https://example.com/a.png", ...extra };
+}
+
+function messages(raw: unknown): string[] {
+  return checkEffie(raw).findings.map((f) => `${f.severity}: ${f.message}`);
+}
+
+describe("checkEffie", () => {
+  it("passes a plain composition and reports its length", () => {
+    const result = checkEffie(
+      effie([
+        { duration: 3, layers: [layer()] },
+        {
+          duration: 3,
+          layers: [layer()],
+          transition: { type: "fade", duration: 1 },
+        },
+      ]),
+    );
+    expect(result).toEqual({ findings: [], duration: 5 });
+  });
+
+  it("reports schema errors with their path", () => {
+    expect(
+      messages(effie([{ duration: 3, layers: [{ type: "image" }] }])),
+    ).toEqual([
+      expect.stringMatching(/^error: segments\[0\]\.layers\[0\]\.source: /),
+    ]);
+  });
+
+  it("flags odd dimensions", () => {
+    expect(
+      messages(effie([{ duration: 1, layers: [] }], { width: 1081 })),
+    ).toEqual([
+      "warning: width 1081 is odd: FFS rounds it down to 1080 for H.264, so the video comes out 1px smaller",
+    ]);
+  });
+
+  it("flags a transition on the first segment", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 1,
+            layers: [],
+            transition: { type: "fade", duration: 0.5 },
+          },
+        ]),
+      ),
+    ).toEqual([
+      "warning: segments[0].transition is ignored: the first segment has nothing to transition from",
+    ]);
+  });
+
+  it("flags a segment squeezed between two transitions", () => {
+    const fade = { type: "fade", duration: 0.6 };
+    expect(
+      messages(
+        effie([
+          { duration: 2, layers: [] },
+          { duration: 1, layers: [], transition: fade },
+          { duration: 2, layers: [], transition: fade },
+        ]),
+      ),
+    ).toEqual([
+      "warning: segments[1]: its incoming (0.6s) and outgoing (0.6s) transitions overlap in its 1s, so it's never on screen on its own",
+    ]);
+  });
+
+  it("doesn't flag back-to-back transitions that just fit", () => {
+    const fade = { type: "fade", duration: 0.5 };
+    expect(
+      messages(
+        effie([
+          { duration: 2, layers: [] },
+          { duration: 1, layers: [], transition: fade },
+          { duration: 2, layers: [], transition: fade },
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
+  it("flags a negative delay and a delay past the segment", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [layer({ delay: -0.5 }), layer({ delay: 2 })],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].delay (-0.5s) is negative: FFS stretches the segment's video, so it runs out of sync with its audio",
+      "error: segments[0].layers[1].delay (2s) is at or past the end of its 2s segment, so the layer never shows",
+    ]);
+  });
+
+  it("flags a layer that is never visible, in frames", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [
+              layer({ from: 1, until: 0.5 }),
+              // One frame: shown.
+              layer({ from: 1, until: 1 }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0] is never visible: it shows from 1s until 0.5s in a 2s segment",
+    ]);
+  });
+
+  it("flags layers that only show during a transition", () => {
+    const fade = { type: "fade", duration: 1 };
+    expect(
+      messages(
+        effie([
+          { duration: 3, layers: [layer({ from: 2.5 })] },
+          { duration: 3, layers: [layer({ until: 0.5 })], transition: fade },
+        ]),
+      ),
+    ).toEqual([
+      "warning: segments[0].layers[0] only shows while the next segment transitions in (the last 1s)",
+      "warning: segments[1].layers[0] only shows while its segment transitions in (the first 1s)",
+    ]);
+  });
+
+  it("flags an entry effect that plays entirely during the transition in", () => {
+    const fade = { type: "fade", duration: 1 };
+    expect(
+      messages(
+        effie([
+          { duration: 3, layers: [] },
+          {
+            duration: 3,
+            transition: fade,
+            layers: [
+              layer({
+                effects: [{ type: "fade-in", start: 0, duration: 0.5 }],
+              }),
+              layer({
+                delay: 0.5,
+                effects: [{ type: "fade-in", start: 0, duration: 1 }],
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "warning: segments[1].layers[0].effects[0] plays entirely while its segment transitions in (the first 1s), so it's hard to see",
+    ]);
+  });
+
+  it("flags effects and motion that never play or are cut off", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 4,
+            layers: [
+              layer({
+                delay: 1,
+                effects: [
+                  { type: "fade-out", start: 3.5, duration: 0.5 },
+                  { type: "fade-out", start: 2.5, duration: 1 },
+                  { type: "fade-out", start: 2.5, duration: 0.5 },
+                ],
+                motion: { type: "bounce", start: 2.5 },
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "warning: segments[0].layers[0].effects[0] never plays: it starts 3.5s into the layer, after the layer is gone (3s)",
+      "warning: segments[0].layers[0].effects[1] is cut off: it runs until 3.5s into the layer, but the layer is gone after 3s",
+      "warning: segments[0].layers[0].motion is cut off: it runs until 3.5s into the layer, but the layer is gone after 3s",
+    ]);
+  });
+
+  it("flags a scroll that wraps around", () => {
+    const scroll = (duration: number) => ({
+      type: "scroll",
+      direction: "left",
+      distance: 0.2,
+      duration,
+    });
+    expect(
+      messages(
+        effie([
+          {
+            duration: 4,
+            layers: [
+              layer({ effects: [scroll(2)] }),
+              layer({ effects: [scroll(4)] }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "warning: segments[0].layers[0].effects[0] scrolls for 2s but the layer shows for 4s, so it wraps around and scrolls again",
+    ]);
+  });
+
+  it("flags audio fades longer than the audio plays", () => {
+    const audio = (fadeIn: number, fadeOut: number) => ({
+      source: "https://example.com/a.mp3",
+      fadeIn,
+      fadeOut,
+    });
+    expect(
+      messages(
+        effie(
+          [
+            // Plays 2s: the next transition starts 1s before its end.
+            { duration: 3, layers: [], audio: audio(1, 1.5) },
+            {
+              duration: 3,
+              layers: [],
+              transition: { type: "fade", duration: 1 },
+            },
+          ],
+          { audio: audio(2, 2) },
+        ),
+      ),
+    ).toEqual([
+      "warning: segments[0].audio fades in and out over 2.5s but plays for 2s",
+    ]);
+  });
+
+  it("flags unused sources", () => {
+    expect(
+      messages(
+        effie([{ duration: 1, layers: [layer({ source: "#used" })] }], {
+          sources: {
+            used: "https://example.com/a.png",
+            spare: "https://example.com/b.png",
+          },
+        }),
+      ),
+    ).toEqual(['warning: sources["spare"] is never used']);
+  });
+});

@@ -5,6 +5,7 @@ import { cachedLoadImage } from "../../image.ts";
 import type { LayoutNode } from "../layout.ts";
 import type { RenderContext } from "../context.ts";
 import { layoutText } from "../text/index.ts";
+import { checkText, deviceRect } from "../check.ts";
 import { applyClip, hasRadius, roundedRect } from "./clip.ts";
 import { applyClipPath } from "./clip-path.ts";
 import { createGradientFromCSS, splitGradientArgs } from "./gradient.ts";
@@ -63,12 +64,14 @@ export async function drawNode(
   // closed either way, so a caller that catches the error and draws the next
   // frame on this context doesn't paint into a layer left open.
   const group = { open: false };
+  const clips = renderContext.check?.clips.length ?? 0;
   ctx.save();
   try {
     await paintNode(ctx, node, x, y, opacity, renderContext, emojiStyle, group);
   } finally {
     if (group.open) endElementGroup(ctx);
     ctx.restore();
+    if (renderContext.check) renderContext.check.clips.length = clips;
   }
 }
 
@@ -143,6 +146,7 @@ async function paintNode(
 
   if (isClipped) {
     applyClip(ctx, x, y, width, height, borderRadius);
+    renderContext.check?.clips.push(deviceRect(ctx, x, y, width, height));
   }
 
   // Draw background and borders
@@ -301,6 +305,26 @@ async function paintNode(
       node.textLayout && contentWidth === node.width
         ? node.textLayout
         : layoutText(node.textContent, style, contentWidth, !!emojiStyle);
+    if (renderContext.check) {
+      const paddingBottom = resolveBoxValue(style.paddingBottom, width);
+      const borderBottomW = resolveBoxValue(style.borderBottomWidth, width);
+      checkText(
+        ctx,
+        renderContext.check,
+        typeof node.textContent === "string"
+          ? node.textContent
+          : node.textContent.join("\n"),
+        textLayout,
+        {
+          x: contentX,
+          y: contentY,
+          width: contentWidth,
+          height:
+            height - paddingTop - paddingBottom - borderTopW - borderBottomW,
+        },
+        isClipped,
+      );
+    }
     await drawText(
       ctx,
       textLayout,
@@ -354,8 +378,13 @@ async function paintNode(
   if (node.type === "svg") {
     drawSvgContainer(ctx, node, x, y, width, height);
   } else {
-    for (const child of node.children) {
-      await drawNode(ctx, child, x, y, renderContext, emojiStyle);
+    for (const [i, child] of node.children.entries()) {
+      renderContext.check?.path.push(`${child.type}[${i}]`);
+      try {
+        await drawNode(ctx, child, x, y, renderContext, emojiStyle);
+      } finally {
+        renderContext.check?.path.pop();
+      }
     }
   }
 }

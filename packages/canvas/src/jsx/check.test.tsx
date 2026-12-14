@@ -1,0 +1,193 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { ReactNode } from "react";
+
+import { BUNDLED_SANS, loadFonts } from "../../comparison/_helpers/fonts.ts";
+import { createCanvas, renderReactElement } from "../index.ts";
+import type { CheckedText } from "./check.ts";
+
+const LISTENER = Symbol.for("effing.canvas.check");
+
+afterEach(() => {
+  delete (globalThis as Record<symbol, unknown>)[LISTENER];
+});
+
+async function check(
+  element: ReactNode,
+  { width = 300, height = 100, scale = 1 } = {},
+): Promise<CheckedText[]> {
+  const found: CheckedText[] = [];
+  (globalThis as Record<symbol, unknown>)[LISTENER] =
+    () => (texts: CheckedText[]) =>
+      found.push(...texts);
+  const canvas = createCanvas(width * scale, height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  await renderReactElement(ctx, element, {
+    fonts: await loadFonts(BUNDLED_SANS),
+    width,
+    height,
+  });
+  return found;
+}
+
+const text = { fontFamily: BUNDLED_SANS, fontSize: 20 } as const;
+
+describe("check listener", () => {
+  it("reports nothing when the render runs outside a check", async () => {
+    let asked = 0;
+    (globalThis as Record<symbol, unknown>)[LISTENER] = () => {
+      asked++;
+      return undefined;
+    };
+    const canvas = createCanvas(100, 100);
+    await renderReactElement(
+      canvas.getContext("2d"),
+      <div style={text}>Hello</div>,
+      { fonts: await loadFonts(BUNDLED_SANS) },
+    );
+    expect(asked).toBe(1);
+  });
+
+  it("reports text that fits as clean, with its path", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={text}>Hello</div>
+      </div>,
+    );
+    expect(texts).toEqual([
+      {
+        path: "div[0]>div[0]>text[0]",
+        text: "Hello",
+        status: "clean",
+        problems: [],
+      },
+    ]);
+  });
+
+  it("reports text past the edge of the canvas", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ ...text, position: "absolute", left: 250, top: 10 }}>
+          Hello world
+        </div>
+      </div>,
+    );
+    expect(texts).toHaveLength(1);
+    expect(texts[0]!.status).toBe("problem");
+    expect(texts[0]!.problems).toEqual([
+      { kind: "off-frame", edge: "right", px: expect.any(Number) },
+    ]);
+    expect(texts[0]!.problems[0]!.px).toBeGreaterThan(10);
+  });
+
+  it("measures in canvas pixels when the context is scaled", async () => {
+    const at = async (scale: number) =>
+      (
+        await check(
+          <div style={{ display: "flex", width: 300, height: 100 }}>
+            <div style={{ ...text, position: "absolute", left: 250 }}>
+              Hello world
+            </div>
+          </div>,
+          { scale },
+        )
+      )[0]!.problems[0]!.px;
+    const once = await at(1);
+    expect(Math.abs((await at(2)) - 2 * once)).toBeLessThanOrEqual(1);
+  });
+
+  it("reports text cut off by an overflow: hidden ancestor", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ display: "flex", width: 60, overflow: "hidden" }}>
+          <div style={{ ...text, whiteSpace: "nowrap", flexShrink: 0 }}>
+            Hello world
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]!.problems.map((p) => p.kind)).toContain("clipped");
+  });
+
+  it("reports text clipped by an ancestor as clipped only", async () => {
+    // The text overflows its stretched box, and runs past the frame, but the
+    // clip hides both: what shows is text cut off at the clip.
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ display: "flex", height: 40, overflow: "hidden" }}>
+          <div style={{ ...text, width: 80 }}>
+            A few words that wrap onto several lines
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]!.problems).toEqual([
+      { kind: "clipped", edge: "bottom", px: expect.any(Number) },
+    ]);
+  });
+
+  it("reports text taller than its box", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ ...text, width: 80, height: 20 }}>
+          A few words that wrap onto several lines
+        </div>
+      </div>,
+      { height: 400 },
+    );
+    expect(texts[0]!.problems).toEqual([
+      { kind: "overflow", edge: "bottom", px: expect.any(Number) },
+    ]);
+  });
+
+  it("doesn't flag text shortened with an ellipsis", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div
+          style={{
+            ...text,
+            width: 80,
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+            textOverflow: "ellipsis",
+          }}
+        >
+          A sentence too long for its box
+        </div>
+      </div>,
+    );
+    expect(texts[0]!.status).toBe("clean");
+  });
+
+  it("reports text entirely outside the canvas as hidden", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ ...text, position: "absolute", left: 400 }}>Later</div>
+      </div>,
+    );
+    expect(texts[0]!.status).toBe("hidden");
+  });
+
+  it("follows transforms", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ ...text, transform: "translateX(260px)" }}>Moved</div>
+      </div>,
+    );
+    expect(texts[0]!.problems[0]).toMatchObject({
+      kind: "off-frame",
+      edge: "right",
+    });
+  });
+
+  it("skips text that isn't drawn", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ ...text, opacity: 0, position: "absolute", left: 280 }}>
+          Invisible
+        </div>
+      </div>,
+    );
+    expect(texts).toEqual([]);
+  });
+});

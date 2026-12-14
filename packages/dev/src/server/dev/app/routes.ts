@@ -71,6 +71,11 @@ const routes: RouteConfigEntry[] = [
     file: "routes/api.ffs.render.tsx",
   },
   {
+    id: "api.check",
+    path: "api/check/:kind/:fnId",
+    file: "routes/api.check.tsx",
+  },
+  {
     id: "api.ffs.purge",
     path: "api/ffs/purge",
     file: "routes/api.ffs.purge.tsx",

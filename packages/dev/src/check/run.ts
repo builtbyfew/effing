@@ -53,18 +53,18 @@ type Drawn = {
   /** Errors the fn raised but didn't wait for (see `claimStrayError`). */
   stray: unknown[];
   done: boolean;
+  /** Whether canvases report texts and skip encoding: not in an effie. */
+  draws: boolean;
 };
 const drawnTexts = new AsyncLocalStorage<Drawn>();
 function checkListener() {
   const drawn = drawnTexts.getStore();
-  return (
-    drawn &&
-    Object.assign((texts: CheckedText[]) => drawn.renders.push(texts), {
-      skippedEncoding: () => {
-        drawn.skippedEncoding = true;
-      },
-    })
-  );
+  if (!drawn?.draws) return undefined;
+  return Object.assign((texts: CheckedText[]) => drawn.renders.push(texts), {
+    skippedEncoding: () => {
+      drawn.skippedEncoding = true;
+    },
+  });
 }
 
 /**
@@ -176,6 +176,7 @@ async function run(
     skippedEncoding: false,
     stray: [],
     done: false,
+    draws: kind !== "effie",
   };
   let effie: unknown;
   try {
@@ -189,6 +190,9 @@ async function run(
         for await (const frame of frames) void frame;
       }
     });
+    // An unhandled rejection is only reported once the microtasks queued
+    // with it have run, so let it come in before looking.
+    await new Promise((resolve) => setImmediate(resolve));
     if (drawn.stray.length > 0) {
       throw new Error(
         `a promise it didn't wait for failed: ${message(drawn.stray[0])}`,

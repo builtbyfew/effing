@@ -154,6 +154,8 @@ export async function runCheck(
       ),
     );
   } finally {
+    // Let a rejection raised just before this come in (see check/run.ts).
+    await new Promise((resolve) => setImmediate(resolve));
     process.off("unhandledRejection", onStray);
     process.off("uncaughtException", onStray);
     await Promise.allSettled([runner.close(), vite.close()]);

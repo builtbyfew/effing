@@ -123,7 +123,7 @@ Three exports, always:
   - **annie** → `AsyncIterable<Buffer>` — yields frame buffers; the runtime packages them into a TAR
   - **effie** → `Promise<EffieData>` — a composition that may reference other fn URLs
 
-The `bounds` parameter is the output's dimensions, set by whoever mints the fn URL — typically the preview UI's resolution picker (configurable in `effing.config.ts`) when you're previewing a module on its own, or another fn's `fnUrl(...)` call when one module references another.
+The `bounds` parameter is the output's dimensions, set by whoever mints the fn URL — typically the preview UI's size picker (configurable in `effing.config.ts`) when you're previewing a module on its own, or another fn's `fnUrl(...)` call when one module references another.
 
 Beyond those three exports, a fn module is just a regular module. This one imports `TextTypewriterOverlay` from a sibling annie — function modules can export and reuse code freely.
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { FnKind } from "@effing/fn";
 import type { Resolution } from "../resolutions.server";
@@ -9,9 +10,9 @@ export type HeaderCurrent = {
   width: number;
   height: number;
   resolutions: Resolution[];
-  /** The previewed variant, or `undefined` for `previewProps`. */
+  /** The previewed variant, or `undefined` for `previewProps` ("default"). */
   variant: string | undefined;
-  /** The fn's `previewVariants` names; the picker shows only when any exist. */
+  /** The fn's `previewVariants` names; the props picker shows only when any exist. */
   variants: string[];
 };
 
@@ -155,41 +156,65 @@ export function Header({
                 {current.id}
               </span>
             </div>
-            {separator}
-            <ResolutionPicker
-              width={current.width}
-              height={current.height}
-              resolutions={current.resolutions}
-              onPick={(w, h) =>
-                navigate(previewPath(current, w, h, current.variant))
-              }
-            />
-            {current.variants.length > 0 && (
-              <>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    color: "var(--color-coal-light-2)",
-                    fontSize: "0.82rem",
-                  }}
-                >
-                  with
-                </span>
-                <VariantPicker
-                  variant={current.variant}
-                  variants={current.variants}
-                  onPick={(v) =>
-                    navigate(
-                      previewPath(current, current.width, current.height, v),
-                    )
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "1rem",
+                marginLeft: "0.75rem",
+                flexShrink: 0,
+              }}
+            >
+              {current.variants.length > 0 && (
+                <Labelled label="props">
+                  <VariantPicker
+                    variant={current.variant}
+                    variants={current.variants}
+                    onPick={(v) =>
+                      navigate(
+                        previewPath(current, current.width, current.height, v),
+                      )
+                    }
+                  />
+                </Labelled>
+              )}
+              <Labelled label="size">
+                <ResolutionPicker
+                  width={current.width}
+                  height={current.height}
+                  resolutions={current.resolutions}
+                  onPick={(w, h) =>
+                    navigate(previewPath(current, w, h, current.variant))
                   }
                 />
-              </>
-            )}
+              </Labelled>
+            </div>
           </>
         )}
       </div>
     </header>
+  );
+}
+
+/**
+ * A labelled header control for one of the runner's two inputs: the props it
+ * runs with, and the size (its bounds) it renders at.
+ */
+function Labelled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "0.45rem",
+        fontSize: "0.78rem",
+        whiteSpace: "nowrap",
+        color: "var(--color-coal-light-2)",
+      }}
+    >
+      {label}
+      {children}
+    </label>
   );
 }
 
@@ -207,7 +232,6 @@ function ResolutionPicker({
   return (
     <Select
       value={`${width}x${height}`}
-      ariaLabel="Resolution"
       onChange={(v) => {
         const [w, h] = v.split("x").map(Number);
         onPick(w, h);
@@ -235,17 +259,16 @@ function VariantPicker({
     <Select
       // "" stands for previewProps: `?variant=` with no name previews it too.
       value={variant ?? ""}
-      ariaLabel="Variant"
+      maxWidth="14rem"
+      title={variant}
       onChange={(v) => onPick(v === "" ? undefined : v)}
     >
-      <option value="">preview props</option>
-      <optgroup label="variants">
-        {variants.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-      </optgroup>
+      <option value="">default</option>
+      {variants.map((name) => (
+        <option key={name} value={name}>
+          {name}
+        </option>
+      ))}
     </Select>
   );
 }

@@ -262,7 +262,7 @@ The dev server (\`${pm.effing("dev")}\`) lists every fn at \`http://${host}:${po
 /preview/effie/:effieId
 \`\`\`
 
-Each page renders the fn with its \`previewProps\` and lets you tweak bounds via \`?w=\` and \`?h=\` (defaulting to the first entry in \`dev.resolutions\` — currently ${defaultWidth}×${defaultHeight}). For a fn with \`previewVariants\`, \`?variant=<name>\` (or the picker in the header) previews one of them instead.`);
+Each page renders the fn with its \`previewProps\` and lets you tweak bounds via \`?w=\` and \`?h=\` (defaulting to the first entry in \`dev.resolutions\` — currently ${defaultWidth}×${defaultHeight}). For a fn with \`previewVariants\`, \`?variant=<name>\` (or the props picker in the header, where \`default\` stands for \`previewProps\`) previews one of them instead.`);
 
   sections.push(`## Inspecting from an agent
 

@@ -198,22 +198,16 @@ export default function EffiePreviewPage() {
   const [isReloading, setIsReloading] = useState(false);
   const [renderError, setRenderError] = useState<RenderError>(null);
   const prevDownloadUrlRef = useRef<string | null>(null);
-  // Bumped whenever the previewed effie changes, so a render started for the
-  // previous one (variant, resolution) can't report into this one.
+  // Bumped whenever the previewed effie changes (variant, resolution) and
+  // whenever a render starts, so an earlier render can't report into this one.
   const renderGenerationRef = useRef(0);
   const eventSourceRef = useRef<EventSource | null>(null);
-  // The video the player is showing now, so a buffering callback from a
-  // superseded video can't hand its blob to this render.
   const videoUrl =
     render.step === "streaming" ||
     render.step === "playing" ||
     render.step === "done"
       ? render.videoUrl
       : null;
-  const videoUrlRef = useRef(videoUrl);
-  useEffect(() => {
-    videoUrlRef.current = videoUrl;
-  }, [videoUrl]);
 
   useEffect(() => {
     switch (render.step) {
@@ -283,8 +277,7 @@ export default function EffiePreviewPage() {
 
   const handleVideoPlay = () => dispatch({ type: "play" });
 
-  const handleFullyBuffered = (blob: Blob, bufferedUrl: string | null) => {
-    if (bufferedUrl === null || bufferedUrl !== videoUrlRef.current) return;
+  const handleFullyBuffered = (blob: Blob) => {
     if (prevDownloadUrlRef.current) {
       URL.revokeObjectURL(prevDownloadUrlRef.current);
     }
@@ -311,7 +304,9 @@ export default function EffiePreviewPage() {
       prevDownloadUrlRef.current = null;
     }
     setIsRendering(true);
-    const generation = renderGenerationRef.current;
+    const generation = ++renderGenerationRef.current;
+    eventSourceRef.current?.close();
+    eventSourceRef.current = null;
     const isCurrent = () => generation === renderGenerationRef.current;
 
     try {
@@ -341,7 +336,6 @@ export default function EffiePreviewPage() {
       }
       const { progressUrl } = await res.json();
       if (!isCurrent()) return;
-      eventSourceRef.current?.close();
       const eventSource = new EventSource(progressUrl);
       eventSourceRef.current = eventSource;
       eventSource.addEventListener("ready", (e: MessageEvent) => {
@@ -470,7 +464,7 @@ export default function EffiePreviewPage() {
             resolution={coverResolution}
             video={videoUrl}
             onPlay={handleVideoPlay}
-            onFullyBuffered={(blob) => handleFullyBuffered(blob, videoUrl)}
+            onFullyBuffered={handleFullyBuffered}
             style={{
               border: "1px solid var(--color-coal-light-5)",
               backgroundColor: "var(--color-coal-light-6)",

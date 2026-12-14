@@ -141,15 +141,18 @@ function checkLayer(
   }
 
   // The layer shows from its `from` frame to its `until` frame, both
-  // included, within the segment's frames.
+  // included, within the segment's frames; before `delay` it has no content.
   const fromFrame = frames(layer.from ?? delay);
   const untilFrame = frames(layer.until ?? length / fps);
-  const first = Math.max(fromFrame, 0);
+  const first = Math.max(fromFrame, delayFrame, 0);
   const last = Math.min(untilFrame, length - 1);
   if (last < first) {
+    const window = `it shows from ${time(fromFrame)} until ${time(untilFrame)}`;
     return [
       error(
-        `${at} is never visible: it shows from ${time(fromFrame)} until ${time(untilFrame)} in a ${time(length)} segment`,
+        delayFrame > untilFrame && fromFrame <= untilFrame
+          ? `${at} is never visible: ${window}, but its content only starts at ${time(delayFrame)} (delay)`
+          : `${at} is never visible: ${window} in a ${time(length)} segment`,
       ),
     ];
   }
@@ -208,10 +211,14 @@ function checkLayer(
       continue;
     }
     if (start >= contentEnd) {
+      const never = `${where} never plays: it starts ${time(start)} into the layer, after the layer is gone (${time(contentEnd)})`;
       findings.push(
-        warning(
-          `${where} never plays: it starts ${time(start)} into the layer, after the layer is gone (${time(contentEnd)})`,
-        ),
+        // Before a fade-in the layer is transparent: it never shows.
+        type === "fade-in"
+          ? error(`${never}, so the layer stays transparent`)
+          : type === "saturate-in"
+            ? warning(`${never}, so the layer stays desaturated`)
+            : warning(never),
       );
       continue;
     }

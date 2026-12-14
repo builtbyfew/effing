@@ -21,6 +21,8 @@ export type TextSegment = {
   fontStyle: string;
   color: string;
   ascent: number;
+  /** The font's descent, positive below the baseline. */
+  descent: number;
   textDecoration?: string;
   letterSpacing: number;
   lineIndex: number;

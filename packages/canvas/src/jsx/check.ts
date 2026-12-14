@@ -13,28 +13,28 @@ const CHECK_LISTENER = Symbol.for("effing.canvas.check");
 
 /** How a text is placed in a render, as `effing check` sees it. */
 export type CheckedText = {
-  /** The drawn node's path from the root, e.g. `div>div[1]>span[0]`. */
+  /** The drawn node's path from the root, e.g. `div[0]>div[1]>text[0]`. */
   path: string;
   /** The text, as written (before white space collapses). */
   text: string;
   /**
-   * `hidden` when the text is entirely outside the frame or a clip, which a
-   * render does on purpose (an animation before it brings text in).
+   * `hidden` when the text is entirely outside the frame or a clip: its one
+   * problem then says where.
    */
   status: "clean" | "problem" | "hidden";
-  /** What's wrong with it, when `status` is `problem`. */
+  /** What's wrong with it, when `status` isn't `clean`. */
   problems: TextProblem[];
 };
 
 export type TextProblem = {
   /**
-   * `overflow`: past its own box; `clipped`: cut off by an ancestor's
-   * `overflow: hidden`; `off-frame`: past the edge of the canvas.
+   * `overflow`: past the content box it's laid out in; `clipped`: cut off by
+   * an `overflow: hidden` box; `off-frame`: past the edge of the canvas.
    */
   kind: "overflow" | "clipped" | "off-frame";
   /** The edge it runs furthest past. */
   edge: "top" | "right" | "bottom" | "left";
-  /** How far, in canvas pixels. */
+  /** How far, in layout pixels (the CSS pixels the element was styled in). */
   px: number;
 };
 
@@ -45,13 +45,17 @@ export type CheckState = {
   texts: CheckedText[];
   /** The `overflow: hidden` boxes the drawing is in, in canvas pixels. */
   clips: Rect[];
+  /** The content boxes of the elements the drawing is in, in canvas pixels. */
+  boxes: Rect[];
   /** The path of the node being drawn. */
   path: string[];
+  /** Canvas pixels per layout pixel, as the render started (HiDPI scale). */
+  unit: number;
 };
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
-/** Problems smaller than this many canvas pixels are rounding, not bugs. */
+/** Problems up to this many layout pixels are rounding, not bugs. */
 const TOLERANCE = 1;
 
 /** The listener of the check this render runs in, if any. */
@@ -62,6 +66,19 @@ export function checkListener(): CheckListener | undefined {
   return typeof listener === "function"
     ? (listener as CheckListener)
     : undefined;
+}
+
+/** A fresh check state for a render on `ctx`. */
+export function checkState(ctx: SKRSContext2D): CheckState {
+  const m = ctx.getTransform();
+  const unit = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+  return {
+    texts: [],
+    clips: [],
+    boxes: [],
+    path: [],
+    unit: unit > 0 && Number.isFinite(unit) ? unit : 1,
+  };
 }
 
 /** The canvas-pixel bounds of a rectangle drawn at the current transform. */
@@ -92,8 +109,15 @@ export function deviceRect(
   };
 }
 
-/** The edge where `inner` runs furthest past `outer`, if it does. */
-function overhang(inner: Rect, outer: Rect): Omit<TextProblem, "kind"> | null {
+/**
+ * The edge where `inner` runs furthest past `outer`, in layout pixels, if it
+ * does by more than the tolerance.
+ */
+function overhang(
+  inner: Rect,
+  outer: Rect,
+  unit: number,
+): Omit<TextProblem, "kind"> | null {
   const edges = [
     { edge: "top", px: outer.y0 - inner.y0 },
     { edge: "right", px: inner.x1 - outer.x1 },
@@ -101,9 +125,8 @@ function overhang(inner: Rect, outer: Rect): Omit<TextProblem, "kind"> | null {
     { edge: "left", px: outer.x0 - inner.x0 },
   ] as const;
   const worst = edges.reduce((a, b) => (b.px > a.px ? b : a));
-  return worst.px > TOLERANCE
-    ? { edge: worst.edge, px: Math.round(worst.px) }
-    : null;
+  const px = worst.px / unit;
+  return px > TOLERANCE ? { edge: worst.edge, px: Math.round(px) } : null;
 }
 
 function outside(inner: Rect, outer: Rect): boolean {
@@ -126,62 +149,73 @@ function intersect(a: Rect, b: Rect): Rect {
 
 /**
  * Records how a text is placed: against the clips it's drawn in, and with
- * what they leave visible, against its own content box (unless that box clips
- * it, which then shows as `clipped`) and the canvas.
+ * what they leave visible, against the content box it's laid out in and the
+ * canvas. Its extent is its lines' width, and their height where the font
+ * reaches into them: a tall line's leading is empty, and is no problem when
+ * cut off.
+ *
+ * @param box - The content box the text is laid out in, in canvas pixels
  */
 export function checkText(
   ctx: SKRSContext2D,
   state: CheckState,
   text: string,
   layout: TextLayoutResult,
-  content: { x: number; y: number; width: number; height: number },
-  clipsItself: boolean,
+  content: { x: number; y: number },
+  box: Rect,
 ): void {
   const { segments } = layout;
   if (segments.length === 0 || layout.height <= 0) return;
   const left = Math.min(...segments.map((s) => s.x));
   const right = Math.max(...segments.map((s) => s.x + s.width));
-  if (right <= left) return;
+  const first = segments[0]!;
+  const last = segments.at(-1)!;
+  const top = Math.max(0, first.y - first.ascent);
+  const bottom = Math.min(layout.height, last.y + last.descent);
+  if (right <= left || bottom <= top) return;
 
   const drawn = deviceRect(
     ctx,
     content.x + left,
-    content.y,
+    content.y + top,
     right - left,
-    layout.height,
+    bottom - top,
   );
+  const { unit } = state;
   const frame = { x0: 0, y0: 0, x1: ctx.canvas.width, y1: ctx.canvas.height };
   const clip =
     state.clips.length > 0 ? state.clips.reduce(intersect) : undefined;
-  const checked = { path: state.path.join(">"), text, problems: [] } as Omit<
-    CheckedText,
-    "status"
-  >;
+  const path = state.path.join(">");
 
+  // Drawn where nothing of it shows: say where it went.
   if (outside(drawn, frame) || (clip && outside(drawn, clip))) {
-    state.texts.push({ ...checked, status: "hidden" });
+    const offFrame = outside(drawn, frame);
+    const at = overhang(drawn, offFrame ? frame : clip!, unit);
+    state.texts.push({
+      path,
+      text,
+      status: "hidden",
+      problems: at ? [{ kind: offFrame ? "off-frame" : "clipped", ...at }] : [],
+    });
     return;
   }
+
   // Overflow and the frame edge are measured on what the clips leave
   // visible: text cut off by a clip is reported as that, once.
   const visible = clip ? intersect(drawn, clip) : drawn;
-  const box = deviceRect(
-    ctx,
-    content.x,
-    content.y,
-    content.width,
-    content.height,
-  );
   const found = [
-    { kind: "overflow", at: clipsItself ? null : overhang(visible, box) },
-    { kind: "clipped", at: clip ? overhang(drawn, clip) : null },
-    { kind: "off-frame", at: overhang(visible, frame) },
+    { kind: "overflow", at: overhang(visible, box, unit) },
+    { kind: "clipped", at: clip ? overhang(drawn, clip, unit) : null },
+    { kind: "off-frame", at: overhang(visible, frame, unit) },
   ] as const;
+  const problems: TextProblem[] = [];
   for (const { kind, at } of found) {
-    if (at) checked.problems.push({ kind, ...at });
+    if (at) problems.push({ kind, ...at });
   }
   state.texts.push({
-    ...checked,
-    status: checked.problems.length > 0 ? "problem" : "clean",
+    path,
+    text,
+    status: problems.length > 0 ? "problem" : "clean",
+    problems,
   });
 }

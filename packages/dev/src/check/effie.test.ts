@@ -133,6 +133,35 @@ describe("checkEffie", () => {
     ]);
   });
 
+  it("counts a layer's visibility from its delay", () => {
+    expect(
+      messages(
+        effie([
+          { duration: 3, layers: [layer({ from: 0, delay: 2, until: 1 })] },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0] is never visible: it shows from 0s until 1s, but its content only starts at 2s (delay)",
+    ]);
+  });
+
+  it("flags a fade-in that never plays as an error", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [
+              layer({ effects: [{ type: "fade-in", start: 2, duration: 1 }] }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0] never plays: it starts 2s into the layer, after the layer is gone (2s), so the layer stays transparent",
+    ]);
+  });
+
   it("flags layers that only show during a transition", () => {
     const fade = { type: "fade", duration: 1 };
     expect(

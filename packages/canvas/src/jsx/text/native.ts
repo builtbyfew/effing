@@ -331,6 +331,7 @@ export function layoutTextNative(
     fontStyle,
     color: style.color ?? "black",
     ascent: layout.ascent,
+    descent: layout.descent,
     textDecoration: style.textDecoration,
     letterSpacing,
     lineIndex: i,

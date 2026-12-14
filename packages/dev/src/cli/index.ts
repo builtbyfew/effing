@@ -140,7 +140,7 @@ program
 program
   .command("check [fn...]")
   .description(
-    "Check fns for text that overflows, is cut off or runs off the frame, and for effie mistakes (fn: <id> or <kind>/<id>; default: every fn)",
+    "Check fns for text that spills out, is cut off or runs off the frame, and for effie mistakes (fn: <id> or <kind>/<id>; default: every fn)",
   )
   .option("-c, --config <path>", "path to the effing.config.ts file")
   .option(

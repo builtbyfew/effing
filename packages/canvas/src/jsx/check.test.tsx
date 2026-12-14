@@ -80,7 +80,7 @@ describe("check listener", () => {
     expect(texts[0]!.problems[0]!.px).toBeGreaterThan(10);
   });
 
-  it("measures in canvas pixels when the context is scaled", async () => {
+  it("measures in layout pixels when the context is scaled", async () => {
     const at = async (scale: number) =>
       (
         await check(
@@ -93,7 +93,37 @@ describe("check listener", () => {
         )
       )[0]!.problems[0]!.px;
     const once = await at(1);
-    expect(Math.abs((await at(2)) - 2 * once)).toBeLessThanOrEqual(1);
+    expect(Math.abs((await at(2)) - once)).toBeLessThanOrEqual(1);
+  });
+
+  it("reports text spilling out of the element it's in", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ ...text, width: 100 }}>Supercalifragilistic</div>
+      </div>,
+    );
+    expect(texts[0]!.problems).toEqual([
+      { kind: "overflow", edge: "right", px: expect.any(Number) },
+    ]);
+  });
+
+  it("doesn't count a tall line's empty leading as cut off", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div
+          style={{
+            ...text,
+            fontSize: 24,
+            lineHeight: 1.6,
+            height: 34,
+            overflow: "hidden",
+          }}
+        >
+          Pill
+        </div>
+      </div>,
+    );
+    expect(texts[0]!.status).toBe("clean");
   });
 
   it("reports text cut off by an overflow: hidden ancestor", async () => {
@@ -165,7 +195,10 @@ describe("check listener", () => {
         <div style={{ ...text, position: "absolute", left: 400 }}>Later</div>
       </div>,
     );
-    expect(texts[0]!.status).toBe("hidden");
+    expect(texts[0]).toMatchObject({
+      status: "hidden",
+      problems: [{ kind: "off-frame", edge: "right" }],
+    });
   });
 
   it("follows transforms", async () => {

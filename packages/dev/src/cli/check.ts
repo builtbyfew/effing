@@ -147,13 +147,18 @@ async function checkFn(
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       checks.push({
-        preview: variant ?? "default",
+        preview: request.props ? "props" : (variant ?? "all previews"),
         resolution,
         findings: [{ severity: "error", message: `check failed: ${message}` }],
       });
       continue;
     }
-    if (variant !== undefined && !response.variants.includes(variant)) {
+    if (
+      variant !== undefined &&
+      !response.variants.includes(variant) &&
+      // A fn that failed to load reports that instead.
+      response.results.length === 0
+    ) {
       // Named on the command line: say it's missing. Otherwise skip the fn.
       if (!fn.named) return { kind: fn.kind, id: fn.id, checks: [] };
       const available = response.variants.length
@@ -252,7 +257,8 @@ export function format(fns: CheckedFn[]): string {
         if (!group.sizes.includes(check.resolution.label)) {
           group.sizes.push(check.resolution.label);
         }
-        group.pairs.push(`${check.preview} · ${check.resolution.label}`);
+        const pair = `${check.preview} · ${check.resolution.label}`;
+        if (!group.pairs.includes(pair)) group.pairs.push(pair);
         grouped.set(key, group);
       }
     }

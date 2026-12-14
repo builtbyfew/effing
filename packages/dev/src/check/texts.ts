@@ -20,30 +20,49 @@ export type CheckedText = {
  * Findings for the texts drawn by one or more renders of a fn: one per text
  * and kind of problem. An animation draws a text in many frames, often moving
  * it in or out of view on purpose, so a text is only flagged when no frame
- * draws it cleanly.
+ * draws it cleanly. A text is told apart by where it is in the element tree,
+ * not by what it says, which can change from frame to frame (a counter, a
+ * typewriter); the longest version is quoted.
  */
 export function textFindings(texts: CheckedText[]): Finding[] {
-  const byText = new Map<string, CheckedText[]>();
+  const byPath = new Map<string, CheckedText[]>();
   for (const text of texts) {
-    const key = `${text.path}\0${text.text}`;
-    byText.set(key, [...(byText.get(key) ?? []), text]);
+    byPath.set(text.path, [...(byPath.get(text.path) ?? []), text]);
   }
   const findings: Finding[] = [];
-  for (const drawn of byText.values()) {
+  for (const drawn of byPath.values()) {
     if (drawn.some((text) => text.status === "clean")) continue;
+    const quoted = quote(
+      drawn.reduce((a, b) => (b.text.length > a.text.length ? b : a)).text,
+    );
+    const shown = drawn.filter((text) => text.status === "problem");
+    if (shown.length === 0) {
+      // Never visible at all: drawn entirely outside the frame or a clip.
+      const { kind, edge } = drawn.find((t) => t.problems[0])?.problems[0] ?? {
+        kind: "off-frame",
+        edge: "bottom",
+      };
+      findings.push(
+        error(
+          kind === "off-frame"
+            ? `text is drawn entirely past the ${edge} edge of the frame: ${quoted}`
+            : `text is entirely cut off at the ${edge} by overflow: hidden: ${quoted}`,
+        ),
+      );
+      continue;
+    }
     const worst = new Map<string, CheckedText["problems"][number]>();
-    for (const problem of drawn.flatMap((text) => text.problems)) {
+    for (const problem of shown.flatMap((text) => text.problems)) {
       const seen = worst.get(problem.kind);
       if (!seen || problem.px > seen.px) worst.set(problem.kind, problem);
     }
-    const quoted = quote(drawn[0]!.text);
     for (const { kind, edge, px } of worst.values()) {
       findings.push(
         error(
           kind === "overflow"
             ? `text overflows its box by ${px}px at the ${edge}: ${quoted}`
             : kind === "clipped"
-              ? `text is cut off ${px}px at the ${edge} by an overflow: hidden parent: ${quoted}`
+              ? `text is cut off ${px}px at the ${edge} by overflow: hidden: ${quoted}`
               : `text runs ${px}px past the ${edge} edge of the frame: ${quoted}`,
         ),
       );

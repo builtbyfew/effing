@@ -64,7 +64,20 @@ export async function check(
   request: CheckRequest,
 ): Promise<CheckResponse> {
   ensureFnRuntime();
-  const mod = await fnModule(kind, id);
+  let mod: FnModule<FnKind>;
+  try {
+    mod = await fnModule(kind, id);
+  } catch (err) {
+    return {
+      variants: [],
+      results: [
+        {
+          preview: request.props ? "props" : "default",
+          findings: [error(`couldn't load: ${message(err)}`)],
+        },
+      ],
+    };
+  }
   const bounds = validateBounds({
     width: request.width,
     height: request.height,
@@ -99,11 +112,7 @@ export async function check(
     } catch (err) {
       results.push({
         preview,
-        findings: [
-          error(
-            `couldn't run: ${err instanceof Error ? err.message : String(err)}`,
-          ),
-        ],
+        findings: [error(`couldn't run: ${message(err)}`)],
       });
     }
   }
@@ -144,4 +153,8 @@ function parseProps(
     );
   }
   return result.data;
+}
+
+function message(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }

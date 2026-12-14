@@ -65,13 +65,17 @@ export async function drawNode(
   // frame on this context doesn't paint into a layer left open.
   const group = { open: false };
   const clips = renderContext.check?.clips.length ?? 0;
+  const boxes = renderContext.check?.boxes.length ?? 0;
   ctx.save();
   try {
     await paintNode(ctx, node, x, y, opacity, renderContext, emojiStyle, group);
   } finally {
     if (group.open) endElementGroup(ctx);
     ctx.restore();
-    if (renderContext.check) renderContext.check.clips.length = clips;
+    if (renderContext.check) {
+      renderContext.check.clips.length = clips;
+      renderContext.check.boxes.length = boxes;
+    }
   }
 }
 
@@ -148,6 +152,13 @@ async function paintNode(
     applyClip(ctx, x, y, width, height, borderRadius);
     renderContext.check?.clips.push(deviceRect(ctx, x, y, width, height));
   }
+
+  // For a check: the content box this node lays its text and children out
+  // in. An anonymous text node is sized to its text, so text is checked
+  // against the box of the element it's in.
+  const contentBox = renderContext.check
+    ? contentBoxOf(ctx, style, x, y, width, height)
+    : undefined;
 
   // Draw background and borders
   if (
@@ -305,9 +316,7 @@ async function paintNode(
       node.textLayout && contentWidth === node.width
         ? node.textLayout
         : layoutText(node.textContent, style, contentWidth, !!emojiStyle);
-    if (renderContext.check) {
-      const paddingBottom = resolveBoxValue(style.paddingBottom, width);
-      const borderBottomW = resolveBoxValue(style.borderBottomWidth, width);
+    if (renderContext.check && contentBox) {
       checkText(
         ctx,
         renderContext.check,
@@ -315,14 +324,9 @@ async function paintNode(
           ? node.textContent
           : node.textContent.join("\n"),
         textLayout,
-        {
-          x: contentX,
-          y: contentY,
-          width: contentWidth,
-          height:
-            height - paddingTop - paddingBottom - borderTopW - borderBottomW,
-        },
-        isClipped,
+        { x: contentX, y: contentY },
+        (node.type === "text" ? renderContext.check.boxes.at(-1) : undefined) ??
+          contentBox,
       );
     }
     await drawText(
@@ -378,6 +382,9 @@ async function paintNode(
   if (node.type === "svg") {
     drawSvgContainer(ctx, node, x, y, width, height);
   } else {
+    if (contentBox && node.type !== "text") {
+      renderContext.check?.boxes.push(contentBox);
+    }
     for (const [i, child] of node.children.entries()) {
       renderContext.check?.path.push(`${child.type}[${i}]`);
       try {
@@ -387,6 +394,36 @@ async function paintNode(
       }
     }
   }
+}
+
+/** A node's content box (inside its padding and border), in canvas pixels. */
+function contentBoxOf(
+  ctx: SKRSContext2D,
+  style: LayoutNode["style"],
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
+  const top =
+    resolveBoxValue(style.paddingTop, width) +
+    resolveBoxValue(style.borderTopWidth, width);
+  const right =
+    resolveBoxValue(style.paddingRight, width) +
+    resolveBoxValue(style.borderRightWidth, width);
+  const bottom =
+    resolveBoxValue(style.paddingBottom, width) +
+    resolveBoxValue(style.borderBottomWidth, width);
+  const left =
+    resolveBoxValue(style.paddingLeft, width) +
+    resolveBoxValue(style.borderLeftWidth, width);
+  return deviceRect(
+    ctx,
+    x + left,
+    y + top,
+    width - left - right,
+    height - top - bottom,
+  );
 }
 
 function applyTransform(

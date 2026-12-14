@@ -7,7 +7,7 @@ import { ensureFontsRegistered } from "./font.ts";
 import { buildLayoutTree } from "./layout.ts";
 import { releaseParagraphs } from "./text/native.ts";
 import type { RenderContext } from "./context.ts";
-import { checkListener } from "./check.ts";
+import { checkListener, checkState } from "./check.ts";
 
 /**
  * Render a React element tree to a canvas context.
@@ -83,7 +83,7 @@ export async function renderReactElement(
     imageCache: options.imageCache ?? new Map(),
     userAgent: options.userAgent,
     debug: options.debug ?? false,
-    check: listener ? { texts: [], clips: [], path: [] } : undefined,
+    check: listener ? checkState(ctx) : undefined,
   };
 
   // Build layout tree (Yoga)

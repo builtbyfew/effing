@@ -284,8 +284,18 @@ function checkLayer(
       );
       continue;
     }
-    // A fade starts and ends on the whole frames FFmpeg puts it on.
+    // A fade starts and ends on the whole frames FFmpeg puts it on, and
+    // changes nothing on the first: one that starts on the layer's last
+    // frame (a fade-in did above) never shows.
     const fade = type === "fade-in" || type === "fade-out";
+    if (fade && startFrame === contentEnd - 1) {
+      findings.push(
+        warning(
+          `${where} never plays: it starts ${time(startFrame)} into the layer, on the layer's last frame`,
+        ),
+      );
+      continue;
+    }
     const startAt = fade ? startFrame : start;
     if (startAt >= contentEnd) {
       const never = `${where} never plays: it starts ${time(startAt)} into the layer, after the layer is gone (${time(contentEnd)})`;
@@ -306,7 +316,13 @@ function checkLayer(
     }
     const entry =
       type === "fade-in" || type === "saturate-in" || type === "motion";
-    if (entry && incoming > 0 && delayFrame + end <= incoming + half) {
+    if (
+      entry &&
+      incoming > 0 &&
+      (fade
+        ? delayFrame + endFrame <= incoming
+        : delayFrame + end <= incoming + half)
+    ) {
       findings.push(
         warning(
           `${where} plays entirely while its segment transitions in (the first ${time(incoming)}), so it's hard to see`,

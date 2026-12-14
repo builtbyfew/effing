@@ -323,6 +323,10 @@ describe("checkEffie", () => {
     expect(fadeOut(1 / 64, 63 / 64)).toEqual([
       "warning: segments[0].layers[0].effects[0] is cut off: it runs until 1.031s into the layer, but the layer is gone after 1s",
     ]);
+    // Starts on the last frame (31), where it changes nothing yet.
+    expect(fadeOut(31 / 32, 1 / 32)).toEqual([
+      "warning: segments[0].layers[0].effects[0] never plays: it starts 0.969s into the layer, on the layer's last frame",
+    ]);
     // Ends exactly on the layer's end.
     expect(fadeOut(0.5, 0.5)).toEqual([]);
   });

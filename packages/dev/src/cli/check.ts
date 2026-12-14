@@ -70,27 +70,21 @@ export async function runCheck(
   }
 
   // With --json, stdout carries the report alone: whatever the project's
-  // code logs while it runs goes to stderr.
-  const stdoutWrite = process.stdout.write;
+  // code logs, even after the server closes, goes to stderr.
+  const stdoutWrite = process.stdout.write.bind(process.stdout);
   if (options.json) {
     process.stdout.write = process.stderr.write.bind(
       process.stderr,
     ) as typeof process.stdout.write;
   }
   const host = DEFAULT_DEV.host;
-  let server: Awaited<ReturnType<typeof startDevServer>>;
-  try {
-    server = await startDevServer({
-      configDir,
-      config,
-      host,
-      port: config.dev?.port ?? DEFAULT_DEV.port,
-      strictPort: false,
-    });
-  } catch (err) {
-    process.stdout.write = stdoutWrite;
-    throw err;
-  }
+  const server = await startDevServer({
+    configDir,
+    config,
+    host,
+    port: config.dev?.port ?? DEFAULT_DEV.port,
+    strictPort: false,
+  });
 
   let checked: CheckedFn[];
   try {
@@ -111,7 +105,6 @@ export async function runCheck(
       checkFn(baseUrl, fn, resolutions, request, options.variant),
     );
   } finally {
-    process.stdout.write = stdoutWrite;
     await server.close();
     // As in `effing render`: time-box the process should a handle linger.
     setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref();
@@ -122,7 +115,7 @@ export async function runCheck(
   if (relevant.length === 0) {
     throw new Error(`No fn has a preview variant '${options.variant}'.`);
   }
-  process.stdout.write(
+  stdoutWrite(
     options.json
       ? `${JSON.stringify(report(relevant), null, 2)}\n`
       : format(relevant),
@@ -157,9 +150,15 @@ async function checkFn(
         },
       );
       if (!res.ok) {
-        throw new Error(
-          `${res.status} ${res.statusText}: ${(await res.text()).trim().slice(0, 500)}`,
-        );
+        const text = (await res.text()).trim();
+        let reason = text.slice(0, 500);
+        try {
+          const { error } = JSON.parse(text) as { error?: unknown };
+          if (typeof error === "string") reason = error;
+        } catch {
+          // Not JSON: keep the text.
+        }
+        throw new Error(`${res.status} ${res.statusText}: ${reason}`);
       }
       response = (await res.json()) as CheckResponse;
     } catch (err) {

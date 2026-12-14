@@ -248,6 +248,8 @@ function checkLayer(
   // The first frame the layer shows, on the content's clock.
   const shows = first - delayFrame;
   for (const { at: where, type, start, startFrame, end, endFrame } of timed) {
+    // A negative fade start is reported above: FFS can't render it at all.
+    if ((type === "fade-in" || type === "fade-out") && start < 0) continue;
     if (end <= start) {
       findings.push(error(`${where} has no duration`));
       continue;

@@ -291,6 +291,8 @@ describe("checkEffie", () => {
       );
     // Starts on frame 1 and ends on frame 2: frame 1 still shows.
     expect(fadeOut(0.02, 0.02)).toEqual([]);
+    // A sub-frame fade still takes a frame: it ends on frame 2.
+    expect(fadeOut(0.04, 0.01)).toEqual([]);
     // Ends on frame 1, the first frame the layer shows.
     expect(fadeOut(0, 0.04)).toEqual([
       "error: segments[0].layers[0].effects[0] is over before the layer shows: it ends 0.04s into the layer, which shows from 0.04s, so the layer stays transparent",

@@ -244,6 +244,31 @@ describe("EffieRenderer segment audio padding", () => {
     expect(filterComplex).toContain("[aud_seg0]");
     expect(filterComplex).toContain("[aud_seg1]");
   });
+
+  test("each segment's audio starts at its own seek offset", () => {
+    const effie = multiSegmentEffie();
+    effie.segments[0].audio = {
+      source: "https://example.com/voice.mp3",
+      seek: 0,
+    };
+    effie.segments[1].audio = {
+      source: "https://example.com/voice.mp3",
+      seek: 5,
+      fadeIn: 1,
+      fadeOut: 1,
+    };
+    const filterComplex = buildFilterComplex(effie);
+
+    expect(filterComplex).toContain(
+      "apad,atrim=start=0:duration=5,asetpts=PTS-STARTPTS,anull[aud_seg0]",
+    );
+    // PTS is reset before the fades, so the seek doesn't shift their anchors.
+    expect(filterComplex).toContain(
+      "apad,atrim=start=5:duration=5,asetpts=PTS-STARTPTS," +
+        "afade=type=in:start_time=0:duration=1," +
+        "afade=type=out:start_time=4:duration=1[aud_seg1]",
+    );
+  });
 });
 
 describe("EffieRenderer general audio fades", () => {

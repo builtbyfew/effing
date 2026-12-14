@@ -1014,13 +1014,17 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
             fadeIn: segment.audio.fadeIn,
             fadeOut: segment.audio.fadeOut,
           });
-          // apad before atrim so audio shorter than the segment is padded with
-          // silence — without it, concat would start the next segment's audio
-          // before the current segment's video ends.
-          // (concat stitches clips back-to-back by the actual stream length,
-          // not the segment's video length.)
+          const audioSeek = segment.audio.seek ?? 0;
+          // apad before atrim so audio shorter than the segment (or a seek
+          // past its end) is padded with silence — without it, concat would
+          // start the next segment's audio before the current segment's video
+          // ends. (concat stitches clips back-to-back by the actual stream
+          // length, not the segment's video length.)
+          // Reset PTS to 0 *before* the fades: `atrim` keeps the source
+          // timestamps, so after a seek the stream starts at `audioSeek`, and
+          // the PTS-anchored fades would otherwise be shifted by it.
           filterParts.push(
-            `[${audioInputIndex}:a]apad,atrim=start=0:duration=${realDuration},${audioFilter},asetpts=PTS-STARTPTS[aud_seg${segIdx}]`,
+            `[${audioInputIndex}:a]apad,atrim=start=${audioSeek}:duration=${realDuration},asetpts=PTS-STARTPTS,${audioFilter}[aud_seg${segIdx}]`,
           );
           audioCounter++;
         } else {

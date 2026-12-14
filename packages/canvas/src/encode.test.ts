@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createCanvas } from "./index.ts";
 
 // createCanvas() used to patch encode() to copy its result to the JS heap.
-// These hold the unpatched encode() to what the copy was there to guarantee.
+// These hold encode(), no longer copied, to what the copy was there to guarantee.
 
 const SIZE = 256;
 const hash = (data: Uint8Array) =>

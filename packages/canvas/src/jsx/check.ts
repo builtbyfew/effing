@@ -122,6 +122,7 @@ function overhang(
   inner: Rect,
   outer: Rect,
   unit: number,
+  tolerance = TOLERANCE,
 ): Omit<TextProblem, "kind"> | null {
   const edges = [
     { edge: "top", px: outer.y0 - inner.y0 },
@@ -131,7 +132,7 @@ function overhang(
   ] as const;
   const worst = edges.reduce((a, b) => (b.px > a.px ? b : a));
   const px = worst.px / unit;
-  return px > TOLERANCE ? { edge: worst.edge, px: Math.round(px) } : null;
+  return px > tolerance ? { edge: worst.edge, px: Math.round(px) } : null;
 }
 
 function outside(inner: Rect, outer: Rect): boolean {
@@ -195,7 +196,8 @@ export function checkText(
   // Drawn where nothing of it shows: say where it went.
   if (outside(drawn, frame) || (clip && outside(drawn, clip))) {
     const offFrame = outside(drawn, frame);
-    const at = overhang(drawn, offFrame ? frame : clip!, unit);
+    // Entirely out of view, so some edge is past: no tolerance needed.
+    const at = overhang(drawn, offFrame ? frame : clip!, unit, -Infinity);
     state.texts.push({
       path,
       text,

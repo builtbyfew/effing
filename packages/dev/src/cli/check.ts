@@ -69,14 +69,28 @@ export async function runCheck(
     throw new Error("--props needs exactly one fn to check.");
   }
 
+  // With --json, stdout carries the report alone: whatever the project's
+  // code logs while it runs goes to stderr.
+  const stdoutWrite = process.stdout.write;
+  if (options.json) {
+    process.stdout.write = process.stderr.write.bind(
+      process.stderr,
+    ) as typeof process.stdout.write;
+  }
   const host = DEFAULT_DEV.host;
-  const server = await startDevServer({
-    configDir,
-    config,
-    host,
-    port: config.dev?.port ?? DEFAULT_DEV.port,
-    strictPort: false,
-  });
+  let server: Awaited<ReturnType<typeof startDevServer>>;
+  try {
+    server = await startDevServer({
+      configDir,
+      config,
+      host,
+      port: config.dev?.port ?? DEFAULT_DEV.port,
+      strictPort: false,
+    });
+  } catch (err) {
+    process.stdout.write = stdoutWrite;
+    throw err;
+  }
 
   let checked: CheckedFn[];
   try {
@@ -97,6 +111,7 @@ export async function runCheck(
       checkFn(baseUrl, fn, resolutions, request, options.variant),
     );
   } finally {
+    process.stdout.write = stdoutWrite;
     await server.close();
     // As in `effing render`: time-box the process should a handle linger.
     setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref();
@@ -133,11 +148,14 @@ async function checkFn(
     };
     let response: CheckResponse;
     try {
-      const res = await fetch(`${baseUrl}/api/check/${fn.kind}/${fn.id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const res = await fetch(
+        `${baseUrl}/api/check/${fn.kind}/${encodeURIComponent(fn.id)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
       if (!res.ok) {
         throw new Error(
           `${res.status} ${res.statusText}: ${(await res.text()).trim().slice(0, 500)}`,

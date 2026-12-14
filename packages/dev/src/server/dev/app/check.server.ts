@@ -98,20 +98,22 @@ export async function check(
     }));
   } else {
     const { variant } = request.previews;
-    previews = variants.includes(variant)
-      ? [
-          {
-            preview: variant,
-            props: () => previewProps(kind, id, mod, variant).parsed,
-          },
-        ]
-      : [];
+    // A variant named "default" is reported below instead.
+    previews =
+      variants.includes(variant) && variant !== "default"
+        ? [
+            {
+              preview: variant,
+              props: () => previewProps(kind, id, mod, variant).parsed,
+            },
+          ]
+        : [];
   }
 
   const results: CheckResult[] = [];
   if (
     request.props === undefined &&
-    request.previews === "all" &&
+    (request.previews === "all" || request.previews.variant === "default") &&
     variants.includes("default")
   ) {
     // "default" names previewProps here and in the dev page's props picker.

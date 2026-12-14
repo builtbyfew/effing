@@ -271,6 +271,51 @@ describe("checkEffie", () => {
     ]);
   });
 
+  it("rounds a fade-out's end to a frame, as FFmpeg does", () => {
+    const fadeOut = (start: number, duration: number) =>
+      messages(
+        effie(
+          [
+            {
+              duration: 1,
+              layers: [
+                layer({
+                  from: 0.04,
+                  effects: [{ type: "fade-out", start, duration }],
+                }),
+              ],
+            },
+          ],
+          { fps: 25 },
+        ),
+      );
+    // Starts on frame 1 and ends on frame 2: frame 1 still shows.
+    expect(fadeOut(0.02, 0.02)).toEqual([]);
+    // Ends on frame 1, the first frame the layer shows.
+    expect(fadeOut(0, 0.04)).toEqual([
+      "error: segments[0].layers[0].effects[0] is over before the layer shows: it ends 0.04s into the layer, which shows from 0.04s, so the layer stays transparent",
+    ]);
+  });
+
+  it("flags a negative fade start", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [
+              layer({
+                effects: [{ type: "fade-in", start: -0.5, duration: 1 }],
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0].start (-0.5s) is negative, which FFmpeg's fade rejects",
+    ]);
+  });
+
   it("flags effects without a duration", () => {
     expect(
       messages(
@@ -404,7 +449,7 @@ describe("checkEffie", () => {
     ]);
   });
 
-  it("flags a scroll that wraps around", () => {
+  it("flags a scroll that ends before its layer", () => {
     const scroll = (duration: number) => ({
       type: "scroll",
       direction: "left",
@@ -426,7 +471,7 @@ describe("checkEffie", () => {
         ]),
       ),
     ).toEqual([
-      "warning: segments[0].layers[0].effects[0] scrolls for 2s but the layer shows for 4s, so it wraps around and scrolls again",
+      "warning: segments[0].layers[0].effects[0] scrolls for 2s but the layer shows for 4s, so it keeps scrolling past where it was meant to stop",
     ]);
   });
 

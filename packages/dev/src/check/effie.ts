@@ -184,17 +184,26 @@ function checkLayer(
   // and stop when the layer does.
   const contentEnd = last + 1 - delayFrame;
   const timed = [
-    ...(layer.effects ?? []).map((effect, k) => ({
-      at: `${at}.effects[${k}]`,
-      type: effect.type,
-      start: effect.type === "scroll" ? 0 : effect.start * fps,
-      // The frame FFmpeg starts a fade on.
-      startFrame: effect.type === "scroll" ? 0 : ffmpegFrame(effect.start, fps),
-      end:
+    ...(layer.effects ?? []).map((effect, k) => {
+      const end =
         effect.type === "scroll"
           ? effect.duration * fps
-          : (effect.start + effect.duration) * fps,
-    })),
+          : (effect.start + effect.duration) * fps;
+      const fade = effect.type === "fade-in" || effect.type === "fade-out";
+      // FFmpeg's fade starts and ends on whole frames, and is fully
+      // transparent (in) or opaque (out) on the first: it takes at least one.
+      const startFrame = fade ? ffmpegFrame(effect.start, fps) : 0;
+      return {
+        at: `${at}.effects[${k}]`,
+        type: effect.type,
+        start: effect.type === "scroll" ? 0 : effect.start * fps,
+        startFrame,
+        end,
+        endFrame: fade
+          ? startFrame + Math.max(1, ffmpegFrame(effect.duration, fps))
+          : end,
+      };
+    }),
     ...(layer.motion
       ? [
           {
@@ -205,15 +214,25 @@ function checkLayer(
             end:
               frames(layer.motion.start ?? 0) +
               (layer.motion.duration ?? 1) * fps,
+            endFrame:
+              frames(layer.motion.start ?? 0) +
+              (layer.motion.duration ?? 1) * fps,
           },
         ]
       : []),
   ];
   // FFS writes fade times into FFmpeg's fade filter as JavaScript prints
-  // them, and its options can't be in exponent notation (1e-7). (Saturation
-  // goes into an expression, which can.)
+  // them, and its options can't be in exponent notation (1e-7) or start
+  // before 0. (Saturation goes into an expression, which can.)
   for (const [k, effect] of (layer.effects ?? []).entries()) {
     if (effect.type !== "fade-in" && effect.type !== "fade-out") continue;
+    if (effect.start < 0) {
+      findings.push(
+        error(
+          `${at}.effects[${k}].start (${effect.start}s) is negative, which FFmpeg's fade rejects`,
+        ),
+      );
+    }
     for (const key of ["start", "duration"] as const) {
       const printed = String(effect[key]);
       if (/e/i.test(printed)) {
@@ -228,7 +247,7 @@ function checkLayer(
   const half = 0.5;
   // The first frame the layer shows, on the content's clock.
   const shows = first - delayFrame;
-  for (const { at: where, type, start, startFrame, end } of timed) {
+  for (const { at: where, type, start, startFrame, end, endFrame } of timed) {
     if (end <= start) {
       findings.push(error(`${where} has no duration`));
       continue;
@@ -238,14 +257,14 @@ function checkLayer(
       if (end < contentEnd - 1 - half) {
         findings.push(
           warning(
-            `${where} scrolls for ${time(end)} but the layer shows for ${time(contentEnd)}, so it wraps around and scrolls again`,
+            `${where} scrolls for ${time(end)} but the layer shows for ${time(contentEnd)}, so it keeps scrolling past where it was meant to stop`,
           ),
         );
       }
       continue;
     }
-    if (end <= shows + 1e-6) {
-      const before = `${where} is over before the layer shows: it ends ${time(end)} into the layer, which shows from ${time(shows)}`;
+    if (endFrame <= shows + 1e-6) {
+      const before = `${where} is over before the layer shows: it ends ${time(endFrame)} into the layer, which shows from ${time(shows)}`;
       findings.push(
         // After a fade-out the layer is transparent: it never shows.
         type === "fade-out"

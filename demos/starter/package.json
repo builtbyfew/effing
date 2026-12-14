@@ -7,6 +7,7 @@
     "dev": "effing dev",
     "render": "effing render",
     "url": "effing url",
+    "check": "effing check",
     "build": "effing build",
     "start": "node dist/server.js",
     "typecheck": "tsc",

@@ -59,6 +59,7 @@ FFS_API_KEY=your-ffs-api-key
 | `npm run dev`              | Runs the Effing dev server and a local FFS rendering service.           |
 | `npm run render`           | Renders a fn to a file, no dev server needed (see `effing manual`).     |
 | `npm run url`              | Mints a signed fn URL for given props (see `effing manual`).            |
+| `npm run check`            | Checks every fn for overflowing text and effie mistakes, like a linter. |
 | `npm run build`            | Bundles a production server to `dist/server.js`.                        |
 | `npm start`                | Runs the production server (`node dist/server.js`).                     |
 | `npm run typecheck`        | Runs `tsc`.                                                             |

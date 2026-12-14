@@ -230,6 +230,7 @@ export default function EffiePreviewPage() {
     renderGenerationRef.current++;
     eventSourceRef.current?.close();
     eventSourceRef.current = null;
+    setIsRendering(false);
     dispatch({ type: "reset" });
     setRenderError(null);
     if (prevDownloadUrlRef.current) {
@@ -357,7 +358,7 @@ export default function EffiePreviewPage() {
       setRenderError({ error: message });
       dispatch({ type: "error", error: message });
     } finally {
-      setIsRendering(false);
+      if (isCurrent()) setIsRendering(false);
     }
   };
 

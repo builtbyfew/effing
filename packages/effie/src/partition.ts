@@ -1,4 +1,5 @@
 import type { EffieData, EffieSources, EffieWebUrl } from "./types";
+import { snapEffieDataToFrames } from "./frames";
 
 /**
  * Returns a minimal EffieData containing only what's needed to render a single segment.
@@ -70,15 +71,17 @@ export function effieDataForSegment(
   // like the renderer). Summing full durations instead would seek the
   // shared background further than the monolithic render at the same
   // segment boundary, making the background visibly jump on transitions.
+  // Durations are snapped to frames, as the renderer snaps them.
+  const snapped = snapEffieDataToFrames(effieData);
   const background =
     effieData.background.type === "video"
       ? {
           ...effieData.background,
           seek:
             (effieData.background.seek ?? 0) +
-            effieData.segments.slice(0, segmentIndex).reduce((sum, seg, i) => {
+            snapped.segments.slice(0, segmentIndex).reduce((sum, seg, i) => {
               const transitionDuration =
-                effieData.segments[i + 1]?.transition?.duration ?? 0;
+                snapped.segments[i + 1]?.transition?.duration ?? 0;
               return sum + Math.max(0.001, seg.duration - transitionDuration);
             }, 0),
         }

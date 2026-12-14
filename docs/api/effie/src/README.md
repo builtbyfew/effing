@@ -63,3 +63,4 @@
 - [effieWebUrl](functions/effieWebUrl.md)
 - [extractEffieSources](functions/extractEffieSources.md)
 - [extractEffieSourcesWithTypes](functions/extractEffieSourcesWithTypes.md)
+- [snapEffieDataToFrames](functions/snapEffieDataToFrames.md)

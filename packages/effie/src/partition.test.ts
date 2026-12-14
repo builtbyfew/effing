@@ -269,6 +269,30 @@ describe("effieDataForSegment", () => {
       });
     });
 
+    test("snaps prior durations to frames, as the renderer does", () => {
+      // At 30 fps, 1.02s is 30.6 frames and renders as 31 (1.0333s); a
+      // 0.01s transition rounds to no frames and renders as a cut.
+      const effieData = createBaseEffieData({
+        background: {
+          type: "video",
+          source: "https://example.com/bg.mp4",
+        },
+        segments: [
+          { duration: 1.02, layers: [] },
+          {
+            duration: 1.02,
+            layers: [],
+            transition: { type: "fade", duration: 0.01 },
+          },
+          { duration: 1, layers: [] },
+        ],
+      });
+
+      const result = effieDataForSegment(effieData, 2);
+
+      expect(result.background).toMatchObject({ seek: 62 / 30 });
+    });
+
     test("ignores the target segment's own outgoing transition", () => {
       // Only transitions *into* prior boundaries shorten the timeline; a
       // transition on the segment after the target does not affect its seek.

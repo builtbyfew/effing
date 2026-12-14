@@ -210,6 +210,10 @@ function checkLayer(
   // The first frame the layer shows, on the content's clock.
   const shows = first - delayFrame;
   for (const { at: where, type, start, end } of timed) {
+    if (end <= start) {
+      findings.push(error(`${where} has no duration`));
+      continue;
+    }
     if (type === "scroll") {
       if (end < contentEnd - half) {
         findings.push(
@@ -218,10 +222,6 @@ function checkLayer(
           ),
         );
       }
-      continue;
-    }
-    if (end <= start) {
-      findings.push(error(`${where} has no duration`));
       continue;
     }
     if (end <= shows + 1e-6) {
@@ -234,8 +234,9 @@ function checkLayer(
       );
       continue;
     }
-    // A fade-in is fully transparent on its first frame.
-    if (type === "fade-in" && start >= contentEnd - 1 - 1e-6) {
+    // A fade-in is fully transparent on its first frame, and barely visible
+    // on a frame that follows it by less than a frame.
+    if (type === "fade-in" && start >= contentEnd - 1 - half) {
       findings.push(
         error(
           `${where} never plays: it starts ${time(start)} into the layer, but the layer's last frame is at ${time(contentEnd - 1)}, so the layer stays transparent`,

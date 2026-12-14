@@ -157,7 +157,8 @@ async function run(
     }
   });
   // An annie's frames draw the same texts over and over; an image fn's
-  // renders (it can make more than one) are told apart.
+  // renders (it can make more than one) are told apart. (An annie that
+  // renders more than once per frame has its renders grouped together.)
   const texts =
     kind === "annie"
       ? renders.flat()

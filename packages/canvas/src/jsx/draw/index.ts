@@ -155,13 +155,16 @@ async function paintNode(
 
   // For a check: where this node's text and children must stay. An anonymous
   // text node is sized to its text, so its text must stay where the element
-  // it's in must; an element adds its content box, unless it's positioned
-  // absolutely or transformed, which may stick out of its parent on purpose.
+  // it's in must; an element adds its content box, unless it's moved out of
+  // its place on purpose: positioned absolutely, offset, pulled by a negative
+  // margin or transformed.
   const check = renderContext.check;
   if (check && node.type !== "text") {
     const own = contentBoxOf(ctx, style, x, y, width, height);
-    const fresh = style.position === "absolute" || !!style.transform;
-    check.box = check.box && !fresh ? intersect(check.box, own) : own;
+    check.box =
+      check.box && !movedOnPurpose(style, width)
+        ? intersect(check.box, own)
+        : own;
   }
 
   // Draw background and borders
@@ -394,6 +397,21 @@ async function paintNode(
       }
     }
   }
+}
+
+/** Whether an element is moved out of its place in its parent on purpose. */
+function movedOnPurpose(style: LayoutNode["style"], width: number): boolean {
+  if (style.position === "absolute" || style.transform) return true;
+  const offset = [style.top, style.right, style.bottom, style.left].some(
+    (inset) => inset !== undefined && resolveBoxValue(inset, width) !== 0,
+  );
+  const pulled = [
+    style.marginTop,
+    style.marginRight,
+    style.marginBottom,
+    style.marginLeft,
+  ].some((margin) => resolveBoxValue(margin, width) < 0);
+  return offset || pulled;
 }
 
 /** A node's content box (inside its padding and border), in canvas pixels. */

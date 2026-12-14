@@ -145,6 +145,16 @@ describe("check listener", () => {
     expect(texts.map((t) => t.status)).toEqual(["clean", "clean"]);
   });
 
+  it("lets offset and negatively margined elements stick out", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100, padding: 24 }}>
+        <div style={{ ...text, margin: -24, padding: 4 }}>Full bleed</div>
+        <div style={{ ...text, position: "relative", top: -20 }}>Nudged</div>
+      </div>,
+    );
+    expect(texts.map((t) => t.status)).toEqual(["clean", "clean"]);
+  });
+
   it("doesn't count a tall line's empty leading as cut off", async () => {
     const texts = await check(
       <div style={{ display: "flex", width: 300, height: 100 }}>

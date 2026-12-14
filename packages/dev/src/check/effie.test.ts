@@ -213,13 +213,19 @@ describe("checkEffie", () => {
             duration: 2,
             layers: [
               layer({
-                effects: [{ type: "saturate-in", start: 0, duration: 0 }],
+                effects: [
+                  { type: "saturate-in", start: 0, duration: 0 },
+                  { type: "scroll", direction: "up", duration: 0, distance: 1 },
+                ],
               }),
             ],
           },
         ]),
       ),
-    ).toEqual(["error: segments[0].layers[0].effects[0] has no duration"]);
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0] has no duration",
+      "error: segments[0].layers[0].effects[1] has no duration",
+    ]);
   });
 
   it("flags a transition shorter than a frame", () => {

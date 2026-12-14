@@ -196,6 +196,27 @@ Every fn exports three things:
     sections.push(renderEffieSection(dirs.effie, dirs.annie));
   }
 
+  sections.push(`## Text
+
+Text is easiest to render with JSX: \`renderReactElement\` wraps and aligns it, sizes the box around it, and gives you CSS that \`ctx.fillText\` has no equivalent for. For a pill, badge or button, \`textBox: "trim-both cap alphabetic"\` trims the line box to the cap height and the baseline, so the padding sits evenly around the letters:
+
+\`\`\`tsx
+<div
+  style={{
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textBox: "trim-both cap alphabetic",
+    borderRadius: 999,
+    padding: "16px 24px",
+    backgroundColor: "white",
+    fontSize: 32,
+  }}
+>
+  House 02
+</div>
+\`\`\``);
+
   sections.push(`## Fonts
 
 \`renderReactElement\` doesn't ship fonts — pass them via \`options.fonts: FontData[]\` whenever you render text. The shape:
@@ -376,7 +397,7 @@ export async function runner({
 }
 \`\`\`
 
-\`renderReactElement\` lays out a React element with CSS flexbox and rasterizes onto the canvas — JSX in, image bytes out. \`@effing/canvas\` is satori-like, but a separate implementation with its own feature set — don't assume satori-only props or features carry over. It supports a subset of CSS; \`node_modules/@effing/canvas/README.md\` documents the subset in detail. You can also draw directly to \`ctx\` with the standard 2D canvas API; \`renderReactElement\` is a layout convenience, not the only way in.
+\`renderReactElement\` lays out a React element with CSS flexbox and rasterizes onto the canvas — JSX in, image bytes out. \`@effing/canvas\` is satori-like, but a separate implementation with its own feature set — don't assume satori-only props or features carry over. It supports a subset of CSS; \`node_modules/@effing/canvas/README.md\` documents the subset in detail. Use JSX for high-level things like labels or badges, and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics.
 
 Encode as \`"jpeg"\` for photo-heavy stills, \`"png"\` when you need transparency or crisp text on solid backgrounds. \`"qoi"\` is lossless with alpha like PNG and much faster to encode, but its files are larger and browsers can't display it, so use it for a still only when FFS is its sole consumer (a layer source) — never for an effie's \`cover\` or an image a page shows.
 

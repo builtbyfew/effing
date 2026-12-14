@@ -1040,11 +1040,14 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
           // Timestamps are rebuilt from the sample count after apad: when the
           // seek is past the end, apad only ever emits silence, which has no
           // timestamps to rebase (concat then fails), so PTS-STARTPTS won't do.
+          // round() because asetpts truncates, and N/SR/TB can land a hair
+          // below the integer, jittering the timestamps by a sample. (A gap in
+          // the source's own timestamps is closed up rather than kept.)
           // The fades come last: they anchor on PTS, so they must see the
           // clip's own timestamps, starting at 0.
           filterParts.push(
             `[${audioInputIndex}:a]atrim=start=${seekOption(segment.audio.seek)},` +
-              `apad=whole_dur=${realDuration},asetpts=N/SR/TB,` +
+              `apad=whole_dur=${realDuration},asetpts=round(N/SR/TB),` +
               `atrim=duration=${realDuration},${audioFilter}[aud_seg${segIdx}]`,
           );
           audioCounter++;

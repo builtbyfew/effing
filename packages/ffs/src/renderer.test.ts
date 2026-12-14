@@ -241,7 +241,7 @@ describe("EffieRenderer segment audio padding", () => {
     // segment would end early and concat would start the next segment's
     // audio before the current segment's video finished playing.
     expect(filterComplex).toContain(
-      "apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5",
+      "apad=whole_dur=5,asetpts=round(N/SR/TB),atrim=duration=5",
     );
     expect(filterComplex).toContain("[aud_seg0]");
     expect(filterComplex).toContain("[aud_seg1]");
@@ -260,10 +260,10 @@ describe("EffieRenderer segment audio padding", () => {
   test("each segment's audio starts at its own seek offset", () => {
     const graph = buildFilterComplex(withSeeks(0, 5));
     expect(graph).toContain(
-      "atrim=start=0,apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5,anull[aud_seg0]",
+      "atrim=start=0,apad=whole_dur=5,asetpts=round(N/SR/TB),atrim=duration=5,anull[aud_seg0]",
     );
     expect(graph).toContain(
-      "atrim=start=5,apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5,anull[aud_seg1]",
+      "atrim=start=5,apad=whole_dur=5,asetpts=round(N/SR/TB),atrim=duration=5,anull[aud_seg1]",
     );
   });
 
@@ -277,7 +277,7 @@ describe("EffieRenderer segment audio padding", () => {
     };
     // Timestamps are rebuilt before the fades, which anchor on PTS.
     expect(buildFilterComplex(effie)).toContain(
-      "atrim=start=5,apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5," +
+      "atrim=start=5,apad=whole_dur=5,asetpts=round(N/SR/TB),atrim=duration=5," +
         "afade=type=in:start_time=0:duration=1," +
         "afade=type=out:start_time=4:duration=1[aud_seg1]",
     );

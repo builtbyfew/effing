@@ -667,6 +667,27 @@ describe("effieDataForSegment", () => {
 });
 
 describe("effieDataForJoin", () => {
+  test("segment audio seek is applied in the segment render, not again in the join", () => {
+    const effieData = createBaseEffieData({
+      segments: [
+        {
+          duration: 2,
+          layers: [],
+          audio: { source: "https://example.com/voice.mp3", seek: 5 },
+        },
+      ],
+    });
+
+    expect(effieDataForSegment(effieData, 0).segments[0].audio).toEqual({
+      source: "https://example.com/voice.mp3",
+      seek: 5,
+    });
+    expect(
+      effieDataForJoin(effieData, ["https://example.com/seg0.mp4"]).segments[0]
+        .audio,
+    ).toEqual({ source: "#__segment_0" });
+  });
+
   describe("segment sources validation", () => {
     test("throws when segment sources count doesn't match segment count", () => {
       const effieData = createBaseEffieData({

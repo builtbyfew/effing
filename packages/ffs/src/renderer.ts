@@ -225,6 +225,21 @@ export type EffieRendererOptions = {
   httpProxy?: HttpProxy | false;
 };
 
+// FFmpeg stores times as int64 microseconds; larger values overflow.
+const MAX_SEEK_SECONDS = 9e12;
+
+/**
+ * Formats a segment audio seek for `atrim`'s `start` option. A negative seek
+ * is treated as 0, a seek FFmpeg can't represent is capped (it lands past the
+ * end of any real source, so the segment is silent either way), and the value
+ * is rounded to microseconds so JS never writes it in exponent notation (e.g.
+ * 5.5e-17), which FFmpeg can't parse.
+ */
+function seekOption(seek: number | undefined): string {
+  const clamped = Math.min(MAX_SEEK_SECONDS, Math.max(0, seek ?? 0));
+  return String(Math.max(0, Number(clamped.toFixed(6))));
+}
+
 export class EffieRenderer<U extends string = EffieWebUrl> {
   private effieData: EffieData<EffieSources<U>, U>;
   private ffmpegRunners = new Set<FFmpegRunner>();
@@ -1014,13 +1029,26 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
             fadeIn: segment.audio.fadeIn,
             fadeOut: segment.audio.fadeOut,
           });
-          // apad before atrim so audio shorter than the segment is padded with
-          // silence — without it, concat would start the next segment's audio
-          // before the current segment's video ends.
+          // Trim to the seek offset first, then pad with silence and trim to
+          // the segment's length. Padding *after* the seek trim means a seek
+          // past the end of the source yields silence straight away rather
+          // than generating silence up to the offset, and audio shorter than
+          // the segment is still padded — without that, concat would start
+          // the next segment's audio before the current segment's video ends
           // (concat stitches clips back-to-back by the actual stream length,
-          // not the segment's video length.)
+          // not the segment's video length).
+          // Timestamps are rebuilt from the sample count after apad: when the
+          // seek is past the end, apad only ever emits silence, which has no
+          // timestamps to rebase (concat then fails), so PTS-STARTPTS won't do.
+          // round() because asetpts truncates, and N/SR/TB can land a hair
+          // below the integer, jittering the timestamps by a sample. (A gap in
+          // the source's own timestamps is closed up rather than kept.)
+          // The fades come last: they anchor on PTS, so they must see the
+          // clip's own timestamps, starting at 0.
           filterParts.push(
-            `[${audioInputIndex}:a]apad,atrim=start=0:duration=${realDuration},${audioFilter},asetpts=PTS-STARTPTS[aud_seg${segIdx}]`,
+            `[${audioInputIndex}:a]atrim=start=${seekOption(segment.audio.seek)},` +
+              `apad=whole_dur=${realDuration},asetpts=round(N/SR/TB),` +
+              `atrim=duration=${realDuration},${audioFilter}[aud_seg${segIdx}]`,
           );
           audioCounter++;
         } else {

@@ -3346,3 +3346,85 @@ describe("output colour", () => {
     },
   );
 });
+
+describe("segment audio", () => {
+  test("each segment's audio starts at its own seek offset", async () => {
+    // Regression test: segment audio used to ignore `seek` and always start
+    // at 0, so two segments sharing one file played identical audio.
+    const ffmpegBin = renderFFmpegBin;
+    const tempDir = await createTestOutputDir("segment-audio-seek");
+
+    try {
+      // 5s of silence followed by 5s of tone: seek 0 plays silence, seek 5
+      // plays the tone.
+      const audioPath = path.join(tempDir, "silence-then-tone.wav");
+      await execFileP(ffmpegBin, [
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "aevalsrc='if(gte(t,5),0.5*sin(2*PI*440*t),0)':s=44100:d=10",
+        audioPath,
+      ]);
+      const sources: EffieSources = {
+        voice: `data:audio/wav;base64,${(await fs.readFile(audioPath)).toString("base64")}`,
+      };
+
+      const effieData: EffieData<typeof sources> = {
+        width: 64,
+        height: 64,
+        fps: 30,
+        cover: "https://example.com/cover.png",
+        background: { type: "color", color: "black" },
+        sources,
+        segments: [
+          { duration: 2, layers: [], audio: { source: "#voice", seek: 0 } },
+          { duration: 2, layers: [], audio: { source: "#voice", seek: 5 } },
+          // Past the end of the source: silence for the whole segment.
+          { duration: 2, layers: [], audio: { source: "#voice", seek: 1e30 } },
+          { duration: 2, layers: [], audio: { source: "#voice", seek: 7 } },
+        ],
+      };
+
+      const renderer = new EffieRenderer(effieData);
+      const outPath = path.join(tempDir, "out.mp4");
+      const stream = await renderer.render();
+      const outChunks: Buffer[] = [];
+      for await (const c of stream) outChunks.push(c);
+      await fs.writeFile(outPath, Buffer.concat(outChunks));
+      renderer.close();
+
+      // Mean volume (dB) of the output between `start` and `end`, staying
+      // clear of the segment boundary.
+      async function meanVolume(start: number, end: number): Promise<number> {
+        const { stderr } = await execFileP(ffmpegBin, [
+          "-i",
+          outPath,
+          "-vn",
+          "-af",
+          `atrim=start=${start}:end=${end},volumedetect`,
+          "-f",
+          "null",
+          "-",
+        ]);
+        const match = /mean_volume: (-?[\d.]+|-inf) dB/.exec(stderr);
+        if (!match) throw new Error(`no mean_volume in: ${stderr}`);
+        return match[1] === "-inf" ? -Infinity : Number(match[1]);
+      }
+
+      const [first, second, third, fourth] = await Promise.all([
+        meanVolume(0.2, 1.8),
+        meanVolume(2.2, 3.8),
+        meanVolume(4.2, 5.8),
+        meanVolume(6.2, 7.8),
+      ]);
+      expect(first).toBeLessThan(-60); // silence from seek 0
+      expect(second).toBeGreaterThan(-20); // tone from seek 5
+      expect(third).toBeLessThan(-60); // silence past the end
+      // Still in sync after the past-the-end segment: tone from seek 7.
+      expect(fourth).toBeGreaterThan(-20);
+    } finally {
+      await cleanupTestOutput(tempDir);
+    }
+  }, 30000);
+});

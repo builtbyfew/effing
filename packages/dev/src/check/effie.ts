@@ -209,10 +209,11 @@ function checkLayer(
         ]
       : []),
   ];
-  // FFS writes effect times into FFmpeg filters as JavaScript prints them,
-  // and FFmpeg can't read exponent notation (1e-7).
+  // FFS writes fade times into FFmpeg's fade filter as JavaScript prints
+  // them, and its options can't be in exponent notation (1e-7). (Saturation
+  // goes into an expression, which can.)
   for (const [k, effect] of (layer.effects ?? []).entries()) {
-    if (effect.type === "scroll") continue;
+    if (effect.type !== "fade-in" && effect.type !== "fade-out") continue;
     for (const key of ["start", "duration"] as const) {
       const printed = String(effect[key]);
       if (/e/i.test(printed)) {

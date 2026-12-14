@@ -302,7 +302,12 @@ describe("checkEffie", () => {
             duration: 2,
             layers: [
               layer({
-                effects: [{ type: "fade-out", start: 1e-7, duration: 1 }],
+                effects: [
+                  { type: "fade-out", start: 1e-7, duration: 1 },
+                  { type: "fade-in", start: 0, duration: 1e-7 },
+                  // Saturation goes into an expression, which reads it.
+                  { type: "saturate-in", start: 0.1 + 0.2 - 0.3, duration: 1 },
+                ],
               }),
             ],
           },
@@ -310,6 +315,7 @@ describe("checkEffie", () => {
       ),
     ).toEqual([
       "error: segments[0].layers[0].effects[0].start (1e-7) can't be read by FFmpeg: round it",
+      "error: segments[0].layers[0].effects[1].duration (1e-7) can't be read by FFmpeg: round it",
     ]);
   });
 

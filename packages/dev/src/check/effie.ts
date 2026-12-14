@@ -42,7 +42,7 @@ export function checkEffie(raw: unknown): EffieCheck {
     if (size % 2 !== 0) {
       findings.push(
         warning(
-          `${name} ${size} is odd: FFS rounds it down to ${Math.floor(size / 2) * 2} for H.264, so the video comes out 1px smaller`,
+          `${name} ${size} isn't even: FFS rounds it down to ${Math.floor(size / 2) * 2} for H.264`,
         ),
       );
     }
@@ -59,6 +59,14 @@ export function checkEffie(raw: unknown): EffieCheck {
   let totalFrames = 0;
   for (const [i, segment] of segments.entries()) {
     const at = `segments[${i}]`;
+    const raw = parsed.data.segments[i]?.transition;
+    if (i > 0 && raw && !segment.transition) {
+      findings.push(
+        warning(
+          `${at}.transition (${raw.duration}s) is shorter than one frame at ${fps} fps, so FFS cuts instead`,
+        ),
+      );
+    }
     const length = frames(segment.duration);
     const incoming = i > 0 ? frames(segment.transition?.duration ?? 0) : 0;
     const outgoing = frames(segments[i + 1]?.transition?.duration ?? 0);
@@ -199,6 +207,8 @@ function checkLayer(
       : []),
   ];
   const half = 0.5;
+  // The first frame the layer shows, on the content's clock.
+  const shows = first - delayFrame;
   for (const { at: where, type, start, end } of timed) {
     if (type === "scroll") {
       if (end < contentEnd - half) {
@@ -210,15 +220,35 @@ function checkLayer(
       }
       continue;
     }
+    if (end <= start) {
+      findings.push(error(`${where} has no duration`));
+      continue;
+    }
+    if (end <= shows + 1e-6) {
+      const before = `${where} is over before the layer shows: it ends ${time(end)} into the layer, which shows from ${time(shows)}`;
+      findings.push(
+        // After a fade-out the layer is transparent: it never shows.
+        type === "fade-out"
+          ? error(`${before}, so the layer stays transparent`)
+          : warning(before),
+      );
+      continue;
+    }
+    // A fade-in is fully transparent on its first frame.
+    if (type === "fade-in" && start >= contentEnd - 1 - 1e-6) {
+      findings.push(
+        error(
+          `${where} never plays: it starts ${time(start)} into the layer, but the layer's last frame is at ${time(contentEnd - 1)}, so the layer stays transparent`,
+        ),
+      );
+      continue;
+    }
     if (start >= contentEnd) {
       const never = `${where} never plays: it starts ${time(start)} into the layer, after the layer is gone (${time(contentEnd)})`;
       findings.push(
-        // Before a fade-in the layer is transparent: it never shows.
-        type === "fade-in"
-          ? error(`${never}, so the layer stays transparent`)
-          : type === "saturate-in"
-            ? warning(`${never}, so the layer stays desaturated`)
-            : warning(never),
+        type === "saturate-in"
+          ? warning(`${never}, so the layer stays desaturated`)
+          : warning(never),
       );
       continue;
     }

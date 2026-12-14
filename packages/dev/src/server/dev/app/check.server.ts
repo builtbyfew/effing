@@ -52,10 +52,10 @@ export type CheckResult = {
 // Canvas asks for the listener of the check its render runs in (see
 // `@effing/canvas`'s `jsx/check.ts`); renders outside a check get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
-const drawnTexts = new AsyncLocalStorage<CheckedText[]>();
+const drawnTexts = new AsyncLocalStorage<CheckedText[][]>();
 (globalThis as Record<symbol, unknown>)[CHECK_LISTENER] = () => {
-  const texts = drawnTexts.getStore();
-  return texts && ((drawn: CheckedText[]) => texts.push(...drawn));
+  const renders = drawnTexts.getStore();
+  return renders && ((drawn: CheckedText[]) => renders.push(drawn));
 };
 
 export async function check(
@@ -89,7 +89,10 @@ export async function check(
     const props = request.props;
     previews = [{ preview: "props", props: () => parseProps(mod, props) }];
   } else if (request.previews === "all") {
-    previews = [undefined, ...variants].map((variant) => ({
+    // A variant named "default" would be checked under previewProps' label;
+    // it's reported below instead.
+    const named = variants.filter((variant) => variant !== "default");
+    previews = [undefined, ...named].map((variant) => ({
       preview: variant ?? "default",
       props: () => previewProps(kind, id, mod, variant).parsed,
     }));
@@ -106,6 +109,21 @@ export async function check(
   }
 
   const results: CheckResult[] = [];
+  if (
+    request.props === undefined &&
+    request.previews === "all" &&
+    variants.includes("default")
+  ) {
+    // "default" names previewProps here and in the dev page's props picker.
+    results.push({
+      preview: "default",
+      findings: [
+        error(
+          `previewVariants has a variant named "default", the name that stands for previewProps; rename it`,
+        ),
+      ],
+    });
+  }
   for (const { preview, props } of previews) {
     try {
       results.push({ preview, ...(await run(kind, mod, props(), bounds)) });
@@ -129,8 +147,8 @@ async function run(
     const effie = await (mod as EffieFnModule).runner({ props, bounds });
     return checkEffie(effie);
   }
-  const texts: CheckedText[] = [];
-  await drawnTexts.run(texts, async () => {
+  const renders: CheckedText[][] = [];
+  await drawnTexts.run(renders, async () => {
     if (kind === "image") {
       await (mod as ImageFnModule).runner({ props, bounds });
     } else {
@@ -138,6 +156,14 @@ async function run(
       for await (const frame of frames) void frame;
     }
   });
+  // An annie's frames draw the same texts over and over; an image fn's
+  // renders (it can make more than one) are told apart.
+  const texts =
+    kind === "annie"
+      ? renders.flat()
+      : renders.flatMap((drawn, i) =>
+          drawn.map((text) => ({ ...text, path: `${i}:${text.path}` })),
+        );
   return { findings: textFindings(texts) };
 }
 

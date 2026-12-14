@@ -19,19 +19,30 @@ export type CheckedText = {
 /**
  * Findings for the texts drawn by one or more renders of a fn: one per text
  * and kind of problem. An animation draws a text in many frames, often moving
- * it in or out of view on purpose, so a text is only flagged when no frame
- * draws it cleanly. A text is told apart by where it is in the element tree,
- * not by what it says, which can change from frame to frame (a counter, a
- * typewriter); the longest version is quoted.
+ * it in or out of view on purpose, so a frame that draws a text badly is
+ * excused by one that draws it cleanly, as long as the clean one is at least
+ * as long: a typewriter's first letters don't excuse a line that never fits.
+ * A text is told apart by where it is in the element tree, not by what it
+ * says, which can change from frame to frame (a counter, a typewriter); the
+ * longest version is quoted.
  */
 export function textFindings(texts: CheckedText[]): Finding[] {
   const byPath = new Map<string, CheckedText[]>();
   for (const text of texts) {
-    byPath.set(text.path, [...(byPath.get(text.path) ?? []), text]);
+    const seen = byPath.get(text.path);
+    if (seen) seen.push(text);
+    else byPath.set(text.path, [text]);
   }
   const findings: Finding[] = [];
-  for (const drawn of byPath.values()) {
-    if (drawn.some((text) => text.status === "clean")) continue;
+  for (const all of byPath.values()) {
+    const clean = Math.max(
+      -1,
+      ...all.filter((t) => t.status === "clean").map((t) => t.text.length),
+    );
+    const drawn = all.filter(
+      (t) => t.status !== "clean" && t.text.length > clean,
+    );
+    if (drawn.length === 0) continue;
     const quoted = quote(
       drawn.reduce((a, b) => (b.text.length > a.text.length ? b : a)).text,
     );

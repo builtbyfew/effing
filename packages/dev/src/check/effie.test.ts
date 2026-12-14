@@ -50,7 +50,7 @@ describe("checkEffie", () => {
     expect(
       messages(effie([{ duration: 1, layers: [] }], { width: 1081 })),
     ).toEqual([
-      "warning: width 1081 is odd: FFS rounds it down to 1080 for H.264, so the video comes out 1px smaller",
+      "warning: width 1081 isn't even: FFS rounds it down to 1080 for H.264",
     ]);
   });
 
@@ -158,7 +158,84 @@ describe("checkEffie", () => {
         ]),
       ),
     ).toEqual([
-      "error: segments[0].layers[0].effects[0] never plays: it starts 2s into the layer, after the layer is gone (2s), so the layer stays transparent",
+      "error: segments[0].layers[0].effects[0] never plays: it starts 2s into the layer, but the layer's last frame is at 1.967s, so the layer stays transparent",
+    ]);
+  });
+
+  it("flags a fade-in that starts on the layer's last frame", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [
+              layer({
+                effects: [{ type: "fade-in", start: 59 / 30, duration: 1 }],
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0] never plays: it starts 1.967s into the layer, but the layer's last frame is at 1.967s, so the layer stays transparent",
+    ]);
+  });
+
+  it("flags effects that are over before the layer shows", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 5,
+            layers: [
+              layer({
+                from: 3,
+                effects: [
+                  { type: "fade-out", start: 0, duration: 1 },
+                  { type: "fade-in", start: 0, duration: 1 },
+                ],
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0] is over before the layer shows: it ends 1s into the layer, which shows from 3s, so the layer stays transparent",
+      "warning: segments[0].layers[0].effects[1] is over before the layer shows: it ends 1s into the layer, which shows from 3s",
+    ]);
+  });
+
+  it("flags effects without a duration", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [
+              layer({
+                effects: [{ type: "saturate-in", start: 0, duration: 0 }],
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual(["error: segments[0].layers[0].effects[0] has no duration"]);
+  });
+
+  it("flags a transition shorter than a frame", () => {
+    expect(
+      messages(
+        effie([
+          { duration: 2, layers: [layer()] },
+          {
+            duration: 2,
+            layers: [layer()],
+            transition: { type: "fade", duration: 0.01 },
+          },
+        ]),
+      ),
+    ).toEqual([
+      "warning: segments[1].transition (0.01s) is shorter than one frame at 30 fps, so FFS cuts instead",
     ]);
   });
 

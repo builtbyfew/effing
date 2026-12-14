@@ -83,6 +83,23 @@ describe("textFindings", () => {
     ]);
   });
 
+  it("doesn't let a shorter clean text excuse a longer one", () => {
+    // A typewriter whose first letters fit but whose full line never does.
+    expect(
+      textFindings([
+        drawn("clean", [], "Hel"),
+        drawn("problem", [offRight(20)], "Hello, world"),
+        drawn("clean", [], "Hello"),
+      ]),
+    ).toEqual([
+      {
+        severity: "error",
+        message:
+          'text runs 20px past the right edge of the frame: "Hello, world"',
+      },
+    ]);
+  });
+
   it("reports text that is never visible at all", () => {
     expect(
       textFindings([

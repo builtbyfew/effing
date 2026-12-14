@@ -5,7 +5,7 @@ import { cachedLoadImage } from "../../image.ts";
 import type { LayoutNode } from "../layout.ts";
 import type { RenderContext } from "../context.ts";
 import { layoutText } from "../text/index.ts";
-import { checkText, deviceRect } from "../check.ts";
+import { checkText, deviceRect, intersect } from "../check.ts";
 import { applyClip, hasRadius, roundedRect } from "./clip.ts";
 import { applyClipPath } from "./clip-path.ts";
 import { createGradientFromCSS, splitGradientArgs } from "./gradient.ts";
@@ -65,7 +65,7 @@ export async function drawNode(
   // frame on this context doesn't paint into a layer left open.
   const group = { open: false };
   const clips = renderContext.check?.clips.length ?? 0;
-  const boxes = renderContext.check?.boxes.length ?? 0;
+  const box = renderContext.check?.box;
   ctx.save();
   try {
     await paintNode(ctx, node, x, y, opacity, renderContext, emojiStyle, group);
@@ -74,7 +74,7 @@ export async function drawNode(
     ctx.restore();
     if (renderContext.check) {
       renderContext.check.clips.length = clips;
-      renderContext.check.boxes.length = boxes;
+      renderContext.check.box = box;
     }
   }
 }
@@ -153,12 +153,16 @@ async function paintNode(
     renderContext.check?.clips.push(deviceRect(ctx, x, y, width, height));
   }
 
-  // For a check: the content box this node lays its text and children out
-  // in. An anonymous text node is sized to its text, so text is checked
-  // against the box of the element it's in.
-  const contentBox = renderContext.check
-    ? contentBoxOf(ctx, style, x, y, width, height)
-    : undefined;
+  // For a check: where this node's text and children must stay. An anonymous
+  // text node is sized to its text, so its text must stay where the element
+  // it's in must; an element adds its content box, unless it's positioned
+  // absolutely or transformed, which may stick out of its parent on purpose.
+  const check = renderContext.check;
+  if (check && node.type !== "text") {
+    const own = contentBoxOf(ctx, style, x, y, width, height);
+    const fresh = style.position === "absolute" || !!style.transform;
+    check.box = check.box && !fresh ? intersect(check.box, own) : own;
+  }
 
   // Draw background and borders
   if (
@@ -316,17 +320,16 @@ async function paintNode(
       node.textLayout && contentWidth === node.width
         ? node.textLayout
         : layoutText(node.textContent, style, contentWidth, !!emojiStyle);
-    if (renderContext.check && contentBox) {
+    if (check?.box) {
       checkText(
         ctx,
-        renderContext.check,
+        check,
         typeof node.textContent === "string"
           ? node.textContent
           : node.textContent.join("\n"),
         textLayout,
         { x: contentX, y: contentY },
-        (node.type === "text" ? renderContext.check.boxes.at(-1) : undefined) ??
-          contentBox,
+        check.box,
       );
     }
     await drawText(
@@ -382,9 +385,6 @@ async function paintNode(
   if (node.type === "svg") {
     drawSvgContainer(ctx, node, x, y, width, height);
   } else {
-    if (contentBox && node.type !== "text") {
-      renderContext.check?.boxes.push(contentBox);
-    }
     for (const [i, child] of node.children.entries()) {
       renderContext.check?.path.push(`${child.type}[${i}]`);
       try {

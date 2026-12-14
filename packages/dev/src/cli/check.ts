@@ -160,7 +160,7 @@ async function checkFn(
       response.results.length === 0
     ) {
       // Named on the command line: say it's missing. Otherwise skip the fn.
-      if (!fn.named) return { kind: fn.kind, id: fn.id, checks: [] };
+      if (!fn.named) return { kind: fn.kind, id: fn.id, checks };
       const available = response.variants.length
         ? `Available: ${response.variants.join(", ")}.`
         : "It declares no previewVariants.";

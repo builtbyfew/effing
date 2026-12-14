@@ -45,15 +45,19 @@ export type CheckState = {
   texts: CheckedText[];
   /** The `overflow: hidden` boxes the drawing is in, in canvas pixels. */
   clips: Rect[];
-  /** The content boxes of the elements the drawing is in, in canvas pixels. */
-  boxes: Rect[];
+  /**
+   * Where the drawing must stay, in canvas pixels: the content boxes of the
+   * elements it's in, intersected, up to the nearest one that's positioned
+   * absolutely or transformed (which may stick out on purpose).
+   */
+  box: Rect | undefined;
   /** The path of the node being drawn. */
   path: string[];
   /** Canvas pixels per layout pixel, as the render started (HiDPI scale). */
   unit: number;
 };
 
-type Rect = { x0: number; y0: number; x1: number; y1: number };
+export type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 /** Problems up to this many layout pixels are rounding, not bugs. */
 const TOLERANCE = 1;
@@ -75,7 +79,7 @@ export function checkState(ctx: SKRSContext2D): CheckState {
   return {
     texts: [],
     clips: [],
-    boxes: [],
+    box: undefined,
     path: [],
     unit: unit > 0 && Number.isFinite(unit) ? unit : 1,
   };
@@ -138,7 +142,7 @@ function outside(inner: Rect, outer: Rect): boolean {
   );
 }
 
-function intersect(a: Rect, b: Rect): Rect {
+export function intersect(a: Rect, b: Rect): Rect {
   return {
     x0: Math.max(a.x0, b.x0),
     y0: Math.max(a.y0, b.y0),
@@ -149,12 +153,12 @@ function intersect(a: Rect, b: Rect): Rect {
 
 /**
  * Records how a text is placed: against the clips it's drawn in, and with
- * what they leave visible, against the content box it's laid out in and the
+ * what they leave visible, against the content boxes it's laid out in and the
  * canvas. Its extent is its lines' width, and their height where the font
  * reaches into them: a tall line's leading is empty, and is no problem when
  * cut off.
  *
- * @param box - The content box the text is laid out in, in canvas pixels
+ * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
  */
 export function checkText(
   ctx: SKRSContext2D,
@@ -200,18 +204,18 @@ export function checkText(
     return;
   }
 
-  // Overflow and the frame edge are measured on what the clips leave
-  // visible: text cut off by a clip is reported as that, once.
+  // One problem per text, the one closest to its cause: cut off by a clip,
+  // else spilling out of its box, else past the frame edge. Overflow and the
+  // frame edge are measured on what the clips leave visible.
   const visible = clip ? intersect(drawn, clip) : drawn;
   const found = [
-    { kind: "overflow", at: overhang(visible, box, unit) },
     { kind: "clipped", at: clip ? overhang(drawn, clip, unit) : null },
+    { kind: "overflow", at: overhang(visible, box, unit) },
     { kind: "off-frame", at: overhang(visible, frame, unit) },
   ] as const;
   const problems: TextProblem[] = [];
-  for (const { kind, at } of found) {
-    if (at) problems.push({ kind, ...at });
-  }
+  const cause = found.find(({ at }) => at);
+  if (cause?.at) problems.push({ kind: cause.kind, ...cause.at });
   state.texts.push({
     path,
     text,

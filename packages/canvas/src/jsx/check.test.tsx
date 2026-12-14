@@ -107,6 +107,44 @@ describe("check listener", () => {
     ]);
   });
 
+  it("reports text spilling out of an ancestor's box", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            width: 200,
+            height: 60,
+          }}
+        >
+          <div style={{ ...text, flexShrink: 0 }}>Title</div>
+          <div style={{ ...text, flexShrink: 0 }}>
+            A paragraph that wraps over a few lines in its card
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts.map((t) => t.problems)).toEqual([
+      [],
+      [{ kind: "overflow", edge: "bottom", px: expect.any(Number) }],
+    ]);
+  });
+
+  it("lets absolutely positioned and transformed elements stick out", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ display: "flex", width: 100, height: 50 }}>
+          <div style={{ ...text, position: "absolute", left: 60, top: 0 }}>
+            Badge text
+          </div>
+          <div style={{ ...text, transform: "translateX(40px)" }}>Moved</div>
+        </div>
+      </div>,
+    );
+    expect(texts.map((t) => t.status)).toEqual(["clean", "clean"]);
+  });
+
   it("doesn't count a tall line's empty leading as cut off", async () => {
     const texts = await check(
       <div style={{ display: "flex", width: 300, height: 100 }}>
@@ -153,6 +191,19 @@ describe("check listener", () => {
     );
     expect(texts[0]!.problems).toEqual([
       { kind: "clipped", edge: "bottom", px: expect.any(Number) },
+    ]);
+  });
+
+  it("reports text cut off inside a padded clip once", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ ...text, width: 100, padding: 8, overflow: "hidden" }}>
+          <span style={{ whiteSpace: "nowrap" }}>A label far too long</span>
+        </div>
+      </div>,
+    );
+    expect(texts[0]!.problems).toEqual([
+      { kind: "clipped", edge: "right", px: expect.any(Number) },
     ]);
   });
 

@@ -155,6 +155,21 @@ describe("check listener", () => {
     expect(texts.map((t) => t.status)).toEqual(["clean", "clean"]);
   });
 
+  it("doesn't count a zero or auto inset as moving an element", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100, padding: 24 }}>
+        <div style={{ ...text, top: 0, marginTop: "-20px" }}>Pulled</div>
+        <div style={{ ...text, top: "auto", left: "0%", marginTop: 0 }}>
+          <span style={{ whiteSpace: "nowrap" }}>
+            A label that runs far past the padding of its parent
+          </span>
+        </div>
+      </div>,
+    );
+    expect(texts.map((t) => t.status)).toEqual(["clean", "problem"]);
+    expect(texts[1]!.problems[0]!.kind).toBe("overflow");
+  });
+
   it("doesn't count a tall line's empty leading as cut off", async () => {
     const texts = await check(
       <div style={{ display: "flex", width: 300, height: 100 }}>

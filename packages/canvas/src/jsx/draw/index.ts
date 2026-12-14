@@ -401,7 +401,9 @@ async function paintNode(
 
 /** Whether an element is moved out of its place in its parent on purpose. */
 function movedOnPurpose(style: LayoutNode["style"], width: number): boolean {
-  if (style.position === "absolute" || style.transform) return true;
+  if (style.position === "absolute") return true;
+  if (style.transform && style.transform !== "none") return true;
+  // Only whether an inset is zero matters, so any reference width will do.
   const offset = [style.top, style.right, style.bottom, style.left].some(
     (inset) => inset !== undefined && resolveBoxValue(inset, width) !== 0,
   );

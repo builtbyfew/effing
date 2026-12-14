@@ -215,7 +215,8 @@ function checkLayer(
       continue;
     }
     if (type === "scroll") {
-      if (end < contentEnd - half) {
+      // Frame n is n / end of the way, so it lands by the last frame.
+      if (end < contentEnd - 1 - half) {
         findings.push(
           warning(
             `${where} scrolls for ${time(end)} but the layer shows for ${time(contentEnd)}, so it wraps around and scrolls again`,
@@ -236,10 +237,15 @@ function checkLayer(
     }
     // A fade-in is fully transparent on its first frame, and barely visible
     // on a frame that follows it by less than a frame.
-    if (type === "fade-in" && start >= contentEnd - 1 - half) {
+    if (
+      type === "fade-in" &&
+      start >= contentEnd - 1 - half &&
+      end > contentEnd - 1
+    ) {
+      const never = start >= contentEnd - 1 - 1e-6;
       findings.push(
         error(
-          `${where} never plays: it starts ${time(start)} into the layer, but the layer's last frame is at ${time(contentEnd - 1)}, so the layer stays transparent`,
+          `${where} ${never ? "never" : "barely"} plays: it starts ${time(start)} into the layer, but the layer's last frame is at ${time(contentEnd - 1)}, so the layer stays ${never ? "" : "nearly "}transparent`,
         ),
       );
       continue;

@@ -47,8 +47,9 @@ export type CheckState = {
   clips: Rect[];
   /**
    * Where the drawing must stay, in canvas pixels: the content boxes of the
-   * elements it's in, intersected, up to the nearest one that's positioned
-   * absolutely or transformed (which may stick out on purpose).
+   * elements it's in, intersected, up to the nearest one that's moved out of
+   * its place on purpose (positioned absolutely, offset, pulled by a negative
+   * margin or transformed), which may stick out of its parent.
    */
   box: Rect | undefined;
   /** The path of the node being drawn. */

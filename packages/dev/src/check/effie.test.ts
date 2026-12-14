@@ -181,6 +181,26 @@ describe("checkEffie", () => {
     ]);
   });
 
+  it("flags a fade-in that starts within a frame of the layer's end", () => {
+    const fadeIn = (start: number) =>
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [
+              layer({ effects: [{ type: "fade-in", start, duration: 1 }] }),
+            ],
+          },
+        ]),
+      );
+    expect(fadeIn(1.96)).toEqual([
+      "error: segments[0].layers[0].effects[0] barely plays: it starts 1.96s into the layer, but the layer's last frame is at 1.967s, so the layer stays nearly transparent",
+    ]);
+    expect(fadeIn(1.94)).toEqual([
+      expect.stringMatching(/effects\[0\] is cut off/),
+    ]);
+  });
+
   it("flags effects that are over before the layer shows", () => {
     expect(
       messages(
@@ -328,6 +348,8 @@ describe("checkEffie", () => {
             layers: [
               layer({ effects: [scroll(2)] }),
               layer({ effects: [scroll(4)] }),
+              // Lands on the layer's last frame.
+              layer({ effects: [scroll(4 - 1 / 30)] }),
             ],
           },
         ]),

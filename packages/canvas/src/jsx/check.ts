@@ -73,6 +73,19 @@ export function checkListener(): CheckListener | undefined {
     : undefined;
 }
 
+/**
+ * Makes `canvas` encode to an empty Buffer: during a check, nothing looks at
+ * the encoded bytes, and encoding is most of what a render costs.
+ */
+export function skipEncoding<C extends object>(canvas: C): C {
+  const empty = () => Buffer.alloc(0);
+  return Object.assign(canvas, {
+    encode: () => Promise.resolve(empty()),
+    encodeSync: empty,
+    toBuffer: empty,
+  });
+}
+
 /** A fresh check state for a render on `ctx`. */
 export function checkState(ctx: SKRSContext2D): CheckState {
   const m = ctx.getTransform();

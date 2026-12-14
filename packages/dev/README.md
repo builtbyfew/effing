@@ -136,7 +136,7 @@ Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies 
 
 ### `effing check`
 
-Checks fns the way an agent (or a reviewer) would after a change: it runs every fn with its `previewProps` and each of its `previewVariants`, at every `dev.resolutions` size, and reports what's wrong like a linter. It checks against the project's `effing dev` server when one is running on the configured port, and starts a server of its own otherwise, which adds a second or so.
+Checks fns the way an agent (or a reviewer) would after a change: it runs every fn with its `previewProps` and each of its `previewVariants`, at every `dev.resolutions` size, and reports what's wrong like a linter. It checks against the project's `effing dev` server when one is running on the configured port (started from the same config file, with the same `@effing/dev`), and starts a server of its own otherwise, which adds a second or so. A running server checks with the environment it was started with, and what the fns log shows in its terminal. While a check runs, canvases made with `@effing/canvas`'s `createCanvas` encode to an empty buffer, since nothing looks at the bytes: that's most of a render's cost. A fn that processes its own encoded bytes (say, with sharp) fails under `effing check`.
 
 ```bash
 npx --no effing check            # every fn

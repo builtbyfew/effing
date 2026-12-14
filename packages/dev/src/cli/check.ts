@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import type { FnKind } from "@effing/fn";
 import { loadConfig } from "../config/load";
 import { DEFAULT_DEV, DEFAULT_RESOLUTIONS } from "../config/schema";
@@ -9,9 +8,10 @@ import type {
   CheckRequest,
   CheckResponse,
 } from "../server/dev/app/check.server";
-import { applyDotenv, ensureSecretKey } from "./env";
-import { parseProps } from "./props";
 import { startDevServer } from "../server/dev/host";
+import { applyDotenv, ensureSecretKey } from "./env";
+import { projectId } from "./project-id";
+import { parseProps } from "./props";
 
 export type CheckOptions = {
   config?: string;
@@ -57,7 +57,10 @@ export async function runCheck(
     options.props === undefined ? undefined : parseProps(options.props);
 
   const cwd = process.cwd();
-  const { config, configDir } = await loadConfig(cwd, options.config);
+  const { config, configDir, configPath } = await loadConfig(
+    cwd,
+    options.config,
+  );
   applyDotenv(configDir);
   ensureSecretKey();
 
@@ -84,7 +87,7 @@ export async function runCheck(
   const running = await runningDevServer(
     config.dev?.host ?? DEFAULT_DEV.host,
     port,
-    configDir,
+    projectId(configPath),
   );
   const server = running
     ? undefined
@@ -152,12 +155,13 @@ export async function runCheck(
 
 /**
  * The URL of the project's running `effing dev` server, if one answers on
- * the configured port and serves this project.
+ * the configured port and serves this project, from the same config file,
+ * with the same `@effing/dev`.
  */
 async function runningDevServer(
   host: string,
   port: number,
-  configDir: string,
+  project: string,
 ): Promise<string | undefined> {
   // A server listening on every interface answers on loopback.
   const reachable = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host;
@@ -167,20 +171,10 @@ async function runningDevServer(
       signal: AbortSignal.timeout(500),
     });
     if (!res.ok) return undefined;
-    const { root } = (await res.json()) as { root?: unknown };
-    return typeof root === "string" && samePath(root, configDir)
-      ? url
-      : undefined;
+    const { projectId } = (await res.json()) as { projectId?: unknown };
+    return projectId === project ? url : undefined;
   } catch {
     return undefined;
-  }
-}
-
-function samePath(a: string, b: string): boolean {
-  try {
-    return fs.realpathSync(a) === fs.realpathSync(b);
-  } catch {
-    return false;
   }
 }
 

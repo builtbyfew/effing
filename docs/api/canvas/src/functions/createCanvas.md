@@ -8,7 +8,7 @@
 
 > **createCanvas**(`width`, `height`): `Canvas`
 
-Defined in: [canvas/src/index.ts:40](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/index.ts#L40)
+Defined in: [canvas/src/index.ts:44](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/index.ts#L44)
 
 ## Parameters
 

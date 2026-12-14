@@ -5,6 +5,7 @@
 // a Path2D from one copy of @effing/skia cannot be used with a context from
 // another.
 import { createCanvas as _createCanvas } from "@effing/skia";
+import { checkListener, skipEncoding } from "./jsx/check.ts";
 export {
   Canvas,
   type SKRSContext2D,
@@ -37,8 +38,12 @@ export {
 // ./encode.test.ts). This used to copy the result to the JS heap, to guard
 // against lifetime bugs in @napi-rs/canvas's async encode that were fixed
 // upstream (napi-rs/canvas#1314, #1323) before @effing/skia was forked.
+//
+// During an `effing check`, nothing looks at the encoded bytes, so a canvas
+// created then encodes to an empty Buffer, skipping most of a render's cost.
 export function createCanvas(width: number, height: number) {
-  return _createCanvas(width, height);
+  const canvas = _createCanvas(width, height);
+  return checkListener() ? skipEncoding(canvas) : canvas;
 }
 
 // Lottie API

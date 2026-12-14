@@ -37,6 +37,11 @@ export type StartDevServerOptions = {
    */
   strictPort?: boolean;
   /**
+   * What the server answers on `/__effing/project` (see the CLI's
+   * `projectId`), for `effing check` to find it. Unset, it answers nothing.
+   */
+  projectId?: string;
+  /**
    * Stop an app worker once it has been idle for this many ms, to free its
    * memory (a later request starts a new one). Unset, workers live as long
    * as the server.
@@ -213,7 +218,7 @@ export async function startDevServer(
         // Lets `effing check` tell that this server serves its project, and
         // check against it instead of starting one of its own.
         res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify({ root: options.configDir }));
+        res.end(JSON.stringify({ projectId: options.projectId ?? null }));
         return;
       }
       if (url === "/.well-known/appspecific/com.chrome.devtools.json") {

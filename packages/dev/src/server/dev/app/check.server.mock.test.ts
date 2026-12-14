@@ -1,0 +1,77 @@
+import { describe, expect, test, vi } from "vitest";
+import { fnModule } from "@effing/fn";
+import type { FnModule } from "@effing/fn";
+import { check } from "./check.server";
+
+vi.mock("@effing/fn", () => ({ fnModule: vi.fn() }));
+vi.mock("./fn.server", () => ({ ensureFnRuntime: vi.fn() }));
+
+type Listener = ((texts: unknown[]) => void) & {
+  skippedEncoding?: () => void;
+};
+const checkListener = () =>
+  (
+    (globalThis as Record<symbol, unknown>)[
+      Symbol.for("effing.canvas.check")
+    ] as () => Listener | undefined
+  )();
+
+/** An image fn whose runner does `body` inside the check. */
+function imageFn(body: () => void, previewVariants?: Record<string, object>) {
+  vi.mocked(fnModule).mockResolvedValue({
+    previewProps: {},
+    previewVariants,
+    runner: async () => {
+      body();
+      return new Uint8Array();
+    },
+  } as unknown as FnModule<"image">);
+}
+
+const request = { width: 100, height: 100, previews: "all" as const };
+
+async function couldntRun(): Promise<string> {
+  const { results } = await check("image", "card", request);
+  expect(results).toHaveLength(1);
+  const [finding] = results[0].findings;
+  return finding.message;
+}
+
+describe("check", () => {
+  test("a failure after a skipped encoding notes that encoding was skipped", async () => {
+    imageFn(() => {
+      checkListener()?.skippedEncoding?.();
+      throw new Error("Unsupported image type");
+    });
+    const message = await couldntRun();
+    expect(message).toMatch(/^couldn't run: Unsupported image type \(note:/);
+    expect(message).toContain("effing check skips encoding");
+  });
+
+  test("a failure without a skipped encoding is reported as is", async () => {
+    imageFn(() => {
+      throw new Error("boom");
+    });
+    expect(await couldntRun()).toBe("couldn't run: boom");
+  });
+
+  test("a skipped encoding in one preview doesn't mark the next", async () => {
+    let calls = 0;
+    imageFn(
+      () => {
+        if (calls++ === 0) checkListener()?.skippedEncoding?.();
+        else throw new Error("boom");
+      },
+      { other: {} },
+    );
+    const { results } = await check("image", "card", request);
+    expect(results.map((r) => r.findings.map((f) => f.message))).toEqual([
+      [],
+      ["couldn't run: boom"],
+    ]);
+  });
+
+  test("no listener outside a check", () => {
+    expect(checkListener()).toBeUndefined();
+  });
+});

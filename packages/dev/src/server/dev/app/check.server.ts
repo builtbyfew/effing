@@ -168,11 +168,13 @@ async function run(
       }
     });
   } catch (err) {
-    // Canvases encode to an empty buffer during a check: a fn that reads
-    // its own encoded bytes fails on them.
+    // Canvases encode to an empty buffer during a check, so a fn that reads
+    // its own encoded bytes fails on them. That can't be told apart from an
+    // ordinary bug, so the hint says it might be the cause.
     if (!drawn.skippedEncoding) throw err;
     throw new Error(
-      `${message(err)} (effing check skips encoding, so a fn that reads its own encoded image can't be checked)`,
+      `${message(err)} (note: effing check skips encoding, so canvases encode to empty buffers; if this fn reads its own encoded image, that is why it fails here)`,
+      { cause: err },
     );
   }
   const { renders } = drawn;

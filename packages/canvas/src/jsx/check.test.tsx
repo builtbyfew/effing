@@ -72,7 +72,6 @@ describe("check listener", () => {
     // immediate queued before it runs first. A skipped one does the same.
     setImmediate(() => order.push("event loop"));
     await canvas.encode("png").then(() => order.push("encoded"));
-    delete (globalThis as Record<symbol, unknown>)[LISTENER];
     expect(order).toEqual(["event loop", "encoded"]);
   });
 

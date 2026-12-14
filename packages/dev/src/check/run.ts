@@ -187,7 +187,15 @@ async function run(
         await (mod as ImageFnModule).runner({ props, bounds });
       } else {
         const frames = (mod as AnnieFnModule).runner({ props, bounds });
-        for await (const frame of frames) void frame;
+        for await (const frame of frames) {
+          void frame;
+          // Take frames as a renderer does, a turn of the event loop apart.
+          // Node frees the native memory of canvases a fn no longer uses only
+          // from the event loop, and frames that are ready at once (a
+          // synchronous encode, say) would otherwise all follow each other
+          // without it ever running.
+          await new Promise((resolve) => setImmediate(resolve));
+        }
       }
     });
     // An unhandled rejection is only reported once the microtasks queued

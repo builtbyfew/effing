@@ -117,6 +117,28 @@ describe("check", () => {
     expect(claimed).toBe(false);
   });
 
+  test("an annie's frames are taken a turn of the event loop apart", async () => {
+    const order: string[] = [];
+    vi.mocked(fnModule).mockResolvedValue({
+      previewProps: {},
+      // Frames that are ready at once, as with a synchronous encode.
+      runner: async function* () {
+        for (let i = 0; i < 2; i++) {
+          setImmediate(() => order.push(`event loop ${i}`));
+          order.push(`frame ${i}`);
+          yield new Uint8Array();
+        }
+      },
+    } as unknown as FnModule<"annie">);
+    await check("annie", "intro", request);
+    expect(order).toEqual([
+      "frame 0",
+      "event loop 0",
+      "frame 1",
+      "event loop 1",
+    ]);
+  });
+
   test("an effie's canvases aren't listened to", async () => {
     let listener: unknown = "unset";
     vi.mocked(fnModule).mockResolvedValue({

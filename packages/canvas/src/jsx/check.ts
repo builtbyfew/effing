@@ -89,10 +89,9 @@ type Encoding = {
  * outside a check.
  *
  * A skipped `encode()` still resolves on a later turn of the event loop, as a
- * real one does. Resolving at once would let an annie's frames follow each
- * other as microtasks, without the event loop ever running, and Node frees
- * the native memory of canvases that are no longer used only from the event
- * loop: a check would then hold on to every canvas it made.
+ * real one does, so code that waits for it also gives the event loop a turn.
+ * That turn lets Node free the native memory of canvases no longer in use,
+ * which it does only from the event loop.
  */
 export function skipEncodingInChecks<C extends Encoding>(canvas: C): C {
   const skip = (): boolean => {

@@ -101,6 +101,22 @@ describe("check", () => {
     }
   });
 
+  test("a check that ended claims no later errors", async () => {
+    let claimed: boolean | undefined;
+    imageFn(() => {
+      setImmediate(() =>
+        setImmediate(() => {
+          claimed = claimStrayError(new Error("late"));
+        }),
+      );
+    });
+    const { results } = await check("image", "card", request);
+    expect(results[0].findings).toEqual([]);
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(claimed).toBe(false);
+  });
+
   test("an effie's canvases aren't listened to", async () => {
     let listener: unknown = "unset";
     vi.mocked(fnModule).mockResolvedValue({

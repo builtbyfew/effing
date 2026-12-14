@@ -199,6 +199,10 @@ async function run(
       );
     }
   } catch (err) {
+    // A fn that threw may have raised stray errors just before: let them
+    // come in to this check (where the throw is what's reported) rather
+    // than show up outside any check.
+    await new Promise((resolve) => setImmediate(resolve));
     // Canvases encode to an empty buffer during a check, so a fn that reads
     // its own encoded bytes fails on them. That can't be told apart from an
     // ordinary bug, so the hint says it might be the cause.
@@ -208,9 +212,6 @@ async function run(
       { cause: err },
     );
   } finally {
-    // When the fn threw, its stray errors still come in here (and go
-    // unreported, the throw being reported) rather than outside any check.
-    await new Promise((resolve) => setImmediate(resolve));
     drawn.done = true;
   }
   if (kind === "effie") return checkEffie(effie);

@@ -37,13 +37,13 @@ Glob patterns can be strings or arrays. Each matched file should export a functi
 
 ### Options
 
-| Option    | Type                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| --------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project` | `string`                                    | Project name. Required.                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `images`  | `string \| string[]`                        | Glob(s) for image function modules.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `annies`  | `string \| string[]`                        | Glob(s) for annie function modules.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `effies`  | `string \| string[]`                        | Glob(s) for effie function modules.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `dev`     | `{ host, port, ffs, resolutions, workers }` | Dev server settings. Each `resolutions` entry is `{ width, height, label }` (all required). `workers` caps the worker threads that serve requests (see [Parallel rendering](#parallel-rendering)). Defaults: host `127.0.0.1`, port `3839`, `ffs: true` (auto-sidecar), `resolutions` 1080×1080 `"1:1"` / 1080×1350 `"4:5"` / 1080×1920 `"9:16"` in the preview picker, `workers` one per core less one, at most 8 (`0` below 3 cores). |
+| Option    | Type                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project` | `string`                                    | Project name. Required.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `images`  | `string \| string[]`                        | Glob(s) for image function modules.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `annies`  | `string \| string[]`                        | Glob(s) for annie function modules.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `effies`  | `string \| string[]`                        | Glob(s) for effie function modules.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `dev`     | `{ host, port, ffs, resolutions, workers }` | Dev server settings. Each `resolutions` entry is `{ width, height, label }` (all required). `workers` caps the worker threads that serve requests (see [Parallel rendering](#parallel-rendering)). Defaults: host `127.0.0.1`, port `3839`, `ffs: true` (auto-sidecar), `resolutions` 1080×1080 `"1:1"` / 1080×1350 `"4:5"` / 1080×1920 `"9:16"` in the preview size picker, `workers` one per core less one, at most 8 (`0` below 3 cores). |
 
 ### Environment
 
@@ -121,17 +121,18 @@ npx --no effing render effie my-video -o out.mp4
 
 Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies a TAR of frames, and effies an MP4 — the latter requires `@effing/ffs` to be installed, since the render delegates to the project-local `ffs` bin.
 
-| Option                     | Description                                                           |
-| -------------------------- | --------------------------------------------------------------------- |
-| `-c, --config <p>`         | Path to `effing.config.ts`.                                           |
-| `-o, --output <p>`         | Output file (default: `<id>` plus a kind-based extension).            |
-| `-p, --props <json>`       | Props as a JSON object (default: the fn's `previewProps`).            |
-| `-w, --width <n>`          | Width in pixels (default: first entry in `dev.resolutions`).          |
-| `--height <n>`             | Height in pixels (default: first entry in `dev.resolutions`).         |
-| `-r, --resolution <label>` | Pick bounds from a `dev.resolutions` preset by label (e.g. `"9:16"`). |
-| `--scale <n>`              | Output scale factor, effie only (default: 1).                         |
-| `--skip-validation`        | Skip Effie schema validation, effie only.                             |
-| `--allow-local-files`      | Allow `file://` sources in the composition, effie only.               |
+| Option                     | Description                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `-c, --config <p>`         | Path to `effing.config.ts`.                                                             |
+| `-o, --output <p>`         | Output file (default: `<id>` plus a kind-based extension).                              |
+| `-p, --props <json>`       | Props as a JSON object (default: the fn's `previewProps`).                              |
+| `--variant <name>`         | Render one of the fn's `previewVariants` (default output: `<id>-<name>`, name slugged). |
+| `-w, --width <n>`          | Width in pixels (default: first entry in `dev.resolutions`).                            |
+| `--height <n>`             | Height in pixels (default: first entry in `dev.resolutions`).                           |
+| `-r, --resolution <label>` | Pick bounds from a `dev.resolutions` preset by label (e.g. `"9:16"`).                   |
+| `--scale <n>`              | Output scale factor, effie only (default: 1).                                           |
+| `--skip-validation`        | Skip Effie schema validation, effie only.                                               |
+| `--allow-local-files`      | Allow `file://` sources in the composition, effie only.                                 |
 
 ### `effing url`
 
@@ -201,7 +202,7 @@ my-app/
 └── package.json
 ```
 
-Each `*.fn.tsx` file exports a function module (`runner`, `propsSchema`, `previewProps`). See [`@effing/fn`](../fn) for the module shape.
+Each `*.fn.tsx` file exports a function module (`runner`, `propsSchema`, `previewProps`, and optionally `previewVariants`, which the preview pages list in a props picker after `default`, the `previewProps`). See [`@effing/fn`](../fn) for the module shape.
 
 ## API
 

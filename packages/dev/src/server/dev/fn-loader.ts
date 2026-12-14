@@ -24,6 +24,7 @@ export function createFnLoader(
         runner: mod.runner,
         propsSchema: mod.propsSchema,
         previewProps: mod.previewProps,
+        previewVariants: mod.previewVariants,
       } as FnModule<K>;
     },
     listModules: (kind) => fns()[kind].map((f) => f.id),

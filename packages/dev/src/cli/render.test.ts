@@ -4,7 +4,20 @@ import {
   ffsRenderArgs,
   runRender,
   targetUrl,
+  variantSlug,
 } from "./render";
+
+describe("variantSlug", () => {
+  test("keeps ASCII letters and digits, dashing the rest", () => {
+    expect(variantSlug("long name")).toBe("long-name");
+    expect(variantSlug("--a/b&c--")).toBe("a-b-c");
+  });
+
+  test("spells out a name with nothing to slug in hex", () => {
+    expect(variantSlug("!")).toBe("21");
+    expect(variantSlug("日本")).toBe("e697a5e69cac");
+  });
+});
 
 describe("defaultOutputPath", () => {
   test("effie renders to mp4", () => {
@@ -49,6 +62,19 @@ describe("targetUrl", () => {
     await expect(
       targetUrl(base, "effie", "video", undefined, bounds, "secret"),
     ).resolves.toBe(`${base}/preview/effie/video.json?w=1080&h=1920`);
+  });
+
+  test("a variant picks one of the fn's previewVariants", async () => {
+    await expect(
+      targetUrl(base, "image", "cover", undefined, bounds, "secret", "long"),
+    ).resolves.toBe(
+      `${base}/preview/image/cover.bytes?w=1080&h=1920&variant=long`,
+    );
+    await expect(
+      targetUrl(base, "effie", "video", undefined, bounds, "secret", "a b&c"),
+    ).resolves.toBe(
+      `${base}/preview/effie/video.json?w=1080&h=1920&variant=a+b%26c`,
+    );
   });
 
   test("with props mints a signed segment", async () => {

@@ -38,6 +38,8 @@ export function Select({
   name,
   ariaLabel,
   size = "sm",
+  maxWidth,
+  title,
   children,
 }: {
   value?: string;
@@ -46,11 +48,15 @@ export function Select({
   name?: string;
   ariaLabel?: string;
   size?: Size;
+  /** Caps the select's width; a longer selected option is cut off. */
+  maxWidth?: string;
+  /** Tooltip, e.g. the full text of a cut-off option. */
+  title?: string;
   children: ReactNode;
 }) {
   const s = SIZE_STYLES[size];
   return (
-    <div
+    <span
       style={{
         position: "relative",
         display: "inline-flex",
@@ -64,6 +70,7 @@ export function Select({
         onChange={(e) => onChange?.(e.target.value)}
         name={name}
         aria-label={ariaLabel}
+        title={title}
         style={{
           appearance: "none",
           WebkitAppearance: "none",
@@ -78,12 +85,14 @@ export function Select({
           color: "var(--color-coal)",
           cursor: "pointer",
           lineHeight: s.lineHeight,
+          maxWidth,
+          textOverflow: "ellipsis",
         }}
       >
         {children}
       </select>
       <ChevronDown right={s.chevronRight} />
-    </div>
+    </span>
   );
 }
 

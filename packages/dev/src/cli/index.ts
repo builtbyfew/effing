@@ -110,6 +110,10 @@ program
     "props as a JSON object (default: the fn's previewProps)",
     (v) => v,
   )
+  .option(
+    "--variant <name>",
+    "render one of the fn's previewVariants instead of its previewProps",
+  )
   .option("-w, --width <number>", "width in pixels", (v) => parseInt(v, 10))
   .option("--height <number>", "height in pixels", (v) => parseInt(v, 10))
   .option(

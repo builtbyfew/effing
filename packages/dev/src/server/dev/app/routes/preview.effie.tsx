@@ -17,6 +17,7 @@ import { fnModule } from "@effing/fn";
 import { ensureFnRuntime } from "../fn.server";
 import { ffsBaseUrl, ffsHeaders } from "../ffs.server";
 import { parseBoundsFromUrl } from "../urls.server";
+import { previewProps, variantFromUrl } from "../preview-props.server";
 import { getResolutions, type Resolution } from "../resolutions.server";
 import { getProjectName } from "../project.server";
 import { Header } from "../components/Header";
@@ -41,6 +42,8 @@ export type EffiePreviewData = {
   jsonUrl: string;
   warmupUrl: string | null;
   resolutions: Resolution[];
+  variant: string | undefined;
+  variants: string[];
 };
 
 export async function loader({
@@ -51,23 +54,20 @@ export async function loader({
 
   const effieId = params.effieId!;
   const { width, height } = parseBoundsFromUrl(request.url);
-  const { previewProps, runner, propsSchema } = await fnModule(
+  const mod = await fnModule("effie", effieId);
+  const { parsed, variant, variants } = previewProps(
     "effie",
     effieId,
+    mod,
+    variantFromUrl(request.url),
   );
-  let props: unknown = previewProps;
-  if (propsSchema) {
-    const parsed = propsSchema.safeParse(previewProps);
-    if (!parsed.success) {
-      throw new Error("previewProps does not adhere to the propsSchema");
-    }
-    props = parsed.data;
-  }
 
-  const jsonUrl = `/preview/effie/${effieId}.json?w=${width}&h=${height}`;
+  const query = new URLSearchParams({ w: String(width), h: String(height) });
+  if (variant !== undefined) query.set("variant", variant);
+  const jsonUrl = `/preview/effie/${effieId}.json?${query}`;
 
-  const effie = await runner({
-    props,
+  const effie = await mod.runner({
+    props: parsed,
     bounds: { width, height },
   });
 
@@ -98,6 +98,8 @@ export async function loader({
     jsonUrl,
     warmupUrl,
     resolutions: getResolutions(),
+    variant,
+    variants,
   };
 }
 
@@ -186,6 +188,8 @@ export default function EffiePreviewPage() {
     height,
     warmupUrl,
     resolutions,
+    variant,
+    variants,
   } = data;
 
   const [render, dispatch] = useReducer(renderReducer, INITIAL_RENDER_STATE);
@@ -194,6 +198,16 @@ export default function EffiePreviewPage() {
   const [isReloading, setIsReloading] = useState(false);
   const [renderError, setRenderError] = useState<RenderError>(null);
   const prevDownloadUrlRef = useRef<string | null>(null);
+  // Bumped whenever the previewed effie changes (variant, resolution) and
+  // whenever a render starts, so an earlier render can't report into this one.
+  const renderGenerationRef = useRef(0);
+  const eventSourceRef = useRef<EventSource | null>(null);
+  const videoUrl =
+    render.step === "streaming" ||
+    render.step === "playing" ||
+    render.step === "done"
+      ? render.videoUrl
+      : null;
 
   useEffect(() => {
     switch (render.step) {
@@ -219,13 +233,17 @@ export default function EffiePreviewPage() {
   }, [render]);
 
   useEffect(() => {
+    renderGenerationRef.current++;
+    eventSourceRef.current?.close();
+    eventSourceRef.current = null;
+    setIsRendering(false);
     dispatch({ type: "reset" });
     setRenderError(null);
     if (prevDownloadUrlRef.current) {
       URL.revokeObjectURL(prevDownloadUrlRef.current);
       prevDownloadUrlRef.current = null;
     }
-  }, [effieId, width, height]);
+  }, [effieId, width, height, variant]);
 
   const warmup = useEffieWarmup(warmupUrl);
   const resolveSource = createEffieSourceResolver(effie.sources);
@@ -286,6 +304,10 @@ export default function EffiePreviewPage() {
       prevDownloadUrlRef.current = null;
     }
     setIsRendering(true);
+    const generation = ++renderGenerationRef.current;
+    eventSourceRef.current?.close();
+    eventSourceRef.current = null;
+    const isCurrent = () => generation === renderGenerationRef.current;
 
     try {
       const res = await fetch(
@@ -296,22 +318,28 @@ export default function EffiePreviewPage() {
           body: JSON.stringify(effie),
         },
       );
+      if (!isCurrent()) return;
       if (!res.ok) {
         try {
           const body = await res.json();
+          if (!isCurrent()) return;
           setRenderError({
             error: body.error || res.statusText,
             issues: parseEffieValidationIssues(body.issues),
           });
         } catch {
+          if (!isCurrent()) return;
           setRenderError({ error: res.statusText });
         }
         dispatch({ type: "error" });
         return;
       }
       const { progressUrl } = await res.json();
+      if (!isCurrent()) return;
       const eventSource = new EventSource(progressUrl);
+      eventSourceRef.current = eventSource;
       eventSource.addEventListener("ready", (e: MessageEvent) => {
+        if (!isCurrent()) return eventSource.close();
         try {
           const { videoUrl } = JSON.parse(e.data);
           dispatch({ type: "stream", videoUrl, scale });
@@ -321,6 +349,7 @@ export default function EffiePreviewPage() {
         eventSource.close();
       });
       eventSource.addEventListener("error", (e) => {
+        if (!isCurrent()) return eventSource.close();
         let error = "Render failed";
         if (e instanceof MessageEvent) {
           try {
@@ -333,11 +362,12 @@ export default function EffiePreviewPage() {
         eventSource.close();
       });
     } catch (err) {
+      if (!isCurrent()) return;
       const message = err instanceof Error ? err.message : "Render failed";
       setRenderError({ error: message });
       dispatch({ type: "error", error: message });
     } finally {
-      setIsRendering(false);
+      if (isCurrent()) setIsRendering(false);
     }
   };
 
@@ -367,11 +397,14 @@ export default function EffiePreviewPage() {
     return `${url.slice(0, keepStart)}[...]${url.slice(-keepEnd)}`;
   };
 
-  const projectSlug = projectName
-    .trim()
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  const downloadName = `${projectSlug ? `${projectSlug}-` : ""}${effieId}-${width}x${height}.mp4`;
+  const slug = (s: string) =>
+    s
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  const projectSlug = slug(projectName);
+  const variantSlug = variant ? slug(variant) : "";
+  const downloadName = `${projectSlug ? `${projectSlug}-` : ""}${effieId}${variantSlug ? `-${variantSlug}` : ""}-${width}x${height}.mp4`;
 
   return (
     <>
@@ -383,6 +416,8 @@ export default function EffiePreviewPage() {
           width,
           height,
           resolutions,
+          variant,
+          variants,
         }}
       />
 
@@ -427,13 +462,7 @@ export default function EffiePreviewPage() {
           <EffieCoverPreview
             cover={effie.cover}
             resolution={coverResolution}
-            video={
-              render.step === "streaming" ||
-              render.step === "playing" ||
-              render.step === "done"
-                ? render.videoUrl
-                : null
-            }
+            video={videoUrl}
             onPlay={handleVideoPlay}
             onFullyBuffered={handleFullyBuffered}
             style={{

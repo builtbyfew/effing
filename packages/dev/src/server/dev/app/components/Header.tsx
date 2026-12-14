@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { FnKind } from "@effing/fn";
 import type { Resolution } from "../resolutions.server";
@@ -9,7 +10,23 @@ export type HeaderCurrent = {
   width: number;
   height: number;
   resolutions: Resolution[];
+  /** The previewed variant, or `undefined` for `previewProps` ("default"). */
+  variant: string | undefined;
+  /** The fn's `previewVariants` names; the props picker shows only when any exist. */
+  variants: string[];
 };
+
+/** The preview page URL for a fn at the given bounds and variant. */
+function previewPath(
+  current: HeaderCurrent,
+  width: number,
+  height: number,
+  variant: string | undefined,
+): string {
+  const params = new URLSearchParams({ w: String(width), h: String(height) });
+  if (variant !== undefined) params.set("variant", variant);
+  return `/preview/${current.kind}/${current.id}?${params}`;
+}
 
 function kindLabel(kind: FnKind): string {
   return kind[0].toUpperCase() + kind.slice(1);
@@ -139,19 +156,65 @@ export function Header({
                 {current.id}
               </span>
             </div>
-            {separator}
-            <ResolutionPicker
-              width={current.width}
-              height={current.height}
-              resolutions={current.resolutions}
-              onPick={(w, h) =>
-                navigate(`/preview/${current.kind}/${current.id}?w=${w}&h=${h}`)
-              }
-            />
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "1rem",
+                marginLeft: "0.75rem",
+                flexShrink: 0,
+              }}
+            >
+              {current.variants.length > 0 && (
+                <Labelled label="props">
+                  <VariantPicker
+                    variant={current.variant}
+                    variants={current.variants}
+                    onPick={(v) =>
+                      navigate(
+                        previewPath(current, current.width, current.height, v),
+                      )
+                    }
+                  />
+                </Labelled>
+              )}
+              <Labelled label="size">
+                <ResolutionPicker
+                  width={current.width}
+                  height={current.height}
+                  resolutions={current.resolutions}
+                  onPick={(w, h) =>
+                    navigate(previewPath(current, w, h, current.variant))
+                  }
+                />
+              </Labelled>
+            </div>
           </>
         )}
       </div>
     </header>
+  );
+}
+
+/**
+ * A labelled header control for one of the runner's two inputs: the props it
+ * runs with, and the size (its bounds) it renders at.
+ */
+function Labelled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "0.45rem",
+        fontSize: "0.78rem",
+        whiteSpace: "nowrap",
+        color: "var(--color-coal-light-2)",
+      }}
+    >
+      {label}
+      {children}
+    </label>
   );
 }
 
@@ -169,7 +232,6 @@ function ResolutionPicker({
   return (
     <Select
       value={`${width}x${height}`}
-      ariaLabel="Resolution"
       onChange={(v) => {
         const [w, h] = v.split("x").map(Number);
         onPick(w, h);
@@ -178,6 +240,33 @@ function ResolutionPicker({
       {resolutions.map((r) => (
         <option key={`${r.width}x${r.height}`} value={`${r.width}x${r.height}`}>
           {r.label} · {r.width}×{r.height}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+function VariantPicker({
+  variant,
+  variants,
+  onPick,
+}: {
+  variant: string | undefined;
+  variants: string[];
+  onPick: (variant: string | undefined) => void;
+}) {
+  return (
+    <Select
+      // "" stands for previewProps: `?variant=` with no name previews it too.
+      value={variant ?? ""}
+      maxWidth="14rem"
+      title={variant}
+      onChange={(v) => onPick(v === "" ? undefined : v)}
+    >
+      <option value="">default</option>
+      {variants.map((name) => (
+        <option key={name} value={name}>
+          {name}
         </option>
       ))}
     </Select>

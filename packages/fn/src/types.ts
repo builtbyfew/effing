@@ -13,6 +13,14 @@ export type FnKind = "image" | "annie" | "effie";
 type BaseFnModule = {
   propsSchema: z.ZodType<unknown>;
   previewProps: object;
+  /**
+   * More previews of the fn, by name (e.g. `"long-name"`, `"no-price"`):
+   * edge cases and alternatives beside the happy path of `previewProps`.
+   * Each variant sets only the props it changes (a shallow merge: a nested
+   * object or array is replaced, not merged); a prop set to `undefined` is
+   * left out. The merged props must match `propsSchema`.
+   */
+  previewVariants?: Record<string, object>;
 };
 
 export type ImageRunnerReturn = Promise<Buffer>;

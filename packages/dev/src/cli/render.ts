@@ -28,6 +28,7 @@ export type RenderOptions = {
   config?: string;
   output?: string;
   props?: string;
+  variant?: string;
   width?: number;
   height?: number;
   resolution?: string;
@@ -70,8 +71,9 @@ export function defaultOutputPath(
 
 /**
  * The URL the artifact is rendered from. Without explicit props we use the
- * unsigned preview endpoints (pinned to the fn's `previewProps`); with
- * `--props` we mint a signed segment, exactly like `effing url` would.
+ * unsigned preview endpoints (pinned to the fn's `previewProps`, or to one of
+ * its `previewVariants`); with `--props` we mint a signed segment, exactly
+ * like `effing url` would.
  */
 export async function targetUrl(
   baseUrl: string,
@@ -80,11 +82,17 @@ export async function targetUrl(
   props: Record<string, unknown> | undefined,
   bounds: Bounds,
   secretKey: string,
+  variant?: string,
 ): Promise<string> {
   if (props === undefined) {
     const ext =
       kind === "image" ? ".bytes" : kind === "annie" ? ".tar" : ".json";
-    return `${baseUrl}/preview/${kind}/${id}${ext}?w=${bounds.width}&h=${bounds.height}`;
+    const query = new URLSearchParams({
+      w: String(bounds.width),
+      h: String(bounds.height),
+    });
+    if (variant !== undefined) query.set("variant", variant);
+    return `${baseUrl}/preview/${kind}/${id}${ext}?${query}`;
   }
   const segment = await signFnSegment({ id, props, bounds }, secretKey);
   return `${baseUrl}/${kind}/${segment}`;
@@ -119,6 +127,14 @@ export async function runRender(
     (!Number.isFinite(options.scale) || options.scale <= 0)
   ) {
     throw new Error(`--scale must be a positive number.`);
+  }
+  if (options.variant !== undefined) {
+    if (options.props !== undefined) {
+      throw new Error("--variant cannot be combined with --props.");
+    }
+    if (options.variant === "") {
+      throw new Error("--variant needs a variant name.");
+    }
   }
   const props =
     options.props === undefined ? undefined : parseProps(options.props);
@@ -162,18 +178,26 @@ export async function runRender(
       props,
       bounds,
       secretKey,
+      options.variant,
     );
 
     process.stderr.write(
       `rendering ${kind} '${id}' via ephemeral dev server at ${baseUrl}\n`,
     );
 
+    // A variant gets its own default filename, so rendering several of them
+    // doesn't overwrite one file. A name with no ASCII letters or digits to
+    // slug (e.g. "日本語") is spelled out in hex rather than dropped.
+    const name =
+      options.variant === undefined
+        ? id
+        : `${id}-${variantSlug(options.variant)}`;
     let output: string;
     if (ffsBin !== undefined) {
-      output = options.output ?? defaultOutputPath("effie", id);
+      output = options.output ?? defaultOutputPath("effie", name);
       await renderEffie(ffsBin, configDir, url, output, options);
     } else {
-      output = await download(url, kind as FnKind, id, options.output);
+      output = await download(url, kind as FnKind, name, options.output);
     }
     process.stderr.write(`wrote ${output}\n`);
   } finally {
@@ -185,10 +209,16 @@ export async function runRender(
   }
 }
 
+/** A variant name as a filename part: its ASCII letters and digits, else hex. */
+export function variantSlug(variant: string): string {
+  const slug = variant.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return slug || Buffer.from(variant).toString("hex");
+}
+
 async function download(
   url: string,
   kind: FnKind,
-  id: string,
+  name: string,
   output: string | undefined,
 ): Promise<string> {
   const response = await fetch(url);
@@ -198,7 +228,8 @@ async function download(
     );
   }
   const outPath =
-    output ?? defaultOutputPath(kind, id, response.headers.get("content-type"));
+    output ??
+    defaultOutputPath(kind, name, response.headers.get("content-type"));
   await pipeline(
     Readable.fromWeb(response.body as WebReadableStream),
     fs.createWriteStream(outPath),

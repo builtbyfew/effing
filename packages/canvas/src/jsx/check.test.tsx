@@ -64,6 +64,18 @@ describe("check listener", () => {
     expect(canvas.toBuffer("image/png").length).toBeGreaterThan(0);
   });
 
+  it("resolves a skipped encode on a later turn of the event loop", async () => {
+    const canvas = createCanvas(10, 10);
+    (globalThis as Record<symbol, unknown>)[LISTENER] = () => () => {};
+    const order: string[] = [];
+    // A real encode resolves only once the event loop has run, so the
+    // immediate queued before it runs first. A skipped one does the same.
+    setImmediate(() => order.push("event loop"));
+    await canvas.encode("png").then(() => order.push("encoded"));
+    delete (globalThis as Record<symbol, unknown>)[LISTENER];
+    expect(order).toEqual(["event loop", "encoded"]);
+  });
+
   it("reports text that fits as clean, with its path", async () => {
     const texts = await check(
       <div style={{ display: "flex", width: 300, height: 100 }}>

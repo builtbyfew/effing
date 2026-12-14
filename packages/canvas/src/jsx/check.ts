@@ -87,6 +87,12 @@ type Encoding = {
  * at the encoded bytes then, and encoding is most of what a render costs.
  * Decided at each call, so a canvas kept across renders encodes for real
  * outside a check.
+ *
+ * A skipped `encode()` still resolves on a later turn of the event loop, as a
+ * real one does. Resolving at once would let an annie's frames follow each
+ * other as microtasks, without the event loop ever running, and Node frees
+ * the native memory of canvases that are no longer used only from the event
+ * loop: a check would then hold on to every canvas it made.
  */
 export function skipEncodingInChecks<C extends Encoding>(canvas: C): C {
   const skip = (): boolean => {
@@ -97,7 +103,11 @@ export function skipEncodingInChecks<C extends Encoding>(canvas: C): C {
   const { encode, encodeSync, toBuffer } = canvas;
   return Object.assign(canvas, {
     encode: (...args: never[]) =>
-      skip() ? Promise.resolve(Buffer.alloc(0)) : encode.apply(canvas, args),
+      skip()
+        ? new Promise<Buffer>((resolve) =>
+            setImmediate(() => resolve(Buffer.alloc(0))),
+          )
+        : encode.apply(canvas, args),
     encodeSync: (...args: never[]) =>
       skip() ? Buffer.alloc(0) : encodeSync.apply(canvas, args),
     toBuffer: (...args: never[]) =>

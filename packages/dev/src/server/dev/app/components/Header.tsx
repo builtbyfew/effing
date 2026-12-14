@@ -9,7 +9,23 @@ export type HeaderCurrent = {
   width: number;
   height: number;
   resolutions: Resolution[];
+  /** The previewed variant, or `undefined` for `previewProps`. */
+  variant: string | undefined;
+  /** The fn's `previewVariants` names; the picker shows only when any exist. */
+  variants: string[];
 };
+
+/** The preview page URL for a fn at the given bounds and variant. */
+function previewPath(
+  current: HeaderCurrent,
+  width: number,
+  height: number,
+  variant: string | undefined,
+): string {
+  const params = new URLSearchParams({ w: String(width), h: String(height) });
+  if (variant !== undefined) params.set("variant", variant);
+  return `/preview/${current.kind}/${current.id}?${params}`;
+}
 
 function kindLabel(kind: FnKind): string {
   return kind[0].toUpperCase() + kind.slice(1);
@@ -145,9 +161,20 @@ export function Header({
               height={current.height}
               resolutions={current.resolutions}
               onPick={(w, h) =>
-                navigate(`/preview/${current.kind}/${current.id}?w=${w}&h=${h}`)
+                navigate(previewPath(current, w, h, current.variant))
               }
             />
+            {current.variants.length > 0 && (
+              <VariantPicker
+                variant={current.variant}
+                variants={current.variants}
+                onPick={(v) =>
+                  navigate(
+                    previewPath(current, current.width, current.height, v),
+                  )
+                }
+              />
+            )}
           </>
         )}
       </div>
@@ -178,6 +205,32 @@ function ResolutionPicker({
       {resolutions.map((r) => (
         <option key={`${r.width}x${r.height}`} value={`${r.width}x${r.height}`}>
           {r.label} · {r.width}×{r.height}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+function VariantPicker({
+  variant,
+  variants,
+  onPick,
+}: {
+  variant: string | undefined;
+  variants: string[];
+  onPick: (variant: string | undefined) => void;
+}) {
+  return (
+    <Select
+      // "" stands for previewProps: `?variant=` with no name previews it too.
+      value={variant ?? ""}
+      ariaLabel="Variant"
+      onChange={(v) => onPick(v === "" ? undefined : v)}
+    >
+      <option value="">previewProps</option>
+      {variants.map((name) => (
+        <option key={name} value={name}>
+          {name}
         </option>
       ))}
     </Select>

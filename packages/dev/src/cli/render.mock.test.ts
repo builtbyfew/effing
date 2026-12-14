@@ -62,6 +62,26 @@ describe("runRender for effies", () => {
     fs.rmSync(configDir, { recursive: true, force: true });
   });
 
+  test("renders a variant to its own default file", async () => {
+    await runRender("effie", "video", { variant: "no price" });
+
+    const [, args] = vi.mocked(spawn).mock.calls[0];
+    expect(args).toEqual([
+      "render",
+      expect.stringMatching(
+        /\/preview\/effie\/video\.json\?.*&variant=no\+price$/,
+      ),
+      "video-no-price.mp4",
+    ]);
+  });
+
+  test("refuses --variant with --props", async () => {
+    await expect(
+      runRender("effie", "video", { variant: "long", props: "{}" }),
+    ).rejects.toThrow("--variant cannot be combined with --props.");
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   test("passes its options through to ffs render", async () => {
     await runRender("effie", "video", {
       output: "out.mp4",

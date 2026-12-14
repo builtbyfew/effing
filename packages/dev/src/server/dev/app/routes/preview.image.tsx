@@ -4,6 +4,7 @@ import { QoiAwareImg } from "@effing/annie-player/react";
 import { fnModule, fnUrl } from "@effing/fn";
 import { ensureFnRuntime } from "../fn.server";
 import { parseBoundsFromUrl } from "../urls.server";
+import { previewProps, variantFromUrl } from "../preview-props.server";
 import { getResolutions, type Resolution } from "../resolutions.server";
 import { getProjectName } from "../project.server";
 import { Header } from "../components/Header";
@@ -16,6 +17,8 @@ export type ImagePreviewData = {
   width: number;
   height: number;
   resolutions: Resolution[];
+  variant: string | undefined;
+  variants: string[];
 };
 
 export async function loader({
@@ -24,19 +27,16 @@ export async function loader({
 }: LoaderFunctionArgs): Promise<ImagePreviewData> {
   ensureFnRuntime();
   const imageId = params.imageId!;
-  const { previewProps, propsSchema } = await fnModule("image", imageId);
-  if (!propsSchema.safeParse(previewProps).success) {
-    throw new Error("previewProps does not adhere to the propsSchema");
-  }
+  const { props, variant, variants } = previewProps(
+    "image",
+    imageId,
+    await fnModule("image", imageId),
+    variantFromUrl(request.url),
+  );
 
   const { width, height } = parseBoundsFromUrl(request.url);
 
-  const url = await fnUrl(
-    "image",
-    imageId,
-    previewProps as Record<string, unknown>,
-    { width, height },
-  );
+  const url = await fnUrl("image", imageId, props, { width, height });
 
   return {
     projectName: getProjectName(),
@@ -45,12 +45,22 @@ export async function loader({
     width,
     height,
     resolutions: getResolutions(),
+    variant,
+    variants,
   };
 }
 
 export default function ImagePreviewPage() {
-  const { projectName, imageId, imageUrl, width, height, resolutions } =
-    useLoaderData() as ImagePreviewData;
+  const {
+    projectName,
+    imageId,
+    imageUrl,
+    width,
+    height,
+    resolutions,
+    variant,
+    variants,
+  } = useLoaderData() as ImagePreviewData;
   const scaled = {
     width: Math.round((540 * width) / height),
     height: 540,
@@ -66,6 +76,8 @@ export default function ImagePreviewPage() {
           width,
           height,
           resolutions,
+          variant,
+          variants,
         }}
       />
       <main

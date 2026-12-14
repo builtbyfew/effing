@@ -13,6 +13,12 @@ export type FnKind = "image" | "annie" | "effie";
 type BaseFnModule = {
   propsSchema: z.ZodType<unknown>;
   previewProps: object;
+  /**
+   * More props to preview the fn with, by name (e.g. `"long-name"`,
+   * `"no-price"`): edge cases and alternatives beside the happy path of
+   * `previewProps`. Each must match `propsSchema`.
+   */
+  previewVariants?: Record<string, object>;
 };
 
 export type ImageRunnerReturn = Promise<Buffer>;

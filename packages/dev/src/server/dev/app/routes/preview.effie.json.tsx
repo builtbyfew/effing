@@ -1,29 +1,24 @@
 import type { LoaderFunctionArgs } from "react-router";
-import invariant from "tiny-invariant";
 import { fnModule, effieResponse } from "@effing/fn";
 import { ensureFnRuntime } from "../fn.server";
 import { parseBoundsFromUrl } from "../urls.server";
+import { previewProps, variantFromUrl } from "../preview-props.server";
 
 export async function loader({
   request,
   params,
 }: LoaderFunctionArgs): Promise<Response> {
   ensureFnRuntime();
-  const { previewProps, runner, propsSchema } = await fnModule(
+  const effieId = params.effieId!;
+  const mod = await fnModule("effie", effieId);
+  const { parsed } = previewProps(
     "effie",
-    params.effieId!,
+    effieId,
+    mod,
+    variantFromUrl(request.url),
   );
-  let props: unknown = previewProps;
-  if (propsSchema) {
-    const parsed = propsSchema.safeParse(previewProps);
-    invariant(
-      parsed.success,
-      "previewProps does not adhere to the propsSchema",
-    );
-    props = parsed.data;
-  }
-  const effie = await runner({
-    props,
+  const effie = await mod.runner({
+    props: parsed,
     bounds: parseBoundsFromUrl(request.url),
   });
   return effieResponse(effie, {

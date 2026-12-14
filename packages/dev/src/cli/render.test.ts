@@ -51,6 +51,19 @@ describe("targetUrl", () => {
     ).resolves.toBe(`${base}/preview/effie/video.json?w=1080&h=1920`);
   });
 
+  test("a variant picks one of the fn's previewVariants", async () => {
+    await expect(
+      targetUrl(base, "image", "cover", undefined, bounds, "secret", "long"),
+    ).resolves.toBe(
+      `${base}/preview/image/cover.bytes?w=1080&h=1920&variant=long`,
+    );
+    await expect(
+      targetUrl(base, "effie", "video", undefined, bounds, "secret", "a b&c"),
+    ).resolves.toBe(
+      `${base}/preview/effie/video.json?w=1080&h=1920&variant=a+b%26c`,
+    );
+  });
+
   test("with props mints a signed segment", async () => {
     const url = await targetUrl(
       base,

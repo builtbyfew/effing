@@ -1,8 +1,8 @@
 import type { LoaderFunctionArgs } from "react-router";
-import invariant from "tiny-invariant";
 import { fnModule, annieResponse } from "@effing/fn";
 import { ensureFnRuntime } from "../fn.server";
 import { parseBoundsFromUrl } from "../urls.server";
+import { previewProps, variantFromUrl } from "../preview-props.server";
 
 export async function loader({
   request,
@@ -10,14 +10,15 @@ export async function loader({
 }: LoaderFunctionArgs): Promise<Response> {
   ensureFnRuntime();
   const annieId = params.annieId!;
-  const { previewProps, runner, propsSchema } = await fnModule(
+  const mod = await fnModule("annie", annieId);
+  const { parsed } = previewProps(
     "annie",
     annieId,
+    mod,
+    variantFromUrl(request.url),
   );
-  const parsed = propsSchema.safeParse(previewProps);
-  invariant(parsed.success, "previewProps does not adhere to the propsSchema");
-  const frames = runner({
-    props: parsed.data,
+  const frames = mod.runner({
+    props: parsed,
     bounds: parseBoundsFromUrl(request.url),
   });
   return annieResponse(frames, {

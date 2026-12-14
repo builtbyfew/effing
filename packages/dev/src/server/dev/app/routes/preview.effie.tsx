@@ -17,6 +17,11 @@ import { fnModule } from "@effing/fn";
 import { ensureFnRuntime } from "../fn.server";
 import { ffsBaseUrl, ffsHeaders } from "../ffs.server";
 import { parseBoundsFromUrl } from "../urls.server";
+import {
+  previewProps,
+  previewQuery,
+  variantFromUrl,
+} from "../preview-props.server";
 import { getResolutions, type Resolution } from "../resolutions.server";
 import { getProjectName } from "../project.server";
 import { Header } from "../components/Header";
@@ -41,6 +46,8 @@ export type EffiePreviewData = {
   jsonUrl: string;
   warmupUrl: string | null;
   resolutions: Resolution[];
+  variant: string | undefined;
+  variants: string[];
 };
 
 export async function loader({
@@ -51,23 +58,18 @@ export async function loader({
 
   const effieId = params.effieId!;
   const { width, height } = parseBoundsFromUrl(request.url);
-  const { previewProps, runner, propsSchema } = await fnModule(
+  const mod = await fnModule("effie", effieId);
+  const { parsed, variant, variants } = previewProps(
     "effie",
     effieId,
+    mod,
+    variantFromUrl(request.url),
   );
-  let props: unknown = previewProps;
-  if (propsSchema) {
-    const parsed = propsSchema.safeParse(previewProps);
-    if (!parsed.success) {
-      throw new Error("previewProps does not adhere to the propsSchema");
-    }
-    props = parsed.data;
-  }
 
-  const jsonUrl = `/preview/effie/${effieId}.json?w=${width}&h=${height}`;
+  const jsonUrl = `/preview/effie/${effieId}.json?${previewQuery({ width, height }, variant)}`;
 
-  const effie = await runner({
-    props,
+  const effie = await mod.runner({
+    props: parsed,
     bounds: { width, height },
   });
 
@@ -98,6 +100,8 @@ export async function loader({
     jsonUrl,
     warmupUrl,
     resolutions: getResolutions(),
+    variant,
+    variants,
   };
 }
 
@@ -186,6 +190,8 @@ export default function EffiePreviewPage() {
     height,
     warmupUrl,
     resolutions,
+    variant,
+    variants,
   } = data;
 
   const [render, dispatch] = useReducer(renderReducer, INITIAL_RENDER_STATE);
@@ -225,7 +231,7 @@ export default function EffiePreviewPage() {
       URL.revokeObjectURL(prevDownloadUrlRef.current);
       prevDownloadUrlRef.current = null;
     }
-  }, [effieId, width, height]);
+  }, [effieId, width, height, variant]);
 
   const warmup = useEffieWarmup(warmupUrl);
   const resolveSource = createEffieSourceResolver(effie.sources);
@@ -367,11 +373,14 @@ export default function EffiePreviewPage() {
     return `${url.slice(0, keepStart)}[...]${url.slice(-keepEnd)}`;
   };
 
-  const projectSlug = projectName
-    .trim()
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  const downloadName = `${projectSlug ? `${projectSlug}-` : ""}${effieId}-${width}x${height}.mp4`;
+  const slug = (s: string) =>
+    s
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  const projectSlug = slug(projectName);
+  const variantSlug = variant ? slug(variant) : "";
+  const downloadName = `${projectSlug ? `${projectSlug}-` : ""}${effieId}${variantSlug ? `-${variantSlug}` : ""}-${width}x${height}.mp4`;
 
   return (
     <>
@@ -383,6 +392,8 @@ export default function EffiePreviewPage() {
           width,
           height,
           resolutions,
+          variant,
+          variants,
         }}
       />
 

@@ -202,6 +202,26 @@ describe("checkEffie", () => {
     expect(fadeIn(1.94999999)).toEqual([
       expect.stringMatching(/effects\[0\] is cut off/),
     ]);
+    // Printed as 2.1399999999999997: FFmpeg truncates it to frame 53 of 55.
+    expect(
+      messages(
+        effie(
+          [
+            {
+              duration: 2.2,
+              layers: [
+                layer({
+                  effects: [
+                    { type: "fade-in", start: 0.01 + 2.13, duration: 0.5 },
+                  ],
+                }),
+              ],
+            },
+          ],
+          { fps: 25 },
+        ),
+      ),
+    ).toEqual([expect.stringMatching(/effects\[0\] is cut off/)]);
     // 1.14 * 25 is a hair under 28.5 in floating point; FFmpeg rounds it up.
     expect(
       messages(
@@ -271,6 +291,25 @@ describe("checkEffie", () => {
     ).toEqual([
       "error: segments[0].layers[0].effects[0] has no duration",
       "error: segments[0].layers[0].effects[1] has no duration",
+    ]);
+  });
+
+  it("flags effect times FFmpeg can't read", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 2,
+            layers: [
+              layer({
+                effects: [{ type: "fade-out", start: 1e-7, duration: 1 }],
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0].start (1e-7) can't be read by FFmpeg: round it",
     ]);
   });
 

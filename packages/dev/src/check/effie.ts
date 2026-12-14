@@ -188,7 +188,7 @@ function checkLayer(
       at: `${at}.effects[${k}]`,
       type: effect.type,
       start: effect.type === "scroll" ? 0 : effect.start * fps,
-      // The frame FFmpeg starts it on.
+      // The frame FFmpeg starts a fade on.
       startFrame: effect.type === "scroll" ? 0 : ffmpegFrame(effect.start, fps),
       end:
         effect.type === "scroll"
@@ -209,6 +209,21 @@ function checkLayer(
         ]
       : []),
   ];
+  // FFS writes effect times into FFmpeg filters as JavaScript prints them,
+  // and FFmpeg can't read exponent notation (1e-7).
+  for (const [k, effect] of (layer.effects ?? []).entries()) {
+    if (effect.type === "scroll") continue;
+    for (const key of ["start", "duration"] as const) {
+      const printed = String(effect[key]);
+      if (/e/i.test(printed)) {
+        findings.push(
+          error(
+            `${at}.effects[${k}].${key} (${printed}) can't be read by FFmpeg: round it`,
+          ),
+        );
+      }
+    }
+  }
   const half = 0.5;
   // The first frame the layer shows, on the content's clock.
   const shows = first - delayFrame;
@@ -278,12 +293,19 @@ function checkLayer(
 }
 
 /**
- * The frame FFmpeg puts a time on: it parses the time to whole microseconds
- * (truncating) and rounds that to a frame, half up. The tiny epsilon only
- * absorbs floating-point error (1.14 * 1e6 is 1139999.9999999998).
+ * The frame FFmpeg starts a fade on. FFS writes the time as JavaScript prints
+ * it (`st=1.14`); FFmpeg drops the digits past microseconds and rounds to a
+ * frame, half up. Parsing the printed digits avoids floating-point error
+ * (1.14 * 1e6 is 1139999.9999999998).
  */
 function ffmpegFrame(seconds: number, fps: number): number {
-  const us = Math.floor(seconds * 1e6 + 1e-6);
+  const printed = String(seconds);
+  const [whole = "0", fraction = ""] = printed.split(".");
+  const us = /e/i.test(printed)
+    ? Math.trunc(seconds * 1e6)
+    : Math.sign(seconds) *
+      (Math.abs(Number(whole)) * 1e6 +
+        Number(fraction.slice(0, 6).padEnd(6, "0")));
   return Math.floor((us * fps) / 1e6 + 0.5);
 }
 

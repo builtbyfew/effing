@@ -198,9 +198,7 @@ Every fn exports three things:
 
   sections.push(`## Text
 
-Render text with JSX and CSS through \`renderReactElement\`, not with \`ctx.fillText\` — and that includes small pieces of text such as labels, badges, pills and buttons. The layout engine wraps and aligns the text, applies \`lineHeight\`, \`letterSpacing\`, \`textTransform\`, \`lineClamp\` and shadows, and sizes the box around it (padding, background, border, radius) from the text itself. With \`fillText\` you measure, wrap and position every line by hand. Keep the 2D Canvas API for custom graphics: paths, charts, generative shapes, image compositing.
-
-For text inside a tight box, such as a pill or a button, add \`textBox: "trim-both cap alphabetic"\`. Without it the line box spans the font's full line height (ascent, descent and line gap), so the space above and below the letters comes out larger than the padding you set, and often uneven. With it the line box is trimmed to the cap height and the baseline, so the padding is measured from the letters:
+Text is easiest to render with JSX: \`renderReactElement\` wraps and aligns it, sizes the box around it, and gives you CSS that \`ctx.fillText\` has no equivalent for. For a pill, badge or button, \`textBox: "trim-both cap alphabetic"\` trims the line box to the cap height and the baseline, so the padding sits evenly around the letters:
 
 \`\`\`tsx
 <div
@@ -217,9 +215,7 @@ For text inside a tight box, such as a pill or a button, add \`textBox: "trim-bo
 >
   House 02
 </div>
-\`\`\`
-
-Descenders (g, p, y) then hang into the bottom padding. Unlike in CSS, the trim is inherited here, so setting \`textBox\` on a container trims every piece of text inside it, each on its own; set it on the pill itself rather than on a layout root.`);
+\`\`\``);
 
   sections.push(`## Fonts
 
@@ -401,7 +397,7 @@ export async function runner({
 }
 \`\`\`
 
-\`renderReactElement\` lays out a React element with CSS flexbox and rasterizes onto the canvas — JSX in, image bytes out. \`@effing/canvas\` is satori-like, but a separate implementation with its own feature set — don't assume satori-only props or features carry over. It supports a subset of CSS; \`node_modules/@effing/canvas/README.md\` documents the subset in detail. Use JSX for high-level things like text (all of it, labels, badges and buttons included; see "Text"), and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics such as paths, shapes and charts.
+\`renderReactElement\` lays out a React element with CSS flexbox and rasterizes onto the canvas — JSX in, image bytes out. \`@effing/canvas\` is satori-like, but a separate implementation with its own feature set — don't assume satori-only props or features carry over. It supports a subset of CSS; \`node_modules/@effing/canvas/README.md\` documents the subset in detail. Use JSX for high-level things like labels or badges, and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics.
 
 Encode as \`"jpeg"\` for photo-heavy stills, \`"png"\` when you need transparency or crisp text on solid backgrounds. \`"qoi"\` is lossless with alpha like PNG and much faster to encode, but its files are larger and browsers can't display it, so use it for a still only when FFS is its sole consumer (a layer source) — never for an effie's \`cover\` or an image a page shows.
 

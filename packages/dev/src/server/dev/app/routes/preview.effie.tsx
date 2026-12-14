@@ -17,11 +17,7 @@ import { fnModule } from "@effing/fn";
 import { ensureFnRuntime } from "../fn.server";
 import { ffsBaseUrl, ffsHeaders } from "../ffs.server";
 import { parseBoundsFromUrl } from "../urls.server";
-import {
-  previewProps,
-  previewQuery,
-  variantFromUrl,
-} from "../preview-props.server";
+import { previewProps, variantFromUrl } from "../preview-props.server";
 import { getResolutions, type Resolution } from "../resolutions.server";
 import { getProjectName } from "../project.server";
 import { Header } from "../components/Header";
@@ -66,7 +62,9 @@ export async function loader({
     variantFromUrl(request.url),
   );
 
-  const jsonUrl = `/preview/effie/${effieId}.json?${previewQuery({ width, height }, variant)}`;
+  const query = new URLSearchParams({ w: String(width), h: String(height) });
+  if (variant !== undefined) query.set("variant", variant);
+  const jsonUrl = `/preview/effie/${effieId}.json?${query}`;
 
   const effie = await mod.runner({
     props: parsed,

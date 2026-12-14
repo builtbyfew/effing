@@ -190,7 +190,7 @@ export async function runRender(
     const name =
       options.variant === undefined
         ? id
-        : `${id}-${options.variant.replace(/[^a-zA-Z0-9._-]+/g, "-")}`;
+        : `${id}-${options.variant.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`;
     let output: string;
     if (ffsBin !== undefined) {
       output = options.output ?? defaultOutputPath("effie", name);

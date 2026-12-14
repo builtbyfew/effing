@@ -195,7 +195,7 @@ export const previewVariants: Record<string, MyCoverProps> = {
 };
 \`\`\`
 
-Each variant gets previewed and rendered like \`previewProps\` (\`?variant=<name>\`, \`--variant <name>\`), and one that doesn't match \`propsSchema\` fails with the schema's error.`);
+Each variant gets previewed and rendered like \`previewProps\` (\`?variant=<name>\`, \`--variant <name>\`), and one that doesn't match \`propsSchema\` fails with the schema's error when it's previewed or rendered.`);
 
   if (configuredKinds.includes("image") && dirs.image) {
     sections.push(renderImageSection(dirs.image));

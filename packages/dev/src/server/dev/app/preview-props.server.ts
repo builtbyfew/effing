@@ -49,6 +49,16 @@ export function previewProps(
       `${kind} '${id}' has no preview variant '${variant}'. ${available}`,
     );
   }
+  // The type requires a schema, but an untyped effie module can leave it out,
+  // as the signed `/effie/:segment` endpoint allows.
+  if (!mod.propsSchema) {
+    return {
+      props: props as Record<string, unknown>,
+      parsed: props,
+      variant,
+      variants,
+    };
+  }
   const result = mod.propsSchema.safeParse(props);
   if (!result.success) {
     const name =
@@ -63,17 +73,4 @@ export function previewProps(
     variant,
     variants,
   };
-}
-
-/** The query string of a preview URL, with `?variant=` only when set. */
-export function previewQuery(
-  bounds: { width: number; height: number },
-  variant: string | undefined,
-): string {
-  const params = new URLSearchParams({
-    w: String(bounds.width),
-    h: String(bounds.height),
-  });
-  if (variant !== undefined) params.set("variant", variant);
-  return params.toString();
 }

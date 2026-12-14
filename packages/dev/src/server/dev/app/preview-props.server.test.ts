@@ -1,10 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import {
-  previewProps,
-  previewQuery,
-  variantFromUrl,
-} from "./preview-props.server";
+import { previewProps, variantFromUrl } from "./preview-props.server";
 
 const mod = {
   propsSchema: z.object({ name: z.string(), price: z.number().optional() }),
@@ -61,20 +57,22 @@ describe("previewProps", () => {
   });
 });
 
+test("a fn without a propsSchema previews its props unparsed", () => {
+  const { propsSchema: _, ...schemaless } = mod;
+  expect(
+    previewProps(
+      "effie",
+      "video",
+      schemaless as unknown as typeof mod,
+      "broken",
+    ).parsed,
+  ).toEqual({ name: null });
+});
+
 describe("variantFromUrl", () => {
   test("reads ?variant=, treating an empty one as none", () => {
     expect(variantFromUrl("http://x/p?w=1&variant=a+b")).toBe("a b");
     expect(variantFromUrl("http://x/p?variant=")).toBeUndefined();
     expect(variantFromUrl("http://x/p")).toBeUndefined();
-  });
-});
-
-describe("previewQuery", () => {
-  test("adds the variant only when set", () => {
-    const bounds = { width: 1080, height: 1350 };
-    expect(previewQuery(bounds, undefined)).toBe("w=1080&h=1350");
-    expect(previewQuery(bounds, "long name")).toBe(
-      "w=1080&h=1350&variant=long+name",
-    );
   });
 });

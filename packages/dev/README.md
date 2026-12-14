@@ -121,18 +121,18 @@ npx --no effing render effie my-video -o out.mp4
 
 Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies a TAR of frames, and effies an MP4 — the latter requires `@effing/ffs` to be installed, since the render delegates to the project-local `ffs` bin.
 
-| Option                     | Description                                                               |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `-c, --config <p>`         | Path to `effing.config.ts`.                                               |
-| `-o, --output <p>`         | Output file (default: `<id>` plus a kind-based extension).                |
-| `-p, --props <json>`       | Props as a JSON object (default: the fn's `previewProps`).                |
-| `--variant <name>`         | Render one of the fn's `previewVariants` (default output: `<id>-<name>`). |
-| `-w, --width <n>`          | Width in pixels (default: first entry in `dev.resolutions`).              |
-| `--height <n>`             | Height in pixels (default: first entry in `dev.resolutions`).             |
-| `-r, --resolution <label>` | Pick bounds from a `dev.resolutions` preset by label (e.g. `"9:16"`).     |
-| `--scale <n>`              | Output scale factor, effie only (default: 1).                             |
-| `--skip-validation`        | Skip Effie schema validation, effie only.                                 |
-| `--allow-local-files`      | Allow `file://` sources in the composition, effie only.                   |
+| Option                     | Description                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `-c, --config <p>`         | Path to `effing.config.ts`.                                                             |
+| `-o, --output <p>`         | Output file (default: `<id>` plus a kind-based extension).                              |
+| `-p, --props <json>`       | Props as a JSON object (default: the fn's `previewProps`).                              |
+| `--variant <name>`         | Render one of the fn's `previewVariants` (default output: `<id>-<name>`, name slugged). |
+| `-w, --width <n>`          | Width in pixels (default: first entry in `dev.resolutions`).                            |
+| `--height <n>`             | Height in pixels (default: first entry in `dev.resolutions`).                           |
+| `-r, --resolution <label>` | Pick bounds from a `dev.resolutions` preset by label (e.g. `"9:16"`).                   |
+| `--scale <n>`              | Output scale factor, effie only (default: 1).                                           |
+| `--skip-validation`        | Skip Effie schema validation, effie only.                                               |
+| `--allow-local-files`      | Allow `file://` sources in the composition, effie only.                                 |
 
 ### `effing url`
 

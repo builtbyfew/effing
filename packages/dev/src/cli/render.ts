@@ -187,10 +187,10 @@ export async function runRender(
 
     // A variant gets its own default filename, so rendering several of them
     // doesn't overwrite one file.
-    const name =
-      options.variant === undefined
-        ? id
-        : `${id}-${options.variant.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`;
+    const variantSlug = (options.variant ?? "")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const name = variantSlug ? `${id}-${variantSlug}` : id;
     let output: string;
     if (ffsBin !== undefined) {
       output = options.output ?? defaultOutputPath("effie", name);

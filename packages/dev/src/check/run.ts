@@ -47,7 +47,13 @@ export type CheckResult = {
 // Canvas asks for the listener of the check its render runs in (see
 // `@effing/canvas`'s `jsx/check.ts`); renders outside a check get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
-type Drawn = { renders: CheckedText[][]; skippedEncoding: boolean };
+type Drawn = {
+  renders: CheckedText[][];
+  skippedEncoding: boolean;
+  /** Errors the fn raised but didn't wait for (see `claimStrayError`). */
+  stray: unknown[];
+  done: boolean;
+};
 const drawnTexts = new AsyncLocalStorage<Drawn>();
 function checkListener() {
   const drawn = drawnTexts.getStore();
@@ -59,6 +65,18 @@ function checkListener() {
       },
     })
   );
+}
+
+/**
+ * Hands an error that nothing awaited (an unhandled rejection, or a throw in
+ * a timer) to the check whose fn raised it, which then reports it. Returns
+ * false when no running check claims it.
+ */
+export function claimStrayError(err: unknown): boolean {
+  const drawn = drawnTexts.getStore();
+  if (!drawn || drawn.done) return false;
+  drawn.stray.push(err);
+  return true;
 }
 
 /**
@@ -153,20 +171,29 @@ async function run(
   props: unknown,
   bounds: { width: number; height: number },
 ): Promise<Omit<CheckResult, "preview">> {
-  if (kind === "effie") {
-    const effie = await (mod as EffieFnModule).runner({ props, bounds });
-    return checkEffie(effie);
-  }
-  const drawn: Drawn = { renders: [], skippedEncoding: false };
+  const drawn: Drawn = {
+    renders: [],
+    skippedEncoding: false,
+    stray: [],
+    done: false,
+  };
+  let effie: unknown;
   try {
     await drawnTexts.run(drawn, async () => {
-      if (kind === "image") {
+      if (kind === "effie") {
+        effie = await (mod as EffieFnModule).runner({ props, bounds });
+      } else if (kind === "image") {
         await (mod as ImageFnModule).runner({ props, bounds });
       } else {
         const frames = (mod as AnnieFnModule).runner({ props, bounds });
         for await (const frame of frames) void frame;
       }
     });
+    if (drawn.stray.length > 0) {
+      throw new Error(
+        `a promise it didn't wait for failed: ${message(drawn.stray[0])}`,
+      );
+    }
   } catch (err) {
     // Canvases encode to an empty buffer during a check, so a fn that reads
     // its own encoded bytes fails on them. That can't be told apart from an
@@ -176,7 +203,10 @@ async function run(
       `${message(err)} (note: effing check skips encoding, so canvases encode to empty buffers; if this fn reads its own encoded image, that is why it fails here)`,
       { cause: err },
     );
+  } finally {
+    drawn.done = true;
   }
+  if (kind === "effie") return checkEffie(effie);
   const { renders } = drawn;
   // An annie's frames draw the same texts over and over; an image fn's
   // renders (it can make more than one) are told apart. (An annie that

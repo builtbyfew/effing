@@ -5,7 +5,7 @@ import {
 import { initFnRuntime } from "@effing/fn";
 import type { FnKind } from "@effing/fn";
 import { createFlatUrlBuilder } from "@effing/fn/server";
-import { check } from "../check/run";
+import { check, claimStrayError } from "../check/run";
 import type { CheckRequest, CheckResponse } from "../check/run";
 import type { Finding } from "../check/findings";
 import { loadConfig } from "../config/load";
@@ -93,11 +93,24 @@ export async function runCheck(
     server: { ...viteConfig.server, watch: null },
   });
   const runner = createServerModuleRunner(vite.environments.ssr);
+  // Fns run on this thread, so an error one raises without waiting for it
+  // would end the process. Its check reports it instead.
+  const onStray = (err: unknown) => {
+    if (claimStrayError(err)) return;
+    // Raised outside any running check: report it and fail, as Node would,
+    // but still print the report.
+    process.exitCode = 1;
+    process.stderr.write(
+      `error outside any fn's check: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}\n`,
+    );
+  };
+  process.on("unhandledRejection", onStray);
+  process.on("uncaughtException", onStray);
 
   let checked: CheckedFn[];
   try {
-    // Effies link their layers as on the dev server; a check doesn't fetch
-    // them.
+    // Fn URLs (an effie's layers) point where `effing dev` would serve
+    // them; a check doesn't fetch them itself.
     const host = config.dev?.host ?? DEFAULT_DEV.host;
     const port = config.dev?.port ?? DEFAULT_DEV.port;
     const base = resolveBaseUrl(process.env.BASE_URL, host, port);
@@ -141,8 +154,9 @@ export async function runCheck(
       ),
     );
   } finally {
-    await runner.close();
-    await vite.close();
+    process.off("unhandledRejection", onStray);
+    process.off("uncaughtException", onStray);
+    await Promise.allSettled([runner.close(), vite.close()]);
     // As in `effing render`: time-box the process should a handle linger.
     setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref();
   }

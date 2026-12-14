@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { fnModule } from "@effing/fn";
 import type { FnModule } from "@effing/fn";
-import { check } from "./run";
+import { check, claimStrayError } from "./run";
 
 vi.mock("@effing/fn", () => ({ fnModule: vi.fn() }));
 
@@ -68,6 +68,19 @@ describe("check", () => {
       [],
       ["couldn't run: boom"],
     ]);
+  });
+
+  test("an error the fn didn't wait for fails its check", async () => {
+    imageFn(() => {
+      expect(claimStrayError(new Error("late fetch"))).toBe(true);
+    });
+    expect(await couldntRun()).toBe(
+      "couldn't run: a promise it didn't wait for failed: late fetch",
+    );
+  });
+
+  test("no check claims an error outside one", () => {
+    expect(claimStrayError(new Error("stray"))).toBe(false);
   });
 
   test("no listener outside a check", () => {

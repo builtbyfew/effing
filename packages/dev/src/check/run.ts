@@ -208,6 +208,9 @@ async function run(
       { cause: err },
     );
   } finally {
+    // When the fn threw, its stray errors still come in here (and go
+    // unreported, the throw being reported) rather than outside any check.
+    await new Promise((resolve) => setImmediate(resolve));
     drawn.done = true;
   }
   if (kind === "effie") return checkEffie(effie);

@@ -79,6 +79,41 @@ describe("check", () => {
     );
   });
 
+  test("a rejection raised just before the fn returns fails its check", async () => {
+    // Stand in for the CLI's handler; vitest's own would fail the run.
+    const others = process.listeners("unhandledRejection");
+    process.removeAllListeners("unhandledRejection");
+    process.on("unhandledRejection", claimStrayError);
+    try {
+      vi.mocked(fnModule).mockResolvedValue({
+        previewProps: {},
+        runner: () => {
+          void Promise.reject(new Error("x"));
+          return new Uint8Array(1);
+        },
+      } as unknown as FnModule<"image">);
+      expect(await couldntRun()).toBe(
+        "couldn't run: a promise it didn't wait for failed: x",
+      );
+    } finally {
+      process.off("unhandledRejection", claimStrayError);
+      for (const l of others) process.on("unhandledRejection", l);
+    }
+  });
+
+  test("an effie's canvases aren't listened to", async () => {
+    let listener: unknown = "unset";
+    vi.mocked(fnModule).mockResolvedValue({
+      previewProps: {},
+      runner: async () => {
+        listener = checkListener();
+        return { width: 100, height: 100, fps: 25, segments: [] };
+      },
+    } as unknown as FnModule<"effie">);
+    await check("effie", "video", request);
+    expect(listener).toBeUndefined();
+  });
+
   test("no check claims an error outside one", () => {
     expect(claimStrayError(new Error("stray"))).toBe(false);
   });

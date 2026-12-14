@@ -48,7 +48,7 @@ const myImageFn: ImageFnModule = {
 - **`runner`** — Async function that receives `{ props, bounds }` and returns the output
 - **`propsSchema`** — Zod schema for validating input props
 - **`previewProps`** — Default props for UI previews
-- **`previewVariants`** — Optional named props for more previews beside `previewProps` (edge cases such as a long title or a missing optional field), each matching `propsSchema`
+- **`previewVariants`** — Optional named overrides of `previewProps` for more previews (edge cases such as a long title or a missing optional field). Each one sets only the props it changes, shallowly; a prop set to `undefined` is left out. The merged props must match `propsSchema`
 
 ### Bounds
 

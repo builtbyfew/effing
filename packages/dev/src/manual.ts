@@ -186,16 +186,18 @@ Every fn exports three things:
 - \`previewProps\` — concrete object matching the schema, used by the preview page.
 - \`runner\` — the function that produces the output. Its return type differentiates the three kinds.
 
-It can also export \`previewVariants\`: more props objects by name, each matching the schema, for the cases beside the happy path that a reviewer would otherwise have to ask about — a very long name, an optional field left out, a \`null\` the data source can send, another icon:
+It can also export \`previewVariants\`: named overrides of \`previewProps\` for the cases beside the happy path that a reviewer would otherwise have to ask about — a very long name, an optional field left out, a \`null\` the data source can send, another icon. Each variant sets only the props it changes; they replace the matching props of \`previewProps\` as a whole (a shallow merge, so a nested object or array is replaced, not merged), and a prop set to \`undefined\` is left out:
 
 \`\`\`tsx
-export const previewVariants: Record<string, MyCoverProps> = {
-  "long-text": { text: "A headline long enough to wrap onto a third line" },
-  empty: { text: "" },
+export const previewProps: ProductProps = { name: "Desk lamp", price: 49 };
+
+export const previewVariants: Record<string, Partial<ProductProps>> = {
+  "long-name": { name: "Adjustable architect desk lamp with a weighted brass base" },
+  "no-price": { price: undefined },
 };
 \`\`\`
 
-Each variant gets previewed and rendered like \`previewProps\` (\`?variant=<name>\`, \`--variant <name>\`), and one that doesn't match \`propsSchema\` fails with the schema's error when it's previewed or rendered.`);
+Each variant gets previewed and rendered like \`previewProps\` (\`?variant=<name>\`, \`--variant <name>\`). The merged props must match \`propsSchema\`; a variant whose props don't fails with the schema's error when it's previewed or rendered.`);
 
   if (configuredKinds.includes("image") && dirs.image) {
     sections.push(renderImageSection(dirs.image));
@@ -266,7 +268,7 @@ Each page renders the fn with its \`previewProps\` and lets you tweak bounds via
 
 HTML previews are for humans clicking through. As an agent, pick your path by whether a dev server is already running:
 
-**No dev server? Render to a file — the zero-setup default.** \`${pm.effing("render <kind> <id>")}\` writes the artifact directly (image → PNG, JPEG or QOI, annie → TAR of frames, effie → MP4; effies need \`@effing/ffs\` installed) by spinning up an ephemeral server internally. No env vars needed — a missing \`SECRET_KEY\` is replaced by a throwaway key. It renders \`previewProps\` by default; pass \`--variant <name>\` for one of the fn's \`previewVariants\` (written to \`<id>-<name>.<ext>\` unless \`-o\` says otherwise), \`--props '{...}'\` for custom props, \`-o <path>\` for the output file, and \`--width\`/\`--height\` — or \`--resolution "<label>"\` to pick a \`dev.resolutions\` preset — for bounds.
+**No dev server? Render to a file — the zero-setup default.** \`${pm.effing("render <kind> <id>")}\` writes the artifact directly (image → PNG, JPEG or QOI, annie → TAR of frames, effie → MP4; effies need \`@effing/ffs\` installed) by spinning up an ephemeral server internally. No env vars needed — a missing \`SECRET_KEY\` is replaced by a throwaway key. It renders \`previewProps\` by default; pass \`--variant <name>\` for one of the fn's \`previewVariants\` (written to \`<id>-<name>.<ext>\`, the name slugged, unless \`-o\` says otherwise), \`--props '{...}'\` for custom props, \`-o <path>\` for the output file, and \`--width\`/\`--height\` — or \`--resolution "<label>"\` to pick a \`dev.resolutions\` preset — for bounds.
 
 **Dev server already running? Fetch instead of re-rendering.** Each kind has a machine-readable endpoint that delivers the artifact directly — no HTML scraping, no URL signing required:
 

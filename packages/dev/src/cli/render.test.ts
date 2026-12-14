@@ -4,7 +4,20 @@ import {
   ffsRenderArgs,
   runRender,
   targetUrl,
+  variantSlug,
 } from "./render";
+
+describe("variantSlug", () => {
+  test("keeps ASCII letters and digits, dashing the rest", () => {
+    expect(variantSlug("long name")).toBe("long-name");
+    expect(variantSlug("--a/b&c--")).toBe("a-b-c");
+  });
+
+  test("spells out a name with nothing to slug in hex", () => {
+    expect(variantSlug("!")).toBe("21");
+    expect(variantSlug("日本")).toBe("e697a5e69cac");
+  });
+});
 
 describe("defaultOutputPath", () => {
   test("effie renders to mp4", () => {

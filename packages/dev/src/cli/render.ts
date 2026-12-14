@@ -186,11 +186,12 @@ export async function runRender(
     );
 
     // A variant gets its own default filename, so rendering several of them
-    // doesn't overwrite one file.
-    const variantSlug = (options.variant ?? "")
-      .replace(/[^a-zA-Z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-    const name = variantSlug ? `${id}-${variantSlug}` : id;
+    // doesn't overwrite one file. A name with no ASCII letters or digits to
+    // slug (e.g. "日本語") is spelled out in hex rather than dropped.
+    const name =
+      options.variant === undefined
+        ? id
+        : `${id}-${variantSlug(options.variant)}`;
     let output: string;
     if (ffsBin !== undefined) {
       output = options.output ?? defaultOutputPath("effie", name);
@@ -206,6 +207,12 @@ export async function runRender(
     // straggler) should time-box the process instead of hanging the CLI.
     setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref();
   }
+}
+
+/** A variant name as a filename part: its ASCII letters and digits, else hex. */
+export function variantSlug(variant: string): string {
+  const slug = variant.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return slug || Buffer.from(variant).toString("hex");
 }
 
 async function download(

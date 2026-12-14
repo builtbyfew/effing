@@ -6,8 +6,8 @@ const mod = {
   propsSchema: z.object({ name: z.string(), price: z.number().optional() }),
   previewProps: { name: "Ann", price: 3 },
   previewVariants: {
-    "no-price": { name: "Ann" },
-    "long-name": { name: "A".repeat(60), price: 3 },
+    "no-price": { price: undefined },
+    "long-name": { name: "A".repeat(60) },
     broken: { name: null },
   },
 };
@@ -22,10 +22,16 @@ describe("previewProps", () => {
     });
   });
 
-  test("a variant uses its own props", () => {
-    const result = previewProps("image", "card", mod, "no-price");
-    expect(result.props).toEqual({ name: "Ann" });
-    expect(result.variant).toBe("no-price");
+  test("a variant overrides only the props it sets", () => {
+    const result = previewProps("image", "card", mod, "long-name");
+    expect(result.props).toEqual({ name: "A".repeat(60), price: 3 });
+    expect(result.variant).toBe("long-name");
+  });
+
+  test("a prop a variant sets to undefined is left out", () => {
+    const { props, parsed } = previewProps("image", "card", mod, "no-price");
+    expect(props).toStrictEqual({ name: "Ann" });
+    expect(parsed).toStrictEqual({ name: "Ann" });
   });
 
   test("an unknown variant is an error that names the available ones", () => {
@@ -52,7 +58,7 @@ describe("previewProps", () => {
 
   test("a variant that fails the schema is named in the error", () => {
     expect(() => previewProps("image", "card", mod, "broken")).toThrow(
-      /^previewVariants\["broken"\] does not adhere to the propsSchema:\n.*name/s,
+      /^previewVariants\["broken"\] on top of previewProps does not adhere to the propsSchema:\n.*name/s,
     );
   });
 });
@@ -66,7 +72,7 @@ test("a fn without a propsSchema previews its props unparsed", () => {
       schemaless as unknown as typeof mod,
       "broken",
     ).parsed,
-  ).toEqual({ name: null });
+  ).toEqual({ name: null, price: 3 });
 });
 
 describe("variantFromUrl", () => {

@@ -14,9 +14,11 @@ type BaseFnModule = {
   propsSchema: z.ZodType<unknown>;
   previewProps: object;
   /**
-   * More props to preview the fn with, by name (e.g. `"long-name"`,
-   * `"no-price"`): edge cases and alternatives beside the happy path of
-   * `previewProps`. Each must match `propsSchema`.
+   * More previews of the fn, by name (e.g. `"long-name"`, `"no-price"`):
+   * edge cases and alternatives beside the happy path of `previewProps`.
+   * Each variant overrides `previewProps` shallowly, so it sets only the
+   * props it changes; a prop set to `undefined` is left out. The merged
+   * props must match `propsSchema`.
    */
   previewVariants?: Record<string, object>;
 };

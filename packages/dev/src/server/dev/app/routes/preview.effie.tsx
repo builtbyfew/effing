@@ -198,6 +198,10 @@ export default function EffiePreviewPage() {
   const [isReloading, setIsReloading] = useState(false);
   const [renderError, setRenderError] = useState<RenderError>(null);
   const prevDownloadUrlRef = useRef<string | null>(null);
+  // Bumped whenever the previewed effie changes, so a render started for the
+  // previous one (variant, resolution) can't report into this one.
+  const renderGenerationRef = useRef(0);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
     switch (render.step) {
@@ -223,6 +227,9 @@ export default function EffiePreviewPage() {
   }, [render]);
 
   useEffect(() => {
+    renderGenerationRef.current++;
+    eventSourceRef.current?.close();
+    eventSourceRef.current = null;
     dispatch({ type: "reset" });
     setRenderError(null);
     if (prevDownloadUrlRef.current) {
@@ -290,6 +297,8 @@ export default function EffiePreviewPage() {
       prevDownloadUrlRef.current = null;
     }
     setIsRendering(true);
+    const generation = renderGenerationRef.current;
+    const isCurrent = () => generation === renderGenerationRef.current;
 
     try {
       const res = await fetch(
@@ -300,6 +309,7 @@ export default function EffiePreviewPage() {
           body: JSON.stringify(effie),
         },
       );
+      if (!isCurrent()) return;
       if (!res.ok) {
         try {
           const body = await res.json();
@@ -314,8 +324,12 @@ export default function EffiePreviewPage() {
         return;
       }
       const { progressUrl } = await res.json();
+      if (!isCurrent()) return;
+      eventSourceRef.current?.close();
       const eventSource = new EventSource(progressUrl);
+      eventSourceRef.current = eventSource;
       eventSource.addEventListener("ready", (e: MessageEvent) => {
+        if (!isCurrent()) return eventSource.close();
         try {
           const { videoUrl } = JSON.parse(e.data);
           dispatch({ type: "stream", videoUrl, scale });
@@ -325,6 +339,7 @@ export default function EffiePreviewPage() {
         eventSource.close();
       });
       eventSource.addEventListener("error", (e) => {
+        if (!isCurrent()) return eventSource.close();
         let error = "Render failed";
         if (e instanceof MessageEvent) {
           try {
@@ -337,6 +352,7 @@ export default function EffiePreviewPage() {
         eventSource.close();
       });
     } catch (err) {
+      if (!isCurrent()) return;
       const message = err instanceof Error ? err.message : "Render failed";
       setRenderError({ error: message });
       dispatch({ type: "error", error: message });

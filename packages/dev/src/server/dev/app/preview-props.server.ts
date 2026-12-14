@@ -3,7 +3,7 @@ import type { FnKind, FnModule } from "@effing/fn";
 
 /** The preview a page or endpoint shows: the fn's props and its variant. */
 export type PreviewProps = {
-  /** The variant's props as written in the fn module (not parsed). */
+  /** The props to preview, before `propsSchema` parses them. */
   props: Record<string, unknown>;
   /** The props parsed by the fn's `propsSchema`, as the runner takes them. */
   parsed: unknown;
@@ -19,8 +19,9 @@ export function variantFromUrl(url: string): string | undefined {
 }
 
 /**
- * The props to preview a fn with: its `previewProps`, or the entry of
- * `previewVariants` that `variant` names. Throws for a variant the fn doesn't
+ * The props to preview a fn with: its `previewProps`, or those overridden
+ * (shallowly) by the entry of `previewVariants` that `variant` names, where a
+ * prop the variant sets to `undefined` is left out. Throws for a variant the fn doesn't
  * declare, and names the variant when its props don't match the fn's
  * `propsSchema`. Both are plain errors, so the dev server shows their message
  * on the preview pages as it does any other.
@@ -40,7 +41,11 @@ export function previewProps(
   if (variant === undefined) {
     props = mod.previewProps;
   } else if (Object.hasOwn(declared, variant)) {
-    props = declared[variant]!;
+    props = Object.fromEntries(
+      Object.entries({ ...mod.previewProps, ...declared[variant] }).filter(
+        ([, value]) => value !== undefined,
+      ),
+    );
   } else {
     const available = variants.length
       ? `Available: ${variants.join(", ")}.`
@@ -62,7 +67,9 @@ export function previewProps(
   const result = mod.propsSchema.safeParse(props);
   if (!result.success) {
     const name =
-      variant === undefined ? "previewProps" : `previewVariants["${variant}"]`;
+      variant === undefined
+        ? "previewProps"
+        : `previewVariants["${variant}"] on top of previewProps`;
     throw new Error(
       `${name} does not adhere to the propsSchema:\n${z.prettifyError(result.error)}`,
     );

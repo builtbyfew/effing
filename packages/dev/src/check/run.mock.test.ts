@@ -1,10 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
 import { fnModule } from "@effing/fn";
 import type { FnModule } from "@effing/fn";
-import { check } from "./check.server";
+import { check } from "./run";
 
 vi.mock("@effing/fn", () => ({ fnModule: vi.fn() }));
-vi.mock("./fn.server", () => ({ ensureFnRuntime: vi.fn() }));
 
 type Listener = ((texts: unknown[]) => void) & {
   skippedEncoding?: () => void;

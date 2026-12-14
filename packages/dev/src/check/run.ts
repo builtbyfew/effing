@@ -9,30 +9,25 @@ import type {
   ImageFnModule,
 } from "@effing/fn";
 import { validateBounds } from "@effing/fn/server";
-import { checkEffie } from "../../../check/effie";
-import { error } from "../../../check/findings";
-import type { Finding } from "../../../check/findings";
-import { textFindings } from "../../../check/texts";
-import type { CheckedText } from "../../../check/texts";
-import { ensureFnRuntime } from "./fn.server";
-import { previewProps } from "./preview-props.server";
+import { previewProps } from "../server/dev/app/preview-props.server";
+import { checkEffie } from "./effie";
+import { error } from "./findings";
+import type { Finding } from "./findings";
+import { textFindings } from "./texts";
+import type { CheckedText } from "./texts";
 
-/** What the CLI asks the check endpoint for. */
-export const checkRequestSchema = z.object({
-  width: z.number(),
-  height: z.number(),
+/** What to check of one fn, at one size. */
+export type CheckRequest = {
+  width: number;
+  height: number;
   /**
    * Which previews to check: every one (`default` and each variant), or one
    * variant by name. Ignored with `props`.
    */
-  previews: z.union([
-    z.literal("all"),
-    z.object({ variant: z.string().min(1) }),
-  ]),
+  previews: "all" | { variant: string };
   /** Props to check instead of the previews. */
-  props: z.record(z.string(), z.unknown()).optional(),
-});
-export type CheckRequest = z.infer<typeof checkRequestSchema>;
+  props?: Record<string, unknown>;
+};
 
 /** The checks of one fn at one size. */
 export type CheckResponse = {
@@ -54,7 +49,7 @@ export type CheckResult = {
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
 type Drawn = { renders: CheckedText[][]; skippedEncoding: boolean };
 const drawnTexts = new AsyncLocalStorage<Drawn>();
-(globalThis as Record<symbol, unknown>)[CHECK_LISTENER] = () => {
+function checkListener() {
   const drawn = drawnTexts.getStore();
   return (
     drawn &&
@@ -64,14 +59,19 @@ const drawnTexts = new AsyncLocalStorage<Drawn>();
       },
     })
   );
-};
+}
 
+/**
+ * Checks one fn at one size: runs it with each preview asked for and reports
+ * what each render gets wrong. Several can run at once.
+ */
 export async function check(
   kind: FnKind,
   id: string,
   request: CheckRequest,
 ): Promise<CheckResponse> {
-  ensureFnRuntime();
+  // Installed by the first check, so canvases elsewhere never ask.
+  (globalThis as Record<symbol, unknown>)[CHECK_LISTENER] = checkListener;
   let mod: FnModule<FnKind>;
   try {
     mod = await fnModule(kind, id);

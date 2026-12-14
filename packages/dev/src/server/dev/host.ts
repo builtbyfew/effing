@@ -8,6 +8,7 @@ import {
   createServerModuleRunner,
   normalizePath,
   type HotPayload,
+  type InlineConfig,
   type ViteDevServer,
 } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
@@ -36,11 +37,6 @@ export type StartDevServerOptions = {
    * another instance of the same project is already running.
    */
   strictPort?: boolean;
-  /**
-   * What the server answers on `/__effing/project` (see the CLI's
-   * `projectId`), for `effing check` to find it. Unset, it answers nothing.
-   */
-  projectId?: string;
   /**
    * Stop an app worker once it has been idle for this many ms, to free its
    * memory (a later request starts a new one). Unset, workers live as long
@@ -86,33 +82,7 @@ export async function startDevServer(
   // assets. Its only job is to back the module runners — this thread's or
   // each app worker's — that transform + evaluate user fn files through the
   // SSR module graph.
-  const vite = await createViteServer({
-    root: options.configDir,
-    // `ws: false` matters alongside `hmr: false`: in middleware mode Vite
-    // otherwise still binds its HMR WebSocket server on its own port (24678),
-    // which collides across instances. Reload uses our SSE channel, and module
-    // runners talk in-process or over worker ports, so the WS server is unused
-    // anyway.
-    server: { middlewareMode: true, hmr: false, ws: false },
-    appType: "custom",
-    optimizeDeps: { noDiscovery: true },
-    ssr: {
-      external: [
-        // `@effing/canvas` wraps `@effing/skia`, a native N-API addon
-        // (`.node` binary). Bundlers can't process native code; leaving it
-        // external defers loading to Node's runtime require resolver.
-        "@effing/canvas",
-        // `@effing/fn` holds module-level singleton state (the fn runtime's
-        // moduleLoader + urlBuilder). The pre-built preview handler and the
-        // runner-loaded user fns each evaluate their imports independently —
-        // routing both through Node's import cache (one per thread) is the
-        // only way they end up reading from the same singleton.
-        "@effing/fn",
-      ],
-    },
-    resolve: { extensions: [".tsx", ".ts", ".jsx", ".js", ".json"] },
-    plugins: [tsconfigPaths({ projects: [options.configDir] })],
-  });
+  const vite = await createViteServer(fnViteConfig(options.configDir));
 
   // From here on, a failure (e.g. a strict port that's taken) closes what
   // started: Vite's watcher would otherwise keep the process alive.
@@ -212,13 +182,6 @@ export async function startDevServer(
 
       if (url === "/__effing/reload") {
         handleSseRequest(req, res, sseClients);
-        return;
-      }
-      if (url === "/__effing/project") {
-        // Lets `effing check` tell that this server serves its project, and
-        // check against it instead of starting one of its own.
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify({ projectId: options.projectId ?? null }));
         return;
       }
       if (url === "/.well-known/appspecific/com.chrome.devtools.json") {
@@ -538,4 +501,38 @@ async function tryServeStatic(
     stream.pipe(res, { end: true });
   });
   return true;
+}
+
+/**
+ * The Vite config that fn files are loaded through: the dev server's module
+ * runners use it, and so does `effing check`.
+ */
+export function fnViteConfig(configDir: string): InlineConfig {
+  return {
+    root: configDir,
+    // `ws: false` matters alongside `hmr: false`: in middleware mode Vite
+    // otherwise still binds its HMR WebSocket server on its own port (24678),
+    // which collides across instances. Reload uses our SSE channel, and module
+    // runners talk in-process or over worker ports, so the WS server is unused
+    // anyway.
+    server: { middlewareMode: true, hmr: false, ws: false },
+    appType: "custom",
+    optimizeDeps: { noDiscovery: true },
+    ssr: {
+      external: [
+        // `@effing/canvas` wraps `@effing/skia`, a native N-API addon
+        // (`.node` binary). Bundlers can't process native code; leaving it
+        // external defers loading to Node's runtime require resolver.
+        "@effing/canvas",
+        // `@effing/fn` holds module-level singleton state (the fn runtime's
+        // moduleLoader + urlBuilder). The pre-built preview handler and the
+        // runner-loaded user fns each evaluate their imports independently —
+        // routing both through Node's import cache (one per thread) is the
+        // only way they end up reading from the same singleton.
+        "@effing/fn",
+      ],
+    },
+    resolve: { extensions: [".tsx", ".ts", ".jsx", ".js", ".json"] },
+    plugins: [tsconfigPaths({ projects: [configDir] })],
+  };
 }

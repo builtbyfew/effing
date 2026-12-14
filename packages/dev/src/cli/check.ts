@@ -1,16 +1,21 @@
+import {
+  createServer as createViteServer,
+  createServerModuleRunner,
+} from "vite";
+import { initFnRuntime } from "@effing/fn";
 import type { FnKind } from "@effing/fn";
+import { createFlatUrlBuilder } from "@effing/fn/server";
+import { check } from "../check/run";
+import type { CheckRequest, CheckResponse } from "../check/run";
+import type { Finding } from "../check/findings";
 import { loadConfig } from "../config/load";
 import { DEFAULT_DEV, DEFAULT_RESOLUTIONS } from "../config/schema";
 import type { Resolution } from "../config/schema";
-import type { Finding } from "../check/findings";
 import { FN_KINDS, resolveFns } from "../fns";
-import type {
-  CheckRequest,
-  CheckResponse,
-} from "../server/dev/app/check.server";
-import { startDevServer } from "../server/dev/host";
+import { createFnLoader } from "../server/dev/fn-loader";
+import { fnViteConfig } from "../server/dev/host";
+import { resolveBaseUrl } from "./base-url";
 import { applyDotenv, ensureSecretKey } from "./env";
-import { projectId } from "./project-id";
 import { parseProps } from "./props";
 
 export type CheckOptions = {
@@ -57,56 +62,53 @@ export async function runCheck(
     options.props === undefined ? undefined : parseProps(options.props);
 
   const cwd = process.cwd();
-  const { config, configDir, configPath } = await loadConfig(
-    cwd,
-    options.config,
-  );
+  const { config, configDir } = await loadConfig(cwd, options.config);
   applyDotenv(configDir);
-  ensureSecretKey();
+  const { secretKey } = ensureSecretKey();
 
   const resolutions = pickResolutions(
     config.dev?.resolutions,
     options.resolution,
   );
-  const fns = pickFns(await resolveFns(configDir, config), names);
+  const resolved = await resolveFns(configDir, config);
+  const fns = pickFns(resolved, names);
   if (props !== undefined && fns.length !== 1) {
     throw new Error("--props needs exactly one fn to check.");
   }
 
   // With --json, stdout carries the report alone: whatever the project's
-  // code logs, even after the server closes, goes to stderr.
+  // code logs goes to stderr.
   const stdoutWrite = process.stdout.write.bind(process.stdout);
   if (options.json) {
     process.stdout.write = process.stderr.write.bind(
       process.stderr,
     ) as typeof process.stdout.write;
   }
-  // Check against the project's running `effing dev` server if there is
-  // one: it has already started up. Otherwise start one for the check.
-  const port = config.dev?.port ?? DEFAULT_DEV.port;
-  const running = await runningDevServer(
-    config.dev?.host ?? DEFAULT_DEV.host,
-    port,
-    projectId(configPath),
-  );
-  const server = running
-    ? undefined
-    : await startDevServer({
-        configDir,
-        config,
-        host: DEFAULT_DEV.host,
-        port,
-        strictPort: false,
-      });
+  // Fns run in this process, loaded through Vite as the dev server loads
+  // them, but with no server: a check only needs to run them.
+  const viteConfig = fnViteConfig(configDir);
+  const vite = await createViteServer({
+    ...viteConfig,
+    // Nothing changes while a check runs.
+    server: { ...viteConfig.server, watch: null },
+  });
+  const runner = createServerModuleRunner(vite.environments.ssr);
 
   let checked: CheckedFn[];
   try {
-    const baseUrl = running ?? `http://${DEFAULT_DEV.host}:${server!.port}`;
-    // Effies link their layers against the server they're made on.
-    if (server) process.env.BASE_URL = baseUrl;
+    // Effies link their layers as on the dev server; a check doesn't fetch
+    // them.
+    const host = config.dev?.host ?? DEFAULT_DEV.host;
+    const port = config.dev?.port ?? DEFAULT_DEV.port;
+    const base = resolveBaseUrl(process.env.BASE_URL, host, port);
+    if (base.defaulted) process.env.BASE_URL = base.baseUrl;
+    initFnRuntime({
+      moduleLoader: createFnLoader(runner, () => resolved),
+      urlBuilder: createFlatUrlBuilder({ baseUrl: base.baseUrl, secretKey }),
+    });
     if (!options.json) {
       process.stderr.write(
-        `checking ${fns.length} fn${fns.length === 1 ? "" : "s"} via ${running ? "running" : "ephemeral"} dev server at ${baseUrl}\n`,
+        `checking ${fns.length} fn${fns.length === 1 ? "" : "s"}\n`,
       );
     }
     const request: Omit<CheckRequest, "width" | "height"> = {
@@ -114,13 +116,19 @@ export async function runCheck(
         options.variant === undefined ? "all" : { variant: options.variant },
       props,
     };
-    // Every fn at every size, a few at a time: the server spreads them over
-    // its workers.
+    // Every fn at every size. Drawing takes turns on this thread, but a few
+    // run at once so that fns waiting on a fetch overlap their waits.
     const jobs = fns.flatMap((fn) =>
       resolutions.map((resolution) => ({ fn, resolution })),
     );
     const responses = await mapLimit(jobs, CONCURRENCY, ({ fn, resolution }) =>
-      fetchCheck(baseUrl, fn, resolution, request),
+      check(fn.kind, fn.id, {
+        ...request,
+        width: resolution.width,
+        height: resolution.height,
+      }).catch((err: unknown) =>
+        err instanceof Error ? err : new Error(String(err)),
+      ),
     );
     const perFn = resolutions.length;
     checked = fns.map((fn, i) =>
@@ -133,7 +141,8 @@ export async function runCheck(
       ),
     );
   } finally {
-    await server?.close();
+    await runner.close();
+    await vite.close();
     // As in `effing render`: time-box the process should a handle linger.
     setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref();
   }
@@ -151,69 +160,6 @@ export async function runCheck(
   return relevant.some((fn) =>
     fn.checks.some((c) => c.findings.some((f) => f.severity === "error")),
   );
-}
-
-/**
- * The URL of the project's running `effing dev` server, if one answers on
- * the configured port and serves this project, from the same config file,
- * with the same `@effing/dev`.
- */
-async function runningDevServer(
-  host: string,
-  port: number,
-  project: string,
-): Promise<string | undefined> {
-  // A server listening on every interface answers on loopback.
-  const reachable = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host;
-  const url = `http://${reachable.includes(":") ? `[${reachable}]` : reachable}:${port}`;
-  try {
-    const res = await fetch(`${url}/__effing/project`, {
-      signal: AbortSignal.timeout(500),
-    });
-    if (!res.ok) return undefined;
-    const { projectId } = (await res.json()) as { projectId?: unknown };
-    return projectId === project ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Asks the check endpoint about one fn at one size. */
-async function fetchCheck(
-  baseUrl: string,
-  fn: Fn,
-  resolution: Resolution,
-  request: Omit<CheckRequest, "width" | "height">,
-): Promise<CheckResponse | Error> {
-  const body: CheckRequest = {
-    ...request,
-    width: resolution.width,
-    height: resolution.height,
-  };
-  try {
-    const res = await fetch(
-      `${baseUrl}/api/check/${fn.kind}/${encodeURIComponent(fn.id)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      },
-    );
-    if (!res.ok) {
-      const text = (await res.text()).trim();
-      let reason = text.slice(0, 500);
-      try {
-        const { error } = JSON.parse(text) as { error?: unknown };
-        if (typeof error === "string") reason = error;
-      } catch {
-        // Not JSON: keep the text.
-      }
-      return new Error(`${res.status} ${res.statusText}: ${reason}`);
-    }
-    return (await res.json()) as CheckResponse;
-  } catch (err) {
-    return err instanceof Error ? err : new Error(String(err));
-  }
 }
 
 /** One fn's checks, from its responses at each size (in `resolutions` order). */

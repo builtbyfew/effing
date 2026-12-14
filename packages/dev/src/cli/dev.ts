@@ -7,7 +7,6 @@ import { startDevServer } from "../server/dev/host";
 import { resolveBaseUrl } from "./base-url";
 import { applyDotenv, ensureSecretKey } from "./env";
 import { findFreePort } from "./ports";
-import { projectId } from "./project-id";
 
 const DEFAULT_FFS_PORT = 2000;
 
@@ -46,7 +45,6 @@ export async function runDev(options: DevOptions = {}): Promise<void> {
   const server = await startDevServer({
     configDir,
     config,
-    projectId: projectId(configPath),
     host,
     port: requestedPort,
     strictPort: configuredPort !== undefined,

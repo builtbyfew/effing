@@ -237,57 +237,63 @@ describe("EffieRenderer segment audio padding", () => {
   test("segment audio is padded with silence so short audio doesn't cause the next segment's audio to start early", () => {
     const filterComplex = buildFilterComplex(multiSegmentEffie());
 
-    // Without `apad` before `atrim`, audio shorter than the segment
-    // would end early and concat would start the next segment's audio
-    // before the current segment's video finished playing.
-    expect(filterComplex).toContain("apad,atrim=start=0:duration=5");
+    // Without `apad` before the final `atrim`, audio shorter than the
+    // segment would end early and concat would start the next segment's
+    // audio before the current segment's video finished playing.
+    expect(filterComplex).toContain(
+      "apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5",
+    );
     expect(filterComplex).toContain("[aud_seg0]");
     expect(filterComplex).toContain("[aud_seg1]");
   });
 
-  test("each segment's audio starts at its own seek offset", () => {
+  function withSeeks(
+    ...seeks: (number | undefined)[]
+  ): EffieData<EffieSources> {
     const effie = multiSegmentEffie();
-    effie.segments[0].audio = {
-      source: "https://example.com/voice.mp3",
-      seek: 0,
-    };
+    seeks.forEach((seek, i) => {
+      effie.segments[i].audio = { source: "https://example.com/a.mp3", seek };
+    });
+    return effie;
+  }
+
+  test("each segment's audio starts at its own seek offset", () => {
+    const graph = buildFilterComplex(withSeeks(0, 5));
+    expect(graph).toContain(
+      "atrim=start=0,apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5,anull[aud_seg0]",
+    );
+    expect(graph).toContain(
+      "atrim=start=5,apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5,anull[aud_seg1]",
+    );
+  });
+
+  test("a seeked segment's fades anchor on the trimmed clip", () => {
+    const effie = multiSegmentEffie();
     effie.segments[1].audio = {
-      source: "https://example.com/voice.mp3",
+      source: "https://example.com/a.mp3",
       seek: 5,
       fadeIn: 1,
       fadeOut: 1,
     };
-    const filterComplex = buildFilterComplex(effie);
-
-    expect(filterComplex).toContain(
-      "apad,atrim=start=0:duration=5,asetpts=PTS-STARTPTS,anull[aud_seg0]",
-    );
-    // PTS is reset before the fades, so the seek doesn't shift their anchors.
-    expect(filterComplex).toContain(
-      "apad,atrim=start=5:duration=5,asetpts=PTS-STARTPTS," +
+    // Timestamps are rebuilt before the fades, which anchor on PTS.
+    expect(buildFilterComplex(effie)).toContain(
+      "atrim=start=5,apad=whole_dur=5,asetpts=N/SR/TB,atrim=duration=5," +
         "afade=type=in:start_time=0:duration=1," +
         "afade=type=out:start_time=4:duration=1[aud_seg1]",
     );
   });
 
-  test("a negative or float-noise seek becomes a plain, non-negative offset", () => {
-    const effie = multiSegmentEffie();
-    // A negative start would shorten the trimmed audio (atrim's end is
-    // start + duration), desyncing every later segment.
-    effie.segments[0].audio = { source: "https://example.com/a.mp3", seek: -2 };
-    // JS would write this as 5.5e-17, which FFmpeg can't parse.
-    effie.segments[1].audio = {
-      source: "https://example.com/a.mp3",
-      seek: 0.1 + 0.2 - 0.3,
-    };
-    const filterComplex = buildFilterComplex(effie);
+  test("a negative or float-noise seek becomes 0", () => {
+    // JS would write 0.1 + 0.2 - 0.3 as 5.5e-17, which FFmpeg can't parse.
+    const graph = buildFilterComplex(withSeeks(-2, 0.1 + 0.2 - 0.3));
+    expect(graph).not.toContain("atrim=start=-");
+    expect(graph.match(/atrim=start=0,/g)).toHaveLength(2);
+  });
 
-    expect(filterComplex).toContain(
-      "apad,atrim=start=0:duration=5,asetpts=PTS-STARTPTS,anull[aud_seg0]",
-    );
-    expect(filterComplex).toContain(
-      "apad,atrim=start=0:duration=5,asetpts=PTS-STARTPTS,anull[aud_seg1]",
-    );
+  test("an absurdly large seek is capped to a value FFmpeg can parse", () => {
+    const graph = buildFilterComplex(withSeeks(1e30, 1.23456789));
+    expect(graph).toContain("atrim=start=9000000000000,");
+    expect(graph).toContain("atrim=start=1.234568,");
   });
 });
 
@@ -887,7 +893,7 @@ describe("EffieRenderer opaque base layers", () => {
     e.segments[1].audio = { source: "https://example.com/voice.mp3" };
     const command = buildCommand(e);
     expect(command.filterComplexBuilder(new Map())).toBe(command.filterComplex);
-    expect(command.filterComplex).toContain("[4:a]apad");
+    expect(command.filterComplex).toContain("[4:a]atrim");
   });
 
   test("an opaque, frame-covering image replaces the background", () => {

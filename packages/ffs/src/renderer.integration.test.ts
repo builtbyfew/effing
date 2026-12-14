@@ -3380,6 +3380,9 @@ describe("segment audio", () => {
         segments: [
           { duration: 2, layers: [], audio: { source: "#voice", seek: 0 } },
           { duration: 2, layers: [], audio: { source: "#voice", seek: 5 } },
+          // Past the end of the source: silence for the whole segment.
+          { duration: 2, layers: [], audio: { source: "#voice", seek: 1e30 } },
+          { duration: 2, layers: [], audio: { source: "#voice", seek: 7 } },
         ],
       };
 
@@ -3409,12 +3412,17 @@ describe("segment audio", () => {
         return match[1] === "-inf" ? -Infinity : Number(match[1]);
       }
 
-      const [first, second] = await Promise.all([
+      const [first, second, third, fourth] = await Promise.all([
         meanVolume(0.2, 1.8),
         meanVolume(2.2, 3.8),
+        meanVolume(4.2, 5.8),
+        meanVolume(6.2, 7.8),
       ]);
       expect(first).toBeLessThan(-60); // silence from seek 0
       expect(second).toBeGreaterThan(-20); // tone from seek 5
+      expect(third).toBeLessThan(-60); // silence past the end
+      // Still in sync after the past-the-end segment: tone from seek 7.
+      expect(fourth).toBeGreaterThan(-20);
     } finally {
       await cleanupTestOutput(tempDir);
     }

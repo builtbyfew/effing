@@ -225,14 +225,19 @@ export type EffieRendererOptions = {
   httpProxy?: HttpProxy | false;
 };
 
+// FFmpeg stores times as int64 microseconds; larger values overflow.
+const MAX_SEEK_SECONDS = 9e12;
+
 /**
- * Formats a seek offset for an `atrim`/`trim` `start` option. A negative seek
- * is treated as 0 (atrim's end is start + duration, so a negative start would
- * shorten the clip), and the value is rounded to microseconds so JS never
- * writes it in exponent notation (e.g. 5.5e-17), which FFmpeg can't parse.
+ * Formats a segment audio seek for `atrim`'s `start` option. A negative seek
+ * is treated as 0, a seek FFmpeg can't represent is capped (it lands past the
+ * end of any real source, so the segment is silent either way), and the value
+ * is rounded to microseconds so JS never writes it in exponent notation (e.g.
+ * 5.5e-17), which FFmpeg can't parse.
  */
 function seekOption(seek: number | undefined): string {
-  return String(Math.max(0, Number((seek ?? 0).toFixed(6))));
+  const clamped = Math.min(MAX_SEEK_SECONDS, Math.max(0, seek ?? 0));
+  return String(Math.max(0, Number(clamped.toFixed(6))));
 }
 
 export class EffieRenderer<U extends string = EffieWebUrl> {
@@ -1024,17 +1029,23 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
             fadeIn: segment.audio.fadeIn,
             fadeOut: segment.audio.fadeOut,
           });
-          const audioSeek = seekOption(segment.audio.seek);
-          // apad before atrim so audio shorter than the segment (or a seek
-          // past its end) is padded with silence — without it, concat would
-          // start the next segment's audio before the current segment's video
-          // ends. (concat stitches clips back-to-back by the actual stream
-          // length, not the segment's video length.)
-          // Reset PTS to 0 *before* the fades: `atrim` keeps the source
-          // timestamps, so after a seek the stream starts at `audioSeek`, and
-          // the PTS-anchored fades would otherwise be shifted by it.
+          // Trim to the seek offset first, then pad with silence and trim to
+          // the segment's length. Padding *after* the seek trim means a seek
+          // past the end of the source yields silence straight away rather
+          // than generating silence up to the offset, and audio shorter than
+          // the segment is still padded — without that, concat would start
+          // the next segment's audio before the current segment's video ends
+          // (concat stitches clips back-to-back by the actual stream length,
+          // not the segment's video length).
+          // Timestamps are rebuilt from the sample count after apad: when the
+          // seek is past the end, apad only ever emits silence, which has no
+          // timestamps to rebase (concat then fails), so PTS-STARTPTS won't do.
+          // The fades come last: they anchor on PTS, so they must see the
+          // clip's own timestamps, starting at 0.
           filterParts.push(
-            `[${audioInputIndex}:a]apad,atrim=start=${audioSeek}:duration=${realDuration},asetpts=PTS-STARTPTS,${audioFilter}[aud_seg${segIdx}]`,
+            `[${audioInputIndex}:a]atrim=start=${seekOption(segment.audio.seek)},` +
+              `apad=whole_dur=${realDuration},asetpts=N/SR/TB,` +
+              `atrim=duration=${realDuration},${audioFilter}[aud_seg${segIdx}]`,
           );
           audioCounter++;
         } else {

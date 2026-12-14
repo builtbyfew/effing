@@ -165,15 +165,26 @@ export function Header({
               }
             />
             {current.variants.length > 0 && (
-              <VariantPicker
-                variant={current.variant}
-                variants={current.variants}
-                onPick={(v) =>
-                  navigate(
-                    previewPath(current, current.width, current.height, v),
-                  )
-                }
-              />
+              <>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    color: "var(--color-coal-light-2)",
+                    fontSize: "0.82rem",
+                  }}
+                >
+                  with
+                </span>
+                <VariantPicker
+                  variant={current.variant}
+                  variants={current.variants}
+                  onPick={(v) =>
+                    navigate(
+                      previewPath(current, current.width, current.height, v),
+                    )
+                  }
+                />
+              </>
             )}
           </>
         )}
@@ -227,12 +238,14 @@ function VariantPicker({
       ariaLabel="Variant"
       onChange={(v) => onPick(v === "" ? undefined : v)}
     >
-      <option value="">previewProps</option>
-      {variants.map((name) => (
-        <option key={name} value={name}>
-          {name}
-        </option>
-      ))}
+      <option value="">preview props</option>
+      <optgroup label="variants">
+        {variants.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </optgroup>
     </Select>
   );
 }

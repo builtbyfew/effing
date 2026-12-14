@@ -209,6 +209,13 @@ export async function startDevServer(
         handleSseRequest(req, res, sseClients);
         return;
       }
+      if (url === "/__effing/project") {
+        // Lets `effing check` tell that this server serves its project, and
+        // check against it instead of starting one of its own.
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ root: options.configDir }));
+        return;
+      }
       if (url === "/.well-known/appspecific/com.chrome.devtools.json") {
         res.statusCode = 204;
         res.end();

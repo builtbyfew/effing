@@ -136,7 +136,7 @@ Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies 
 
 ### `effing check`
 
-Checks fns the way an agent (or a reviewer) would after a change: it runs every fn with its `previewProps` and each of its `previewVariants`, at every `dev.resolutions` size, on an ephemeral dev server, and reports what's wrong like a linter.
+Checks fns the way an agent (or a reviewer) would after a change: it runs every fn with its `previewProps` and each of its `previewVariants`, at every `dev.resolutions` size, and reports what's wrong like a linter. It checks against the project's `effing dev` server when one is running on the configured port, and starts a server of its own otherwise, which adds a second or so.
 
 ```bash
 npx --no effing check            # every fn

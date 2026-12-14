@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import type { FnKind } from "@effing/fn";
 import { loadConfig } from "../config/load";
 import { DEFAULT_DEV, DEFAULT_RESOLUTIONS } from "../config/schema";
@@ -8,9 +9,9 @@ import type {
   CheckRequest,
   CheckResponse,
 } from "../server/dev/app/check.server";
-import { startDevServer } from "../server/dev/host";
 import { applyDotenv, ensureSecretKey } from "./env";
 import { parseProps } from "./props";
+import { startDevServer } from "../server/dev/host";
 
 export type CheckOptions = {
   config?: string;
@@ -32,7 +33,7 @@ export type CheckedPreview = {
 
 export type CheckedFn = { kind: FnKind; id: string; checks: CheckedPreview[] };
 
-/** How many fns are checked at once. */
+/** How many checks (a fn at one size) run at once. */
 const CONCURRENCY = 4;
 
 /**
@@ -77,23 +78,32 @@ export async function runCheck(
       process.stderr,
     ) as typeof process.stdout.write;
   }
-  const host = DEFAULT_DEV.host;
-  const server = await startDevServer({
+  // Check against the project's running `effing dev` server if there is
+  // one: it has already started up. Otherwise start one for the check.
+  const port = config.dev?.port ?? DEFAULT_DEV.port;
+  const running = await runningDevServer(
+    config.dev?.host ?? DEFAULT_DEV.host,
+    port,
     configDir,
-    config,
-    host,
-    port: config.dev?.port ?? DEFAULT_DEV.port,
-    strictPort: false,
-  });
+  );
+  const server = running
+    ? undefined
+    : await startDevServer({
+        configDir,
+        config,
+        host: DEFAULT_DEV.host,
+        port,
+        strictPort: false,
+      });
 
   let checked: CheckedFn[];
   try {
-    const baseUrl = `http://${host}:${server.port}`;
+    const baseUrl = running ?? `http://${DEFAULT_DEV.host}:${server!.port}`;
     // Effies link their layers against the server they're made on.
-    process.env.BASE_URL = baseUrl;
+    if (server) process.env.BASE_URL = baseUrl;
     if (!options.json) {
       process.stderr.write(
-        `checking ${fns.length} fn${fns.length === 1 ? "" : "s"} via ephemeral dev server at ${baseUrl}\n`,
+        `checking ${fns.length} fn${fns.length === 1 ? "" : "s"} via ${running ? "running" : "ephemeral"} dev server at ${baseUrl}\n`,
       );
     }
     const request: Omit<CheckRequest, "width" | "height"> = {
@@ -101,11 +111,26 @@ export async function runCheck(
         options.variant === undefined ? "all" : { variant: options.variant },
       props,
     };
-    checked = await mapLimit(fns, CONCURRENCY, (fn) =>
-      checkFn(baseUrl, fn, resolutions, request, options.variant),
+    // Every fn at every size, a few at a time: the server spreads them over
+    // its workers.
+    const jobs = fns.flatMap((fn) =>
+      resolutions.map((resolution) => ({ fn, resolution })),
+    );
+    const responses = await mapLimit(jobs, CONCURRENCY, ({ fn, resolution }) =>
+      fetchCheck(baseUrl, fn, resolution, request),
+    );
+    const perFn = resolutions.length;
+    checked = fns.map((fn, i) =>
+      collectChecks(
+        fn,
+        resolutions,
+        responses.slice(i * perFn, (i + 1) * perFn),
+        request,
+        options.variant,
+      ),
     );
   } finally {
-    await server.close();
+    await server?.close();
     // As in `effing render`: time-box the process should a handle linger.
     setTimeout(() => process.exit(process.exitCode ?? 0), 2000).unref();
   }
@@ -125,48 +150,96 @@ export async function runCheck(
   );
 }
 
-async function checkFn(
+/**
+ * The URL of the project's running `effing dev` server, if one answers on
+ * the configured port and serves this project.
+ */
+async function runningDevServer(
+  host: string,
+  port: number,
+  configDir: string,
+): Promise<string | undefined> {
+  // A server listening on every interface answers on loopback.
+  const reachable = host === "0.0.0.0" || host === "::" ? "127.0.0.1" : host;
+  const url = `http://${reachable.includes(":") ? `[${reachable}]` : reachable}:${port}`;
+  try {
+    const res = await fetch(`${url}/__effing/project`, {
+      signal: AbortSignal.timeout(500),
+    });
+    if (!res.ok) return undefined;
+    const { root } = (await res.json()) as { root?: unknown };
+    return typeof root === "string" && samePath(root, configDir)
+      ? url
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function samePath(a: string, b: string): boolean {
+  try {
+    return fs.realpathSync(a) === fs.realpathSync(b);
+  } catch {
+    return false;
+  }
+}
+
+/** Asks the check endpoint about one fn at one size. */
+async function fetchCheck(
   baseUrl: string,
   fn: Fn,
+  resolution: Resolution,
+  request: Omit<CheckRequest, "width" | "height">,
+): Promise<CheckResponse | Error> {
+  const body: CheckRequest = {
+    ...request,
+    width: resolution.width,
+    height: resolution.height,
+  };
+  try {
+    const res = await fetch(
+      `${baseUrl}/api/check/${fn.kind}/${encodeURIComponent(fn.id)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    );
+    if (!res.ok) {
+      const text = (await res.text()).trim();
+      let reason = text.slice(0, 500);
+      try {
+        const { error } = JSON.parse(text) as { error?: unknown };
+        if (typeof error === "string") reason = error;
+      } catch {
+        // Not JSON: keep the text.
+      }
+      return new Error(`${res.status} ${res.statusText}: ${reason}`);
+    }
+    return (await res.json()) as CheckResponse;
+  } catch (err) {
+    return err instanceof Error ? err : new Error(String(err));
+  }
+}
+
+/** One fn's checks, from its responses at each size (in `resolutions` order). */
+function collectChecks(
+  fn: Fn,
   resolutions: Resolution[],
+  responses: (CheckResponse | Error)[],
   request: Omit<CheckRequest, "width" | "height">,
   variant: string | undefined,
-): Promise<CheckedFn> {
+): CheckedFn {
   const checks: CheckedPreview[] = [];
-  for (const resolution of resolutions) {
-    const body: CheckRequest = {
-      ...request,
-      width: resolution.width,
-      height: resolution.height,
-    };
-    let response: CheckResponse;
-    try {
-      const res = await fetch(
-        `${baseUrl}/api/check/${fn.kind}/${encodeURIComponent(fn.id)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        },
-      );
-      if (!res.ok) {
-        const text = (await res.text()).trim();
-        let reason = text.slice(0, 500);
-        try {
-          const { error } = JSON.parse(text) as { error?: unknown };
-          if (typeof error === "string") reason = error;
-        } catch {
-          // Not JSON: keep the text.
-        }
-        throw new Error(`${res.status} ${res.statusText}: ${reason}`);
-      }
-      response = (await res.json()) as CheckResponse;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+  for (const [i, resolution] of resolutions.entries()) {
+    const response = responses[i]!;
+    if (response instanceof Error) {
       checks.push({
         preview: request.props ? "props" : (variant ?? "all previews"),
         resolution,
-        findings: [{ severity: "error", message: `check failed: ${message}` }],
+        findings: [
+          { severity: "error", message: `check failed: ${response.message}` },
+        ],
       });
       continue;
     }

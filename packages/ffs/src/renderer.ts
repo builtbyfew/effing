@@ -225,6 +225,16 @@ export type EffieRendererOptions = {
   httpProxy?: HttpProxy | false;
 };
 
+/**
+ * Formats a seek offset for an `atrim`/`trim` `start` option. A negative seek
+ * is treated as 0 (atrim's end is start + duration, so a negative start would
+ * shorten the clip), and the value is rounded to microseconds so JS never
+ * writes it in exponent notation (e.g. 5.5e-17), which FFmpeg can't parse.
+ */
+function seekOption(seek: number | undefined): string {
+  return String(Math.max(0, Number((seek ?? 0).toFixed(6))));
+}
+
 export class EffieRenderer<U extends string = EffieWebUrl> {
   private effieData: EffieData<EffieSources<U>, U>;
   private ffmpegRunners = new Set<FFmpegRunner>();
@@ -1014,7 +1024,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
             fadeIn: segment.audio.fadeIn,
             fadeOut: segment.audio.fadeOut,
           });
-          const audioSeek = segment.audio.seek ?? 0;
+          const audioSeek = seekOption(segment.audio.seek);
           // apad before atrim so audio shorter than the segment (or a seek
           // past its end) is padded with silence — without it, concat would
           // start the next segment's audio before the current segment's video

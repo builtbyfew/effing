@@ -269,6 +269,26 @@ describe("EffieRenderer segment audio padding", () => {
         "afade=type=out:start_time=4:duration=1[aud_seg1]",
     );
   });
+
+  test("a negative or float-noise seek becomes a plain, non-negative offset", () => {
+    const effie = multiSegmentEffie();
+    // A negative start would shorten the trimmed audio (atrim's end is
+    // start + duration), desyncing every later segment.
+    effie.segments[0].audio = { source: "https://example.com/a.mp3", seek: -2 };
+    // JS would write this as 5.5e-17, which FFmpeg can't parse.
+    effie.segments[1].audio = {
+      source: "https://example.com/a.mp3",
+      seek: 0.1 + 0.2 - 0.3,
+    };
+    const filterComplex = buildFilterComplex(effie);
+
+    expect(filterComplex).toContain(
+      "apad,atrim=start=0:duration=5,asetpts=PTS-STARTPTS,anull[aud_seg0]",
+    );
+    expect(filterComplex).toContain(
+      "apad,atrim=start=0:duration=5,asetpts=PTS-STARTPTS,anull[aud_seg1]",
+    );
+  });
 });
 
 describe("EffieRenderer general audio fades", () => {

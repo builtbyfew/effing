@@ -263,7 +263,7 @@ const png = canvas.encodeSync("png");
 | `overflowWrap`          | `normal`, `break-word`, `anywhere`² (inherited)                |
 | `textOverflow`          | `clip`, `ellipsis` (inherited)                                 |
 | `lineClamp`             | Number — max visible lines (adds ellipsis)³                    |
-| `textBox`               | Shorthand for `textBoxTrim` and `textBoxEdge`                  |
+| `textBox`               | Shorthand for `textBoxTrim` and `textBoxEdge`⁵                 |
 | `textBoxTrim`           | `none`, `trim-start`, `trim-end`, `trim-both` (inherited)      |
 | `textBoxEdge`           | e.g. `"cap alphabetic"` (inherited)                            |
 | `WebkitTextStroke`      | Shorthand, e.g. `"2px red"` (inherited)                        |
@@ -277,6 +277,25 @@ const png = canvas.encodeSync("png");
 ³ The last line shown is its own text with an ellipsis after it, cut to fit, as in browsers. Canvas aligns the clamped line with its ellipsis, where browsers align its text alone and let the ellipsis overflow (hidden by `overflow: hidden`): right-aligned, `"ab\ncd"` clamped to one line is "ab…" at the right edge, where browsers show "ab" there.
 
 ⁴ `normal` line boxes are sized as in Chrome on macOS: the font's hhea ascent, descent and line gap, each rounded to whole pixels, with the baseline at the rounded ascent plus half the line gap. They follow the first available font in `fontFamily` alone, where browsers also grow a line for a fallback font that draws some of its text.
+
+⁵ Use `textBox: "trim-both cap alphabetic"` for text in a pill, badge or button: it trims the line box to the cap height and the baseline, so the padding is measured from the letters rather than from the font's full line height, and capitals and figures sit centred (descenders hang into the bottom padding). The trim is inherited, so set it on the pill itself rather than on a layout root:
+
+```tsx
+<div
+  style={{
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textBox: "trim-both cap alphabetic",
+    borderRadius: 999,
+    padding: "16px 24px",
+    backgroundColor: "white",
+    fontSize: 32,
+  }}
+>
+  House 02
+</div>
+```
 
 ### Effects
 

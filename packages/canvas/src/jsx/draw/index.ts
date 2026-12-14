@@ -403,7 +403,8 @@ async function paintNode(
 function movedOnPurpose(style: LayoutNode["style"], width: number): boolean {
   if (style.position === "absolute") return true;
   if (style.transform && style.transform !== "none") return true;
-  // Only whether an inset is zero matters, so any reference width will do.
+  // Only whether an inset is zero matters, so the element's own width will
+  // do as the reference for a percentage.
   const offset = [style.top, style.right, style.bottom, style.left].some(
     (inset) => inset !== undefined && resolveBoxValue(inset, width) !== 0,
   );

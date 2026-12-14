@@ -156,18 +156,31 @@ describe("check listener", () => {
   });
 
   it("doesn't count a zero or auto inset as moving an element", async () => {
+    // Each label is wider than its parent's content box, but fits its own.
+    const label = { ...text, width: 700, flexShrink: 0 };
     const texts = await check(
-      <div style={{ display: "flex", width: 300, height: 100, padding: 24 }}>
-        <div style={{ ...text, top: 0, marginTop: "-20px" }}>Pulled</div>
-        <div style={{ ...text, top: "auto", left: "0%", marginTop: 0 }}>
-          <span style={{ whiteSpace: "nowrap" }}>
-            A label that runs far past the padding of its parent
-          </span>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          width: 300,
+          height: 100,
+          padding: 24,
+        }}
+      >
+        <div style={{ ...label, top: 0 }}>
+          A label that is a lot wider than its parent box
+        </div>
+        <div style={{ ...label, top: "auto", left: "0%", marginTop: 0 }}>
+          A label that is a lot wider than its parent box
         </div>
       </div>,
+      { width: 800 },
     );
-    expect(texts.map((t) => t.status)).toEqual(["clean", "problem"]);
-    expect(texts[1]!.problems[0]!.kind).toBe("overflow");
+    expect(texts.map((t) => t.problems[0]?.kind)).toEqual([
+      "overflow",
+      "overflow",
+    ]);
   });
 
   it("doesn't count a tall line's empty leading as cut off", async () => {

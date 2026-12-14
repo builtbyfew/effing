@@ -235,17 +235,12 @@ function checkLayer(
       );
       continue;
     }
-    // A fade-in is fully transparent on its first frame, and barely visible
-    // on a frame that follows it by less than a frame.
-    if (
-      type === "fade-in" &&
-      start >= contentEnd - 1 - half &&
-      end > contentEnd - 1
-    ) {
-      const never = start >= contentEnd - 1 - 1e-6;
+    // A fade-in is fully transparent on its first frame, and FFmpeg rounds
+    // its start to a frame.
+    if (type === "fade-in" && start >= contentEnd - 1 - half) {
       findings.push(
         error(
-          `${where} ${never ? "never" : "barely"} plays: it starts ${time(start)} into the layer, but the layer's last frame is at ${time(contentEnd - 1)}, so the layer stays ${never ? "" : "nearly "}transparent`,
+          `${where} never plays: it starts ${time(Math.round(start))} into the layer, on or past the layer's last frame (${time(contentEnd - 1)}), so the layer stays transparent`,
         ),
       );
       continue;

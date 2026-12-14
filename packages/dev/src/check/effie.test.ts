@@ -158,7 +158,7 @@ describe("checkEffie", () => {
         ]),
       ),
     ).toEqual([
-      "error: segments[0].layers[0].effects[0] never plays: it starts 2s into the layer, but the layer's last frame is at 1.967s, so the layer stays transparent",
+      "error: segments[0].layers[0].effects[0] never plays: it starts 2s into the layer, on or past the layer's last frame (1.967s), so the layer stays transparent",
     ]);
   });
 
@@ -177,25 +177,26 @@ describe("checkEffie", () => {
         ]),
       ),
     ).toEqual([
-      "error: segments[0].layers[0].effects[0] never plays: it starts 1.967s into the layer, but the layer's last frame is at 1.967s, so the layer stays transparent",
+      "error: segments[0].layers[0].effects[0] never plays: it starts 1.967s into the layer, on or past the layer's last frame (1.967s), so the layer stays transparent",
     ]);
   });
 
   it("flags a fade-in that starts within a frame of the layer's end", () => {
-    const fadeIn = (start: number) =>
+    const fadeIn = (start: number, duration = 1) =>
       messages(
         effie([
           {
             duration: 2,
             layers: [
-              layer({ effects: [{ type: "fade-in", start, duration: 1 }] }),
+              layer({ effects: [{ type: "fade-in", start, duration }] }),
             ],
           },
         ]),
       );
-    expect(fadeIn(1.96)).toEqual([
-      "error: segments[0].layers[0].effects[0] barely plays: it starts 1.96s into the layer, but the layer's last frame is at 1.967s, so the layer stays nearly transparent",
-    ]);
+    const never =
+      "error: segments[0].layers[0].effects[0] never plays: it starts 1.967s into the layer, on or past the layer's last frame (1.967s), so the layer stays transparent";
+    expect(fadeIn(1.96)).toEqual([never]);
+    expect(fadeIn(1.96, 0.2 / 30)).toEqual([never]);
     expect(fadeIn(1.94)).toEqual([
       expect.stringMatching(/effects\[0\] is cut off/),
     ]);

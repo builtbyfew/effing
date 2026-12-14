@@ -237,10 +237,11 @@ function checkLayer(
     }
     // A fade-in is fully transparent on its first frame, and FFmpeg rounds
     // its start to a frame.
-    if (type === "fade-in" && start >= contentEnd - 1 - half) {
+    // (FFmpeg rounds half a frame up; 1.14 * 25 is 28.499… in floating point.)
+    if (type === "fade-in" && start >= contentEnd - 1 - half - 1e-6) {
       findings.push(
         error(
-          `${where} never plays: it starts ${time(Math.round(start))} into the layer, on or past the layer's last frame (${time(contentEnd - 1)}), so the layer stays transparent`,
+          `${where} never plays: it starts ${time(Math.round(start + 1e-6))} into the layer, on or past the layer's last frame (${time(contentEnd - 1)}), so the layer stays transparent`,
         ),
       );
       continue;

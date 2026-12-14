@@ -181,7 +181,7 @@ describe("checkEffie", () => {
     ]);
   });
 
-  it("flags a fade-in that starts within a frame of the layer's end", () => {
+  it("flags a fade-in that starts within half a frame of the layer's end", () => {
     const fadeIn = (start: number, duration = 1) =>
       messages(
         effie([
@@ -197,6 +197,27 @@ describe("checkEffie", () => {
       "error: segments[0].layers[0].effects[0] never plays: it starts 1.967s into the layer, on or past the layer's last frame (1.967s), so the layer stays transparent";
     expect(fadeIn(1.96)).toEqual([never]);
     expect(fadeIn(1.96, 0.2 / 30)).toEqual([never]);
+    expect(fadeIn(1.95)).toEqual([never]);
+    // 1.14 * 25 is a hair under 28.5 in floating point; FFmpeg rounds it up.
+    expect(
+      messages(
+        effie(
+          [
+            {
+              duration: 1.2,
+              layers: [
+                layer({
+                  effects: [{ type: "fade-in", start: 1.14, duration: 0.5 }],
+                }),
+              ],
+            },
+          ],
+          { fps: 25 },
+        ),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0] never plays: it starts 1.16s into the layer, on or past the layer's last frame (1.16s), so the layer stays transparent",
+    ]);
     expect(fadeIn(1.94)).toEqual([
       expect.stringMatching(/effects\[0\] is cut off/),
     ]);

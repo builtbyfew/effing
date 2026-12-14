@@ -52,10 +52,18 @@ export type CheckResult = {
 // Canvas asks for the listener of the check its render runs in (see
 // `@effing/canvas`'s `jsx/check.ts`); renders outside a check get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
-const drawnTexts = new AsyncLocalStorage<CheckedText[][]>();
+type Drawn = { renders: CheckedText[][]; skippedEncoding: boolean };
+const drawnTexts = new AsyncLocalStorage<Drawn>();
 (globalThis as Record<symbol, unknown>)[CHECK_LISTENER] = () => {
-  const renders = drawnTexts.getStore();
-  return renders && ((drawn: CheckedText[]) => renders.push(drawn));
+  const drawn = drawnTexts.getStore();
+  return (
+    drawn &&
+    Object.assign((texts: CheckedText[]) => drawn.renders.push(texts), {
+      skippedEncoding: () => {
+        drawn.skippedEncoding = true;
+      },
+    })
+  );
 };
 
 export async function check(
@@ -149,15 +157,25 @@ async function run(
     const effie = await (mod as EffieFnModule).runner({ props, bounds });
     return checkEffie(effie);
   }
-  const renders: CheckedText[][] = [];
-  await drawnTexts.run(renders, async () => {
-    if (kind === "image") {
-      await (mod as ImageFnModule).runner({ props, bounds });
-    } else {
-      const frames = (mod as AnnieFnModule).runner({ props, bounds });
-      for await (const frame of frames) void frame;
-    }
-  });
+  const drawn: Drawn = { renders: [], skippedEncoding: false };
+  try {
+    await drawnTexts.run(drawn, async () => {
+      if (kind === "image") {
+        await (mod as ImageFnModule).runner({ props, bounds });
+      } else {
+        const frames = (mod as AnnieFnModule).runner({ props, bounds });
+        for await (const frame of frames) void frame;
+      }
+    });
+  } catch (err) {
+    // Canvases encode to an empty buffer during a check: a fn that reads
+    // its own encoded bytes fails on them.
+    if (!drawn.skippedEncoding) throw err;
+    throw new Error(
+      `${message(err)} (effing check skips encoding, so a fn that reads its own encoded image can't be checked)`,
+    );
+  }
+  const { renders } = drawn;
   // An annie's frames draw the same texts over and over; an image fn's
   // renders (it can make more than one) are told apart. (An annie that
   // renders more than once per frame has its renders grouped together.)

@@ -38,7 +38,10 @@ export type TextProblem = {
   px: number;
 };
 
-export type CheckListener = (texts: CheckedText[]) => void;
+export type CheckListener = ((texts: CheckedText[]) => void) & {
+  /** Called when a canvas skips encoding because a check is running. */
+  skippedEncoding?: () => void;
+};
 
 /** Per-render state of a check: what the draw phase found, and where. */
 export type CheckState = {
@@ -73,16 +76,32 @@ export function checkListener(): CheckListener | undefined {
     : undefined;
 }
 
+type Encoding = {
+  encode(...args: never[]): Promise<Buffer>;
+  encodeSync(...args: never[]): Buffer;
+  toBuffer(...args: never[]): Buffer;
+};
+
 /**
- * Makes `canvas` encode to an empty Buffer: during a check, nothing looks at
- * the encoded bytes, and encoding is most of what a render costs.
+ * Makes `canvas` encode to an empty Buffer while a check runs: nothing looks
+ * at the encoded bytes then, and encoding is most of what a render costs.
+ * Decided at each call, so a canvas kept across renders encodes for real
+ * outside a check.
  */
-export function skipEncoding<C extends object>(canvas: C): C {
-  const empty = () => Buffer.alloc(0);
+export function skipEncodingInChecks<C extends Encoding>(canvas: C): C {
+  const skip = (): boolean => {
+    const listener = checkListener();
+    listener?.skippedEncoding?.();
+    return listener !== undefined;
+  };
+  const { encode, encodeSync, toBuffer } = canvas;
   return Object.assign(canvas, {
-    encode: () => Promise.resolve(empty()),
-    encodeSync: empty,
-    toBuffer: empty,
+    encode: (...args: never[]) =>
+      skip() ? Promise.resolve(Buffer.alloc(0)) : encode.apply(canvas, args),
+    encodeSync: (...args: never[]) =>
+      skip() ? Buffer.alloc(0) : encodeSync.apply(canvas, args),
+    toBuffer: (...args: never[]) =>
+      skip() ? Buffer.alloc(0) : toBuffer.apply(canvas, args),
   });
 }
 

@@ -45,19 +45,23 @@ describe("check listener", () => {
       <div style={text}>Hello</div>,
       { fonts: await loadFonts(BUNDLED_SANS) },
     );
-    // Once when the canvas is created, once when the render starts.
-    expect(asked).toBe(2);
+    expect(asked).toBe(1);
     expect((await canvas.encode("png")).length).toBeGreaterThan(0);
   });
 
-  it("skips encoding canvases created during a check", async () => {
-    const outside = createCanvas(10, 10);
-    (globalThis as Record<symbol, unknown>)[LISTENER] = () => () => {};
-    const inside = createCanvas(10, 10);
-    expect((await inside.encode("png")).length).toBe(0);
-    expect(inside.encodeSync("png").length).toBe(0);
-    expect(inside.toBuffer("image/png").length).toBe(0);
-    expect((await outside.encode("png")).length).toBeGreaterThan(0);
+  it("skips encoding while a check runs", async () => {
+    const canvas = createCanvas(10, 10);
+    let skipped = 0;
+    (globalThis as Record<symbol, unknown>)[LISTENER] = () =>
+      Object.assign(() => {}, { skippedEncoding: () => skipped++ });
+    expect((await canvas.encode("png")).length).toBe(0);
+    expect(canvas.encodeSync("png").length).toBe(0);
+    expect(canvas.toBuffer("image/png").length).toBe(0);
+    expect(skipped).toBe(3);
+    // The same canvas encodes for real once the check is over.
+    delete (globalThis as Record<symbol, unknown>)[LISTENER];
+    expect((await canvas.encode("png")).length).toBeGreaterThan(0);
+    expect(canvas.toBuffer("image/png").length).toBeGreaterThan(0);
   });
 
   it("reports text that fits as clean, with its path", async () => {

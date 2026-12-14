@@ -29,6 +29,9 @@ export {
 // Partitioning helpers
 export { effieDataForSegment, effieDataForJoin } from "./partition";
 
+// Frame helpers
+export { snapEffieDataToFrames } from "./frames";
+
 // Extraction helpers
 export type {
   ExtractSourcesOptions,

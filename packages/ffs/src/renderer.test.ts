@@ -211,6 +211,84 @@ describe("EffieRenderer background color guard", () => {
   });
 });
 
+describe("EffieRenderer frame snapping", () => {
+  function effie(
+    segments: EffieData<EffieSources>["segments"],
+    overrides: Partial<EffieData<EffieSources>> = {},
+  ): EffieData<EffieSources> {
+    return {
+      width: 100,
+      height: 100,
+      fps: 30,
+      cover: "https://example.com/cover.png",
+      background: { type: "color", color: "black" },
+      segments,
+      ...overrides,
+    };
+  }
+
+  test("snaps segment and transition durations to whole frames", () => {
+    // 1.016s is 30.48 frames and 0.017s is 0.51 of one: unsnapped, the
+    // transition offset rounds to the end of the first segment and FFmpeg
+    // truncates the video.
+    const graph = buildFilterComplex(
+      effie([
+        { duration: 1.016, layers: [] },
+        {
+          duration: 1,
+          layers: [],
+          transition: { type: "fade", duration: 0.017 },
+        },
+      ]),
+    );
+    expect(graph).toContain(
+      `xfade=transition=fade:duration=${1 / 30}:offset=${1 - 1 / 30}`,
+    );
+  });
+
+  test("makes a transition that rounds to no frames a cut", () => {
+    const graph = buildFilterComplex(
+      effie([
+        { duration: 1, layers: [] },
+        { duration: 1, layers: [], transition: { type: "fade", duration: 0 } },
+      ]),
+    );
+    expect(graph).not.toContain("xfade");
+    expect(graph).toContain("concat=n=2");
+  });
+
+  test("keeps a segment that rounds to one frame", () => {
+    expect(() =>
+      buildFilterComplex(effie([{ duration: 1 / 60, layers: [] }])),
+    ).not.toThrow();
+  });
+
+  test("rejects a segment that rounds to no frames", () => {
+    // The schema rejects it too, but validation can be skipped
+    // (FFS_SKIP_VALIDATION), and FFmpeg would run forever.
+    expect(() =>
+      buildFilterComplex(
+        effie([
+          { duration: 1, layers: [] },
+          { duration: 0.016, layers: [] },
+        ]),
+      ),
+    ).toThrow("Segment 1 duration (0.016s) must round to at least one frame");
+  });
+
+  test("rejects a composition without segments", () => {
+    expect(() => buildFilterComplex(effie([]))).toThrow(
+      "Effie must have at least one segment",
+    );
+  });
+
+  test("rejects a zero fps", () => {
+    expect(() =>
+      buildFilterComplex(effie([{ duration: 1, layers: [] }], { fps: 0 })),
+    ).toThrow("Effie fps must be a positive number");
+  });
+});
+
 describe("EffieRenderer segment audio padding", () => {
   function multiSegmentEffie(): EffieData<EffieSources> {
     return {
@@ -955,6 +1033,8 @@ describe("EffieRenderer opaque base layers", () => {
     expect(overlaid({ ...photo, from: 0.5 }, opaque())).toBe(true);
     expect(overlaid({ ...photo, until: 1.5 }, opaque())).toBe(true);
     expect(overlaid({ ...photo, until: 2 }, opaque())).toBe(false);
+    // An until on the segment's last frame covers it to the end
+    expect(overlaid({ ...photo, until: 1.99 }, opaque())).toBe(false);
     // Moving, or fading
     expect(overlaid({ ...photo, motion: { type: "bounce" } }, opaque())).toBe(
       true,

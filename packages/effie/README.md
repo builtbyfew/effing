@@ -221,6 +221,12 @@ const joinEffie = effieDataForJoin(effieData, [
 ]);
 ```
 
+### Frame Helpers
+
+| Export                    | Description                                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `snapEffieDataToFrames()` | Snap segment and transition durations to whole frames, as renderers do, to compute matching timings |
+
 ### Types
 
 | Type              | Description                            |
@@ -239,6 +245,8 @@ const joinEffie = effieDataForJoin(effieData, [
 ## Transitions
 
 A transition straddles the boundary between two segments: the new segment starts `transition.duration` seconds _before_ the boundary (overlapping the end of the previous segment) and the transition completes _at_ the boundary. The new segment's clock — and therefore its layer timing (`delay`, `from`, effect/motion `start`) — is measured from that earlier start, not from the boundary, so a layer with `delay: 0` is already on-screen while the transition is animating.
+
+Like layer times, segment and transition durations stand for their nearest whole number of frames, so a video runs exactly as long as its frames and its audio. A transition that rounds to no frames is a cut.
 
 Available transition types:
 
@@ -315,6 +323,8 @@ The schema rejects the following at parse time:
 - **Volume** — `audio.volume` must be in `[0, 1]`.
 - **Source references** — every `#name` in a `source` field must resolve to a key in the top-level `sources` map.
 - **Transition fits both segments** — for any segment _i_ ≥ 1 with a `transition`, both `segments[i].duration` and `segments[i - 1].duration` must be ≥ `transition.duration`.
+- **Positive dimensions/fps** — `width`, `height` and `fps` must be positive.
+- **Segments last at least one frame** — there must be at least one segment, and each `duration` must round to at least one frame (at 30 fps, at least `1/60`).
 - **URL shape** — sources must be HTTP/HTTPS or `data:` URLs (plus `file:` if you use `effieDataWithFilesSchema`); the cover must be a web URL.
 - **Strict objects** — unknown keys are rejected on every shape.
 
@@ -322,7 +332,6 @@ The schema rejects the following at parse time:
 
 The format does not currently validate these. Producers should ensure them themselves; renderers may misbehave or silently truncate otherwise:
 
-- **Positive dimensions/fps** — `width`, `height`, `fps` must be positive (not checked).
 - **Non-negative `delay`** — layer `delay` should be `≥ 0`.
 - **Layer visibility window** — `from < until`, both within `[0, segment.duration]`.
 - **Effect timing inside the content window** — `effect.start` is measured from when the layer's source content begins playing (segment time `delay`), so `effect.start` and `effect.start + effect.duration` should fit within `[0, segment.duration - delay]`.

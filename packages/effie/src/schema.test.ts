@@ -674,6 +674,60 @@ describe("effieDataSchema", () => {
     });
   });
 
+  describe("frame validation", () => {
+    function effie(overrides: Record<string, unknown>) {
+      return {
+        width: 1920,
+        height: 1080,
+        fps: 30,
+        cover: "https://example.com/cover.png",
+        background: { type: "color", color: "black" },
+        segments: [{ duration: 1, layers: [] }],
+        ...overrides,
+      };
+    }
+
+    test("rejects zero or negative dimensions and fps", () => {
+      for (const key of ["width", "height", "fps"]) {
+        for (const value of [0, -1]) {
+          const result = effieDataSchema.safeParse(effie({ [key]: value }));
+          expect(result.success).toBe(false);
+          expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+            [key],
+          ]);
+        }
+      }
+    });
+
+    test("rejects a composition without segments", () => {
+      expect(effieDataSchema.safeParse(effie({ segments: [] })).success).toBe(
+        false,
+      );
+    });
+
+    test("rejects a segment that rounds to no frames", () => {
+      // 0.016s at 30 fps is 0.48 of a frame.
+      const result = effieDataSchema.safeParse(
+        effie({
+          segments: [
+            { duration: 1, layers: [] },
+            { duration: 0.016, layers: [] },
+          ],
+        }),
+      );
+      expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+        "Segment 1 duration (0.016s) must round to at least one frame at 30 fps",
+      ]);
+    });
+
+    test("accepts a segment that rounds to one frame", () => {
+      const result = effieDataSchema.safeParse(
+        effie({ segments: [{ duration: 1 / 60, layers: [] }] }),
+      );
+      expect(result.success).toBe(true);
+    });
+  });
+
   describe("transition duration validation", () => {
     test("accepts transition when both segments are long enough", () => {
       const result = effieDataSchema.safeParse({

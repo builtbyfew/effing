@@ -11,6 +11,7 @@ import type {
   EffieSources,
   EffieWebUrl,
 } from "@effing/effie";
+import { snapEffieDataToFrames } from "@effing/effie";
 import { ffsFetch, sourceStream } from "./fetch";
 import { fileURLToPath } from "url";
 import { storeKeys } from "./storage";
@@ -252,7 +253,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
     effieData: EffieData<EffieSources<U>, U>,
     options?: EffieRendererOptions,
   ) {
-    this.effieData = effieData;
+    this.effieData = snapEffieDataToFrames(effieData);
     this.allowLocalFiles = options?.allowLocalFiles ?? false;
     this.transientStore = options?.transientStore;
     this.httpProxy = options?.httpProxy;
@@ -519,7 +520,12 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
     if (info.height < this.effieData.height) return false;
     if (layer.motion) return false;
     if ((layer.delay ?? 0) > 0 || (layer.from ?? 0) > 0) return false;
-    if ((layer.until ?? segment.duration) < segment.duration) return false;
+    if (
+      this.layerFrame(layer.until ?? segment.duration) <
+      this.layerFrame(segment.duration)
+    ) {
+      return false;
+    }
     return (layer.effects ?? []).every((e) => OPAQUE_EFFECTS.has(e.type));
   }
 
@@ -827,10 +833,38 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
     }
   }
 
+  /**
+   * Rejects compositions FFmpeg can't render. The schema rejects them too,
+   * but validation can be skipped (FFS_SKIP_VALIDATION), and a segment that
+   * rounds to no frames would make FFmpeg run forever.
+   */
+  private assertRenderable(): void {
+    const { width, height, fps, segments } = this.effieData;
+    for (const [name, value] of Object.entries({ width, height, fps })) {
+      if (!(value > 0) || !Number.isFinite(value)) {
+        throw new Error(`Effie ${name} must be a positive number`);
+      }
+    }
+    if (segments.length === 0) {
+      throw new Error("Effie must have at least one segment");
+    }
+    for (const [i, segment] of segments.entries()) {
+      if (
+        !(Math.round(segment.duration * fps) >= 1) ||
+        !Number.isFinite(segment.duration)
+      ) {
+        throw new Error(
+          `Segment ${i} duration (${segment.duration}s) must round to at least one frame at ${fps} fps`,
+        );
+      }
+    }
+  }
+
   private buildFFmpegCommand(
     outputFilename: string,
     scaleFactor: number = 1,
   ): FFmpegCommand {
+    this.assertRenderable();
     const globalArgs: string[] = ["-y", "-loglevel", "error"];
     const inputs: FFmpegInput[] = [];
     let inputIndex = 0;

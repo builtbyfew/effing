@@ -334,16 +334,28 @@ export function createEffieDataSchema(
 
   return z
     .strictObject({
-      width: z.number(),
-      height: z.number(),
-      fps: z.number(),
+      width: z.number().positive(),
+      height: z.number().positive(),
+      fps: z.number().positive(),
       cover: effieWebUrlSchema, // cover must always be a web URL
       sources: sourcesSchema.optional(),
       background: backgroundSchema,
       audio: audioSchema.optional(),
-      segments: z.array(segmentSchema),
+      segments: z.array(segmentSchema).min(1),
     })
     .superRefine((data, ctx) => {
+      // Renderers snap segment durations to whole frames (FFS does), so a
+      // segment that rounds to no frames has nothing to show.
+      for (const [i, segment] of data.fps > 0 ? data.segments.entries() : []) {
+        if (Math.round(segment.duration * data.fps) < 1) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Segment ${i} duration (${segment.duration}s) must round to at least one frame at ${data.fps} fps`,
+            path: ["segments", i, "duration"],
+          });
+        }
+      }
+
       // Validate source references exist
       const definedSources = new Set(Object.keys(data.sources ?? {}));
       const referencedSources = collectSourceRefs(data);

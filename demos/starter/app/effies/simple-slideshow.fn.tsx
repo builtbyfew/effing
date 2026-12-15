@@ -11,7 +11,8 @@ export const propsSchema = z.object({
     z.object({
       text: z.string(),
       imageUrl: z.url(),
-      duration: z.number().positive(),
+      // Long enough for the text, which shows after 1s, to fade out.
+      duration: z.number().min(2),
     }),
   ),
 });
@@ -93,7 +94,7 @@ export async function runner({
                 "photo-zoom",
                 {
                   imageUrl: slide.imageUrl,
-                  frameCount: slide.duration * 30,
+                  frameCount: Math.round(slide.duration * 30),
                   zoomLevel: 0.2,
                 } satisfies PhotoZoomProps,
                 { width: width * 1.2, height },

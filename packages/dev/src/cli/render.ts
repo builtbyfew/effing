@@ -235,8 +235,10 @@ export async function runRender(
       // Also when the render failed: what the runs that finished got wrong
       // (an effie's layers, say) may be why.
       await server.reported();
+      const placed = placeReports(shown, reports, baseUrl);
       for (const [fn, findings] of groupReports(
-        placeReports(shown, reports, baseUrl),
+        placed.reports,
+        placed.unreported,
       )) {
         errors += printFindings(fn, findings);
       }
@@ -310,17 +312,19 @@ export type Placed<T> = T & { at?: string[] };
 
 /**
  * Tells where an effie shows what each run rendered: FFS asks for each
- * source it shows, so a run's request URL says which places (layers,
- * backgrounds, the cover) it was for; one fn at one size can serve several.
- * Also adds a finding for an annie layer that ends before its annie's frames
- * do, leaving out frames that only copy the one before them (they get a
- * finding of their own) and going by the layer that plays the annie furthest.
+ * source it shows, so a run's request URL says which places (layers and
+ * backgrounds) it was for; one fn at one size can serve several. Also adds
+ * a finding for an annie layer that ends before its annie's frames do,
+ * leaving out frames that only copy the one before them (they get a finding
+ * of their own) and going by the layer that plays the annie furthest.
+ * `unreported` lists the places served here that no run reported for (it
+ * failed, say), so which fn they show is unknown.
  */
 export function placeReports(
   shown: ShownSource[],
   reports: FnReport[],
   baseUrl: string,
-): Placed<FnReport>[] {
+): { reports: Placed<FnReport>[]; unreported: string[] } {
   const origin = new URL(baseUrl).origin;
   const byUrl = new Map<string, ShownSource[]>();
   for (const place of shown) {
@@ -329,13 +333,13 @@ export function placeReports(
     const url = new URL(place.source, baseUrl);
     if (url.origin !== origin) continue;
     // As the request asks for it: path and query, even an empty one.
-    const key = url.href.slice(
-      origin.length,
-      url.href.length - url.hash.length,
-    );
+    url.hash = "";
+    url.username = "";
+    url.password = "";
+    const key = url.href.slice(origin.length);
     byUrl.set(key, [...(byUrl.get(key) ?? []), place]);
   }
-  return reports.map((run) => {
+  const placed = reports.map((run): Placed<FnReport> => {
     const places = run.url === undefined ? undefined : byUrl.get(run.url);
     if (places === undefined) return run;
     const at = places.map((place) => place.at);
@@ -368,20 +372,26 @@ export function placeReports(
     }
     return { ...run, at, findings };
   });
+  const urls = new Set(reports.map((run) => run.url));
+  const unreported = [...byUrl]
+    .filter(([url]) => !urls.has(url))
+    .flatMap(([, places]) => places.map((place) => place.at));
+  return { reports: placed, unreported };
 }
 
 /**
  * The findings of each fn at each size, from all of its runs: an effie can
- * use one fn in several places, with different props. A finding that holds
- * for only some of the places an effie shows the fn starts with those places.
+ * use one fn in several places, with different props. A finding that only
+ * some of those runs got starts with the places they were for. When some
+ * places' runs never reported (`unreported`), whether a finding holds for
+ * all of a fn's places can't be told, so every placed finding names them.
  */
 export function groupReports(
   reports: Placed<FnReport>[],
+  unreported: string[] = [],
 ): Map<string, Finding[]> {
-  const groups = new Map<
-    string,
-    { at: Set<string>; findings: Placed<Finding>[] }
-  >();
+  type Merged = Placed<Finding> & { runs: number };
+  const groups = new Map<string, { runs: number; findings: Merged[] }>();
   // Runs report as they finish, which differs from render to render.
   reports = reports.toSorted(
     (a, b) =>
@@ -390,31 +400,45 @@ export function groupReports(
       a.width - b.width ||
       a.height - b.height,
   );
-  for (const { kind, id, width, height, at, findings } of reports) {
+  for (const { kind, id, width, height, findings } of reports) {
     const fn = `${kind} '${id}' at ${width}×${height}`;
-    const group = groups.get(fn) ?? { at: new Set(), findings: [] };
+    const group = groups.get(fn) ?? { runs: 0, findings: [] };
     groups.set(fn, group);
-    for (const place of at ?? []) group.at.add(place);
+    group.runs++;
+    // A run that repeats a finding (a text in two renders) counts once.
+    const counted = new Set<Merged>();
     for (const finding of findings as Placed<Finding>[]) {
-      const same = group.findings.find(
+      let same = group.findings.find(
         (f) => f.severity === finding.severity && f.message === finding.message,
       );
       if (!same) {
-        group.findings.push({ ...finding });
+        same = { ...finding, runs: 0 };
+        group.findings.push(same);
       } else if (same.at) {
-        // Found by a run no place asked for too: it isn't about some places.
+        // Also found by a run no place asked for: it isn't about places.
         same.at = finding.at && [...new Set([...same.at, ...finding.at])];
       }
+      if (!counted.has(same)) same.runs++;
+      counted.add(same);
     }
   }
   const grouped = new Map<string, Finding[]>();
   for (const [fn, group] of groups) {
-    const findings = group.findings.map(({ at, ...finding }) =>
-      at && at.length < group.at.size
-        ? { ...finding, message: `${places(at)}: ${finding.message}` }
-        : finding,
-    );
-    findings.sort((a, b) => compare(a.message, b.message));
+    const findings = group.findings
+      .map(({ at, runs, ...finding }) => ({
+        finding,
+        at: at && (runs < group.runs || unreported.length > 0) ? at : [],
+      }))
+      .toSorted(
+        (a, b) =>
+          compare(a.finding.message, b.finding.message) ||
+          compare(places(a.at), places(b.at)),
+      )
+      .map(({ finding, at }) =>
+        at.length > 0
+          ? { ...finding, message: `${places(at)}: ${finding.message}` }
+          : finding,
+      );
     grouped.set(fn, findings);
   }
   return grouped;

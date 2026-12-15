@@ -16,7 +16,7 @@ export type EffieCheck = {
 };
 
 /**
- * A source the effie shows (as the cover, a background or a layer), with
+ * A source FFS fetches to render the effie (a background or a layer), with
  * `#` references resolved. For an annie layer that shows, `playedFrames` is
  * how many of its annie's frames play before the layer ends, counting from
  * the annie's first (at `delay`), so frames that play before the layer shows
@@ -61,7 +61,6 @@ export function checkEffie(raw: unknown): EffieCheck {
       ...(playedFrames !== undefined && { playedFrames }),
     });
   };
-  show("cover", effie.cover);
   if ("source" in effie.background) show("background", effie.background.source);
 
   for (const [name, size] of [

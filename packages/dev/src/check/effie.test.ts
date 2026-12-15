@@ -39,7 +39,6 @@ describe("checkEffie", () => {
       findings: [],
       duration: 5,
       shown: [
-        { at: "cover", source: "https://example.com/cover.png" },
         { at: "segments[0].layers[0]", source: "https://example.com/a.png" },
         { at: "segments[1].layers[0]", source: "https://example.com/a.png" },
       ],
@@ -550,9 +549,8 @@ describe("checkEffie", () => {
         source: "https://example.com/a.tar",
         ...extra,
       });
-    // Leaves out the cover, which every effie has.
     const layers = (segments: Segment[], extra = {}) =>
-      checkEffie(effie(segments, extra)).shown?.slice(1);
+      checkEffie(effie(segments, extra)).shown;
 
     expect(
       layers(

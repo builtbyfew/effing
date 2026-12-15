@@ -86,19 +86,26 @@ describe("placeReports", () => {
   const printed = (
     shown: ReturnType<typeof place>[],
     runs: ReturnType<typeof run>[],
-  ) =>
-    [...groupReports(placeReports(shown, runs, base)).values()].map(
+  ) => {
+    const placed = placeReports(shown, runs, base);
+    return [...groupReports(placed.reports, placed.unreported).values()].map(
       (findings) => findings.map((f) => f.message),
     );
+  };
 
   test("tells which places a run was for, by its request URL", () => {
     const placed = placeReports(
       [
-        place("cover", `${base}/image/a?x=1`),
+        place("background", `${base}/image/a?x=1`),
         place("segments[1].layers[0]", "/image/a?x=1"),
         place("segments[1].layers[1]", `${base}/annie/b`, 60),
-        // FFS asks for it as written, empty query and all.
+        // FFS asks for it as written, empty query and all, without its
+        // fragment or credentials.
         place("segments[2].layers[0]", `${base}/image/q?#top`),
+        place("segments[2].layers[1]", `${base}/image/q?#`),
+        place("segments[2].layers[2]", "http://u:p@127.0.0.1:3839/image/r#"),
+        // No run reported for it.
+        place("segments[2].layers[3]", "/image/failed"),
         // Not this server's, or not a URL FFS could fetch.
         place("segments[3].layers[0]", "https://example.com/image/c"),
         place("segments[3].layers[1]", "http://"),
@@ -108,19 +115,22 @@ describe("placeReports", () => {
         run("/image/a?x=1"),
         run("/annie/b", 60),
         run("/image/q?"),
+        run("/image/r"),
         run("/image/c"),
         run(undefined),
       ],
       base,
     );
 
-    expect(placed.map((r) => r.at)).toEqual([
-      ["cover", "segments[1].layers[0]"],
+    expect(placed.reports.map((r) => r.at)).toEqual([
+      ["background", "segments[1].layers[0]"],
       ["segments[1].layers[1]"],
-      ["segments[2].layers[0]"],
+      ["segments[2].layers[0]", "segments[2].layers[1]"],
+      ["segments[2].layers[2]"],
       undefined,
       undefined,
     ]);
+    expect(placed.unreported).toEqual(["segments[2].layers[3]"]);
   });
 
   test("names the places a finding holds for, unless it holds for all", () => {
@@ -140,9 +150,25 @@ describe("placeReports", () => {
     expect(printed([1, 2, 3, 10, 11].map(a), runs)).toEqual([
       [
         "frames are PNG",
-        "segments[1].layers[0], segments[10].layers[0]: text overflows",
         "segments[2].layers[0], segments[3].layers[0], segments[10].layers[0] and 1 more: text is clipped",
+        "segments[1].layers[0], segments[10].layers[0]: text overflows",
       ],
+    ]);
+  });
+
+  test("names the places while some places' runs never reported", () => {
+    const shown = [
+      place("segments[0].layers[0]", "/image/a?n=0"),
+      place("segments[1].layers[0]", "/image/a?n=1"),
+    ];
+    const runs = [run("/image/a?n=0", undefined, 0, "text overflows")];
+    // The other run failed: maybe it would have overflowed too, maybe not.
+    expect(printed(shown, runs)).toEqual([
+      ["segments[0].layers[0]: text overflows"],
+    ]);
+    // A run that reported clean, though no place asked for it.
+    expect(printed(shown.slice(0, 1), [...runs, run("/image/a?n=2")])).toEqual([
+      ["segments[0].layers[0]: text overflows"],
     ]);
   });
 

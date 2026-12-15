@@ -11,4 +11,4 @@
 - **Annies**: frames that mix PNG, JPEG and QOI (FFS needs one format per annie), and PNG frames, which take 8–20× longer to encode than QOI.
 - **Effies**, before FFS starts: compositions FFS can't render or likely renders wrong, such as a layer that never shows, an effect cut off at its layer's end, or an entry effect hidden under a transition. An effie with errors isn't rendered (`--skip-validation` renders it anyway).
 
-Any other error makes the command exit with code 1 once the file is written.
+Errors in images and annies make the command exit with code 1 once the file is written; warnings don't.

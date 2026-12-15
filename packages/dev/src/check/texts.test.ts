@@ -47,6 +47,25 @@ describe("textFindings", () => {
     ).toEqual([]);
   });
 
+  it("lets a clean text excuse a shorter one in the same place", () => {
+    // A counter that slides in: its first value, drawn off the frame, is
+    // excused by a later, longer one drawn cleanly.
+    expect(
+      textFindings([
+        drawn("problem", [offRight(30)], "9"),
+        drawn("clean", [], "10"),
+      ]),
+    ).toEqual([]);
+    // Which is also why a clean text in one render excuses a bad one in the
+    // same place in another render of the same frame.
+    expect(
+      textFindings([
+        drawn("clean", [], "Background"),
+        drawn("problem", [offRight(30)], "Overlay"),
+      ]),
+    ).toEqual([]);
+  });
+
   it("tells texts apart by where they are", () => {
     expect(
       textFindings([

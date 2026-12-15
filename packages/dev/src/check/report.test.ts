@@ -140,6 +140,18 @@ describe("reportingFnLoader", () => {
     });
   });
 
+  it("lists every format of frames in more than two", async () => {
+    const { loader, reports } = reporting({
+      annie: { runner: () => framesOf(PNG, JPEG, QOI) },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.findings[0]!.message).toMatch(
+      /^frames mix PNG, JPEG and QOI; FFS needs every frame of an annie in one format$/,
+    );
+  });
+
   it("doesn't report an annie run that's abandoned, and stops its frames", async () => {
     let stopped = false;
     const { loader, reports } = reporting({

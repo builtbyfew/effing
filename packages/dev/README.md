@@ -134,7 +134,7 @@ annie 'title' at 1080×1920:
 
 - Text must fit inside the content box (inside the padding) of every element it's in. An element moved out of its place on purpose (positioned absolutely, offset with `top`, `right`, `bottom` or `left`, pulled by a negative margin, or transformed) may stick out of its parent, as a badge on a card's corner does; its text must then stay inside it, and inside the frame.
 - Text shortened on purpose (`text-overflow: ellipsis`, `line-clamp`) is fine. Text that bleeds off the frame on purpose, like a watermark, is reported too.
-- An annie often moves text in or out of view, so a frame that draws a text badly is excused by one that draws it cleanly, as long as the clean one is at least as long. A typewriter's first letters don't excuse a line that never fits. Texts are told apart by where they are in the element tree, so an annie that renders more than once per frame (a background and an overlay, say) has texts in the same place in both taken for one.
+- An annie often moves text in or out of view, so a frame that draws a text badly is excused by one that draws it cleanly, as long as the clean one is at least as long. A typewriter's first letters don't excuse a line that never fits. Texts are told apart by where they are in the element tree, so when an annie renders more than once per frame (a background and an overlay, say), texts in the same place in both count as one: a clean one can excuse the other.
 - An image fn that renders more than once has each render checked on its own: a clean render doesn't excuse another.
 - Frames that mix PNG, JPEG and QOI in one annie are an error, since FFS needs every frame of an annie in one format. PNG frames get a warning: QOI encodes them much faster.
 

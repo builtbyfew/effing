@@ -25,7 +25,8 @@ export type CheckedText = {
  * A text is told apart by where it is in the element tree, not by what it
  * says, which can change from frame to frame (a counter, a typewriter); the
  * longest version is quoted. So in an annie that renders more than once per
- * frame, texts in the same place in two renders are taken for one.
+ * frame, texts in the same place in two renders count as one, and a clean
+ * one can excuse the other.
  */
 export function textFindings(texts: CheckedText[]): Finding[] {
   const byPath = new Map<string, CheckedText[]>();

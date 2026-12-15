@@ -10,7 +10,7 @@ import {
   vi,
 } from "vitest";
 import { annieBuffer } from "@effing/annie";
-import { EffieRenderer } from "./renderer";
+import { EffieRenderer, effectHoldFrames } from "./renderer";
 import type { EffieRendererOptions } from "./renderer";
 import { FFmpegRunner } from "./ffmpeg";
 import type { FFmpegInputInfo } from "./ffmpeg";
@@ -150,12 +150,12 @@ describe("EffieRenderer overlay enable window", () => {
     // extends the rendered output past the segment.
     expect(filterComplex({ delay: 2 })).toContain("trim=start=0:duration=8");
     expect(filterComplex({ delay: 2 })).toContain(
-      "[seg0_layer0]fps=30,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,tpad=start=60:color=black@0,fps=30,trim=duration=10[delayed_seg0_layer0]",
+      "[seg0_layer0]fps=30,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,tpad=start=60:color=black@0:stop=-1:stop_mode=clone,fps=30,trim=duration=10[delayed_seg0_layer0]",
     );
   });
 
   test("an annie with effects holds its last frame ahead of them", () => {
-    const annie = (extra: object) => {
+    const annie = (extra: object, scale = 1) => {
       const effie = makeEffie({ delay: 2 });
       effie.segments[0]!.layers[0] = {
         type: "animation",
@@ -163,20 +163,64 @@ describe("EffieRenderer overlay enable window", () => {
         delay: 2,
         ...extra,
       };
+      const renderer = new EffieRenderer(effie);
+      const graph = (
+        renderer as unknown as {
+          buildFFmpegCommand: (
+            out: string,
+            scale: number,
+          ) => { filterComplex: string };
+        }
+      ).buildFFmpegCommand("out.mp4", scale).filterComplex;
       // The layer's own chain, up to its label.
-      return buildFilterComplex(effie).match(
-        /\[\d+:v\][^;]*\[seg0_layer0\]/,
-      )?.[0];
+      return graph.match(/\[\d+:v\][^;]*\[seg0_layer0\]/)?.[0];
     };
-    // Held for the layer's 8 s (10 s less its delay), then faded, so the
-    // fade plays out over the held frame.
-    expect(
-      annie({ effects: [{ type: "fade-out", start: 7, duration: 1 }] }),
-    ).toMatch(
-      /trim=start=0:duration=8,fps=30,tpad=stop=-1:stop_mode=clone,trim=duration=8,fade=/,
+    // Until the fade-out is over (8 s from the content's start, 240 frames,
+    // and one more), then faded: the fade plays out over the held frame.
+    const fadeOut = { effects: [{ type: "fade-out", start: 7, duration: 1 }] };
+    expect(annie(fadeOut)).toMatch(
+      /trim=start=0:duration=8,fps=30,tpad=stop=241:stop_mode=clone,trim=duration=8,fade=/,
     );
-    // Without effects, the overlay holds the last frame: nothing to add.
-    expect(annie({})).not.toContain("stop_mode=clone");
+    // Scaled, the hold follows the scale, still ahead of the fade.
+    expect(annie(fadeOut, 0.5)).toMatch(
+      /unpremultiply=inplace=1,fps=30,tpad=stop=241:stop_mode=clone,trim=duration=8,fade=/,
+    );
+    // A short fade-in needs only a few copies.
+    expect(
+      annie({ effects: [{ type: "fade-in", start: 0, duration: 0.3 }] }),
+    ).toContain("tpad=stop=10:stop_mode=clone");
+    // A scroll never finishes, so the hold runs to the layer's end.
+    expect(
+      annie({
+        effects: [
+          { type: "fade-in", start: 0, duration: 0.3 },
+          { type: "scroll", direction: "left", distance: 1, duration: 2 },
+        ],
+      }),
+    ).toContain("tpad=stop=-1:stop_mode=clone,trim=duration=8,");
+    // Without effects, the delay padding and overlay hold the last frame.
+    expect(annie({})).not.toMatch(/tpad=stop=/);
+  });
+
+  test("effectHoldFrames counts the copies until the last effect is over", () => {
+    expect(
+      effectHoldFrames([{ type: "fade-in", start: 0, duration: 1 }], 30),
+    ).toBe(31);
+    expect(
+      effectHoldFrames(
+        [
+          { type: "fade-in", start: 0, duration: 0.5 },
+          { type: "saturate-out", start: 2, duration: 0.25 },
+        ],
+        30,
+      ),
+    ).toBe(69);
+    expect(
+      effectHoldFrames(
+        [{ type: "scroll", direction: "up", distance: 1, duration: 1 }],
+        30,
+      ),
+    ).toBe(-1);
   });
 
   test("without delay, the layer feeds the overlay directly", () => {
@@ -765,7 +809,7 @@ describe("EffieRenderer static images", () => {
       "[4:v]format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,loop=loop=-1:size=1,trim=start=0:duration=0.75,setsar=1,setpts=PTS-STARTPTS[seg1_layer0]",
     );
     expect(filterComplex).toContain(
-      "[seg1_layer0]fps=30,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,tpad=start=8:color=black@0,fps=30,trim=duration=1[delayed_seg1_layer0]",
+      "[seg1_layer0]fps=30,format=pix_fmts=yuva420p:color_spaces=bt709:color_ranges=tv,tpad=start=8:color=black@0:stop=-1:stop_mode=clone,fps=30,trim=duration=1[delayed_seg1_layer0]",
     );
   });
 

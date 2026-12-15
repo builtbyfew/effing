@@ -178,6 +178,22 @@ function animationChainHead(
 }
 
 /**
+ * How many copies of an annie's last frame its effects need after it: as
+ * many as it takes to reach the end of the last effect (seconds from the
+ * content's start, so at least that many from the annie's end), plus one
+ * for rounding; every frame from then on is finished. A scroll never
+ * finishes (its duration only sets the speed), so it needs them all (-1).
+ */
+export function effectHoldFrames(effects: EffieEffect[], fps: number): number {
+  let end = 0;
+  for (const effect of effects) {
+    if (effect.type === "scroll") return -1;
+    end = Math.max(end, effect.start + effect.duration);
+  }
+  return Math.ceil(end * fps) + 1;
+}
+
+/**
  * Effects that keep an opaque layer opaque and covering the frame: scroll
  * wraps the layer around, and saturation leaves alpha alone.
  */
@@ -628,15 +644,19 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
           : [
               ...animationChainHead(trim, scaleFactor, isBase),
               // An annie that ends before its layer does shows its last
-              // frame from then on. Effects run on the layer's frames, so
-              // that frame is held here, ahead of them: a fade or scroll
-              // past the annie's last frame plays out over the held frame,
-              // as it would over copies of it. fps= first, as tpad clones
-              // at the input frame rate (see holdLastFrame below).
-              ...(effectChain
+              // frame from then on (held after the effects, below). Effects
+              // run on the layer's frames, so a fade or scroll past the
+              // annie's last frame needs that frame held ahead of them too,
+              // to play out over it as over copies of it: for as long as an
+              // effect can still change it, after which holding the
+              // finished frame is the same. fps= first, as tpad clones at
+              // the input frame rate (see holdLastFrame below); the trim
+              // ends an endless hold at the layer's end, as the trim above
+              // ends an annie that runs longer.
+              ...(layer.effects?.length
                 ? [
                     `fps=${this.effieData.fps}`,
-                    "tpad=stop=-1:stop_mode=clone",
+                    `tpad=stop=${effectHoldFrames(layer.effects, this.effieData.fps)}:stop_mode=clone`,
                     `trim=duration=${segment.duration - delay}`,
                   ]
                 : []),
@@ -647,7 +667,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         // The base layer stands in for the overlay of the layer on the
         // background: cropped to the frame at 0:0, as many frames as the
         // segment has (an animation that ends early holds its last frame,
-        // as the overlay did), on the background's 1/fps timebase, and with
+        // as the overlay did, once its effects are done with it), on the background's 1/fps timebase, and with
         // its frame properties (see BASE_LAYER_FRAME_PROPS). tpad clones
         // the last frame at the input frame rate's interval, so an
         // animation gets an fps= before it: not every source sets a frame
@@ -694,11 +714,14 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         //   to `delay`, so the layer never opens on a padding frame.
         // - format=yuva420p: tpad fills with an opaque colour unless the
         //   stream has an alpha plane.
+        // - stop_mode=clone: tpad's own EOF lands one frame early, and the
+        //   fps= after it then drops the last frame, so the overlay would
+        //   hold the one before it. Holding the last frame here, to the
+        //   trim, keeps it.
         // - fps= after tpad: re-anchors the stream to a 1/fps timebase and a
         //   consistent EOF timestamp. From FFmpeg 8.0 overlay forwards the
         //   secondary input's EOF timestamp downstream as-is, and the fps=
-        //   after the overlay pads or drops frames to meet it: tpad's own EOF
-        //   lands one frame early (the last frame is dropped), and a
+        //   after the overlay pads or drops frames to meet it, and a
         //   1/1000000 timebase (e.g. from concat) would be read as 1/fps and
         //   duplicate frames for ~33333 s.
         // - trim last: the padding is rounded to whole frames, so a
@@ -706,7 +729,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         //   push the last frame to exactly segment.duration, which the
         //   overlay forwards to the output as an extra frame.
         filterParts.push(
-          `[${layerLabel}]fps=${this.effieData.fps},${yuvFormatFilter("yuva420p")},tpad=start=${this.layerFrame(delay)}:color=black@0,fps=${this.effieData.fps},trim=duration=${segment.duration}[delayed_${layerLabel}]`,
+          `[${layerLabel}]fps=${this.effieData.fps},${yuvFormatFilter("yuva420p")},tpad=start=${this.layerFrame(delay)}:color=black@0:stop=-1:stop_mode=clone,fps=${this.effieData.fps},trim=duration=${segment.duration}[delayed_${layerLabel}]`,
         );
         overlayInputLabel = `delayed_${layerLabel}`;
       }

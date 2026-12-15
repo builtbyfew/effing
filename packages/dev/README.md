@@ -138,10 +138,10 @@ annie 'title' at 1080×1920:
 - An image fn that renders more than once has each render checked on its own: a clean render doesn't excuse another.
 - Frames that mix PNG, JPEG and QOI in one annie are an error, since FFS needs every frame of an annie in one format. PNG frames get a warning: QOI encodes them much faster.
 
-**Effies.** Compositions FFS can't render or likely renders wrong, checked before FFS starts so a broken one fails in a moment rather than after the render. The effie's length is printed beside its name.
+**Effies.** Compositions FFS can't render or likely renders wrong, checked before FFS starts so a broken one fails in a moment rather than after the render.
 
-- Errors: an invalid effie, a negative `delay`, a `delay` at or past the segment's end, a layer that's never visible (including one whose fade-in starts on, after or within half a frame of its last frame, or whose fade-out is over before it shows), an effect without a duration, a fade time FFmpeg can't read (negative, or written like `1e-7`).
-- Warnings: a width or height that isn't even, a transition on the first segment, a transition shorter than a frame (FFS cuts instead), a segment squeezed between two transitions, a layer that only shows during a transition, an entry effect or motion that plays entirely under the incoming transition, an effect or motion that's cut off, never plays or is over before the layer shows, a scroll that ends before its layer does (it keeps going), audio fades longer than the audio plays, and unused sources.
+- Errors: an invalid effie, a negative `delay`, a `delay` at or past the segment's end, a layer that's never visible (including one whose fade-in starts on, after or within half a frame of its last frame, or whose fade-out is over before it shows), an effect or motion without a duration, a fade time FFmpeg can't read (negative, or written like `1e-7`).
+- Warnings: a width or height that isn't even, a transition on the first segment, a transition shorter than a frame (FFS cuts instead), a segment squeezed between two transitions, a layer that only shows during a transition, an entry effect or motion that plays entirely under the incoming transition, an effect or motion that's cut off, never plays or is over before the layer shows, a scroll that ends before its layer does (it keeps going), segment audio that never plays, audio fades longer than the audio plays, and unused sources.
 
 An effie with errors isn't rendered (`--skip-validation` renders it anyway). Any other error makes the command exit with code 1 once the file is written; warnings don't.
 

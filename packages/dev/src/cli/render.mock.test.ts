@@ -143,6 +143,28 @@ describe("runRender for effies", () => {
     expect(rendered).toEqual(served);
   });
 
+  test("renders an effie with only warnings, and doesn't fail on them", async () => {
+    const write = vi.mocked(process.stderr.write);
+    served = { ...EFFIE, width: 1081 };
+    runReports.push({
+      kind: "annie",
+      id: "title",
+      width: 1081,
+      height: 1080,
+      findings: [{ severity: "warning", message: "frames are PNG" }],
+    });
+
+    await runRender("effie", "video", { output: "out.mp4" });
+
+    expect(rendered).toEqual(served);
+    const printed = write.mock.calls.map(([chunk]) => String(chunk)).join("");
+    expect(printed).toMatch(/effie 'video' \(3s\):\n {2}warning {2}width/);
+    expect(printed).toContain(
+      "annie 'title' at 1081×1080:\n  warning  frames are PNG\n",
+    );
+    expect(process.exitCode).toBeUndefined();
+  });
+
   test("reports what its layers' runs got wrong when FFS fails", async () => {
     const write = vi.mocked(process.stderr.write);
     ffsExitCode = 1;

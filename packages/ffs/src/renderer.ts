@@ -682,12 +682,11 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         // segment has (an animation that ends early holds its last frame,
         // as the overlay did, once its effects are done with it), on the
         // background's 1/fps timebase, and with its frame properties (see
-        // BASE_LAYER_FRAME_PROPS). tpad clones
-        // the last frame at the input frame rate's interval, so an
-        // animation gets an fps= before it: not every source sets a frame
-        // rate (an annie split into tracks has none, see buildArgs), and
-        // without one the clones all share the last frame's timestamp, so
-        // the trim never ends the stream.
+        // BASE_LAYER_FRAME_PROPS). tpad clones the last frame at the input
+        // frame rate's interval, so an animation gets an fps= before it:
+        // not every source sets a frame rate (an annie split into tracks
+        // has none, see buildArgs), and without one the clones all share
+        // the last frame's timestamp, so the trim never ends the stream.
         const fps = `fps=${this.effieData.fps}`;
         const holdLastFrame =
           layer.type === "animation"

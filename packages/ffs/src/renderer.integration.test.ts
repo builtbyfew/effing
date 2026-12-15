@@ -1481,7 +1481,7 @@ describe("distributed rendering integration", () => {
     ) {
       const frames: Buffer[] = [];
       for (const [i, color] of colors.entries()) {
-        const filePath = path.join(tempDir, `frame${i}.png`);
+        const filePath = path.join(tempDir, `frame${i}.${format}`);
         await execFileP(renderFFmpegBin, [
           "-y",
           "-f",

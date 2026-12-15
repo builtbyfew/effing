@@ -212,10 +212,10 @@ export async function runRender(
         // The effie is checked before FFS starts on it, and FFS renders the
         // JSON that was checked, so the fn runs once.
         const effie = await fetchEffie(url);
+        const checked = checkEffie(effie);
+        animations = checked.animations ?? [];
         if (!options.skipValidation) {
-          const checked = checkEffie(effie);
           const { findings, duration } = checked;
-          animations = checked.animations ?? [];
           const length = duration === undefined ? "" : ` (${duration}s)`;
           errors += printFindings(`effie '${id}'${length}`, findings);
           if (errors > 0) {
@@ -305,28 +305,36 @@ async function withJsonFile<T>(
 }
 
 /**
- * Findings for the annie layers that show fewer frames than their runs made,
+ * Findings for the annie layers that end before their annie's frames do,
  * filed with the runs that made them. FFS asks for each layer's source, so a
- * run's request URL tells which layer it was for.
+ * run's request URL tells which layer it was for. Frames that only copy the
+ * one before them don't count (they get a finding of their own), nor does a
+ * layer whose source another layer plays further.
  */
 export function unseenFrames(
   animations: ShownAnimation[],
   reports: FnReport[],
   baseUrl: string,
 ): FnReport[] {
-  const unseen: FnReport[] = [];
-  for (const { at, source, frames: shown } of animations) {
-    const url = new URL(source, baseUrl);
+  const furthest = new Map<string, ShownAnimation>();
+  for (const animation of animations) {
+    const url = new URL(animation.source, baseUrl);
     if (url.origin !== new URL(baseUrl).origin) continue;
-    const run = reports.find(
-      (r) => r.kind === "annie" && r.url === url.pathname + url.search,
-    );
-    if (run?.frames === undefined || run.frames <= shown) continue;
+    const key = url.pathname + url.search;
+    const seen = furthest.get(key);
+    if (!seen || animation.until > seen.until) furthest.set(key, animation);
+  }
+  const unseen: FnReport[] = [];
+  for (const [url, { at, until }] of furthest) {
+    const run = reports.find((r) => r.kind === "annie" && r.url === url);
+    if (run?.frames === undefined) continue;
+    const made = run.frames - (run.repeats ?? 0);
+    if (made <= until) continue;
     unseen.push({
       ...run,
       findings: [
         warning(
-          `${run.frames - shown} of its ${run.frames} frames never show: ${at} shows the first ${shown}`,
+          `${at} ends after frame ${until} of ${run.frames}, so ${made - until} of its frames never show`,
         ),
       ],
     });
@@ -369,9 +377,13 @@ export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
   return grouped;
 }
 
-/** Orders strings the same way on every machine, unlike localeCompare. */
+// A fixed locale orders strings the same way on every machine, unlike
+// localeCompare; numeric puts layers[2] before layers[10].
+const collator = new Intl.Collator("en", { numeric: true });
+
+/** Orders strings the same way on every machine, numbers by value. */
 function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  return collator.compare(a, b);
 }
 
 /** Prints what was found in `fn`, if anything; returns how many errors. */

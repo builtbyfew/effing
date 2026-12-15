@@ -157,6 +157,19 @@ describe("reportingFnLoader", () => {
     });
   });
 
+  it("says so when only the last frame copies the one before", async () => {
+    const { loader, reports } = reporting({
+      annie: { runner: () => framesOf(QOI, QOI2, QOI2) },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]).toMatchObject({ frames: 3, repeats: 1 });
+    expect(reports[0]!.findings[0]!.message).toMatch(
+      /^the last frame is a copy of the one before it, and can go/,
+    );
+  });
+
   it("flags an annie whose frames never change", async () => {
     const { loader, reports } = reporting({
       annie: { runner: () => framesOf(QOI, QOI, QOI) },

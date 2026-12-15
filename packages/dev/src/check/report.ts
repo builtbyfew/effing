@@ -22,6 +22,8 @@ export type FnReport = {
   url?: string;
   /** How many frames an annie run made. */
   frames?: number;
+  /** How many of an annie run's last frames copy the one before them. */
+  repeats?: number;
 };
 
 const requests = new AsyncLocalStorage<string>();
@@ -139,6 +141,7 @@ function reportingAnnie(
           ...args.bounds,
           url,
           frames: sameness.frames,
+          repeats: sameness.repeats,
           // An annie's frames draw the same texts over and over.
           findings: [
             ...frameFindings(formats),
@@ -163,6 +166,9 @@ function frameSameness() {
   return {
     get frames() {
       return frames;
+    },
+    get repeats() {
+      return repeats;
     },
     add(frame: Uint8Array) {
       frames++;

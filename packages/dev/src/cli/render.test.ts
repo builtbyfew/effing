@@ -37,11 +37,30 @@ describe("groupReports", () => {
       ],
     ]);
   });
+
+  test("orders numbers in findings by value", () => {
+    const messages = ["layers[10] x", "layers[2] x", "layers[1] x"];
+    const grouped = groupReports([
+      {
+        kind: "annie",
+        id: "a",
+        width: 100,
+        height: 100,
+        findings: messages.map((message) => ({ severity: "warning", message })),
+      },
+    ]);
+
+    expect(grouped.get("annie 'a' at 100×100")!.map((f) => f.message)).toEqual([
+      "layers[1] x",
+      "layers[2] x",
+      "layers[10] x",
+    ]);
+  });
 });
 
 describe("unseenFrames", () => {
   const base = "http://127.0.0.1:3839";
-  const run = (url: string, frames: number) => ({
+  const run = (url: string, frames: number, repeats = 0) => ({
     kind: "annie" as const,
     id: "title",
     width: 1080,
@@ -49,28 +68,24 @@ describe("unseenFrames", () => {
     findings: [],
     url,
     frames,
+    repeats,
   });
+  const layer = (at: string, source: string, until: number) => ({
+    at,
+    source,
+    until,
+  });
+  const messages = (reports: { findings: { message: string }[] }[]) =>
+    reports.flatMap((r) => r.findings.map((f) => f.message));
 
-  test("flags annie layers that show fewer frames than their runs made", () => {
+  test("flags annie layers that end before their annie's frames do", () => {
     expect(
       unseenFrames(
         [
-          {
-            at: "segments[0].layers[1]",
-            source: `${base}/annie/a?x=1`,
-            frames: 150,
-          },
-          {
-            at: "segments[1].layers[1]",
-            source: `${base}/annie/b`,
-            frames: 90,
-          },
+          layer("segments[0].layers[1]", `${base}/annie/a?x=1`, 150),
+          layer("segments[1].layers[1]", `${base}/annie/b`, 90),
           // Not served by this render.
-          {
-            at: "segments[2].layers[0]",
-            source: "https://example.com/annie/a?x=1",
-            frames: 1,
-          },
+          layer("segments[2].layers[0]", "https://example.com/annie/a?x=1", 1),
         ],
         [run("/annie/a?x=1", 180), run("/annie/b", 90)],
         base,
@@ -82,10 +97,48 @@ describe("unseenFrames", () => {
           {
             severity: "warning",
             message:
-              "30 of its 180 frames never show: segments[0].layers[1] shows the first 150",
+              "segments[0].layers[1] ends after frame 150 of 180, so 30 of its frames never show",
           },
         ],
       },
+    ]);
+  });
+
+  test("doesn't count frames that copy the one before them", () => {
+    const layers = [layer("segments[0].layers[1]", `${base}/annie/a`, 150)];
+    expect(unseenFrames(layers, [run("/annie/a", 180, 30)], base)).toEqual([]);
+    expect(
+      messages(unseenFrames(layers, [run("/annie/a", 180, 20)], base)),
+    ).toEqual([
+      "segments[0].layers[1] ends after frame 150 of 180, so 10 of its frames never show",
+    ]);
+  });
+
+  test("goes by the layer that plays a source furthest", () => {
+    const runs = [run("/annie/a", 180)];
+    expect(
+      unseenFrames(
+        [
+          layer("segments[0].layers[0]", `${base}/annie/a`, 180),
+          layer("segments[1].layers[0]", `${base}/annie/a`, 60),
+        ],
+        runs,
+        base,
+      ),
+    ).toEqual([]);
+    expect(
+      messages(
+        unseenFrames(
+          [
+            layer("segments[0].layers[0]", `${base}/annie/a`, 60),
+            layer("segments[1].layers[0]", `${base}/annie/a`, 120),
+          ],
+          runs,
+          base,
+        ),
+      ),
+    ).toEqual([
+      "segments[1].layers[0] ends after frame 120 of 180, so 60 of its frames never show",
     ]);
   });
 });

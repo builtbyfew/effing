@@ -86,15 +86,20 @@ export async function* runner({
   });
 
   // Blinking cursor phase: the cursor turns on and off every fifth of
-  // blinkingFrameCount, and ends off. It stops on the frame that turns the
-  // cursor off for good: FFS holds an annie's last frame until its layer
-  // ends, so frames after it would only repeat it.
-  const blinkPhase = (frame: number) =>
-    Math.floor((frame / blinkingFrameCount) * 5);
-  const lastTurn = Math.ceil((blinkingFrameCount * 4) / 5);
-  const frameCount = Math.min(blinkingFrameCount, lastTurn + 1);
+  // blinkingFrameCount. It stops on the cursor's last turn: FFS holds an
+  // annie's last frame until its layer ends, so frames after it would only
+  // repeat it.
+  const cursorShownAt = (frame: number) =>
+    Math.floor((frame / blinkingFrameCount) * 5) % 2 === 1;
+  let frameCount = blinkingFrameCount;
+  while (
+    frameCount > 1 &&
+    cursorShownAt(frameCount - 1) === cursorShownAt(frameCount - 2)
+  ) {
+    frameCount--;
+  }
   yield* tween(frameCount, async (_, frame) => {
-    const cursorShown = blinkPhase(frame) % 2 === 1;
+    const cursorShown = cursorShownAt(frame);
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext("2d");
     await renderReactElement(

@@ -11,12 +11,16 @@ export type EffieCheck = {
   findings: Finding[];
   /** The video's length in seconds, when the effie is valid. */
   duration?: number;
-  /** Its annie layers, with how many of their frames show. */
+  /** Its annie layers, and where each ends. */
   animations?: ShownAnimation[];
 };
 
-/** An annie layer, and how many of its frames show (from the first). */
-export type ShownAnimation = { at: string; source: string; frames: number };
+/**
+ * An annie layer, and how many of its annie's frames play before the layer
+ * ends (counting from the annie's first, at `delay`, so frames that play
+ * before the layer shows from `from` count too).
+ */
+export type ShownAnimation = { at: string; source: string; until: number };
 
 /**
  * Checks an effie for compositions that FFS can't render, or renders in a way
@@ -117,7 +121,7 @@ export function checkEffie(raw: unknown): EffieCheck {
           animations.push({
             at: `${at}.layers[${j}]`,
             source,
-            frames: checked.contentFrames,
+            until: checked.contentFrames,
           });
         }
       }

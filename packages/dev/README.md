@@ -138,7 +138,7 @@ annie 'title' at 1080×1920:
 - An image fn that renders more than once has each render checked on its own: a clean render doesn't excuse another.
 - Frames that mix PNG, JPEG and QOI in one annie are an error, since FFS needs every frame of an annie in one format. PNG frames get a warning: QOI encodes them much faster.
 - An annie's last frames that are copies of the one before them get a warning, since FFS holds an annie's last frame until its layer ends. So does an annie whose frames are all the same, which an image fn would draw once.
-- In an effie, an annie layer that shows fewer frames than its annie made gets a warning once FFS is done: the rest are never seen.
+- In an effie, an annie layer that ends before its annie's last new frame gets a warning once FFS is done: the frames after it are never seen. When several layers play one annie, the one that plays it furthest counts.
 
 **Effies.** Compositions FFS can't render or likely renders wrong, checked before FFS starts so a broken one fails in a moment rather than after the render.
 

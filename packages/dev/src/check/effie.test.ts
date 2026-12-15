@@ -563,18 +563,29 @@ describe("checkEffie", () => {
       {
         at: "segments[0].layers[0]",
         source: "https://example.com/a.tar",
-        frames: 90,
+        until: 90,
       },
       // From its delay (1s) to its until (2.5s), both frames included.
       {
         at: "segments[0].layers[1]",
         source: "https://example.com/a.tar",
-        frames: 46,
+        until: 46,
       },
       {
         at: "segments[1].layers[0]",
         source: "https://example.com/intro.tar",
-        frames: 60,
+        until: 60,
+      },
+    ]);
+    // Frames that play before the layer shows from `from` count too.
+    expect(
+      checkEffie(effie([{ duration: 3, layers: [annie({ from: 2 })] }]))
+        .animations,
+    ).toEqual([
+      {
+        at: "segments[0].layers[0]",
+        source: "https://example.com/a.tar",
+        until: 90,
       },
     ]);
   });

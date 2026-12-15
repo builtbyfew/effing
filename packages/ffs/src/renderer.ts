@@ -182,15 +182,20 @@ function animationChainHead(
  * many as it takes to reach the end of the last effect (seconds from the
  * content's start, so at least that many from the annie's end), plus one
  * for rounding; every frame from then on is finished. A scroll never
- * finishes (its duration only sets the speed), so it needs them all (-1).
+ * finishes (its duration only sets the speed). Never more than the layer's
+ * own `layerFrames`, which is all it can show.
  */
-export function effectHoldFrames(effects: EffieEffect[], fps: number): number {
+export function effectHoldFrames(
+  effects: EffieEffect[],
+  fps: number,
+  layerFrames: number,
+): number {
   let end = 0;
   for (const effect of effects) {
-    if (effect.type === "scroll") return -1;
+    if (effect.type === "scroll") return layerFrames;
     end = Math.max(end, effect.start + effect.duration);
   }
-  return Math.ceil(end * fps) + 1;
+  return Math.min(Math.ceil(end * fps) + 1, layerFrames);
 }
 
 /**
@@ -650,13 +655,21 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
               // to play out over it as over copies of it: for as long as an
               // effect can still change it, after which holding the
               // finished frame is the same. fps= first, as tpad clones at
-              // the input frame rate (see holdLastFrame below); the trim
-              // ends an endless hold at the layer's end, as the trim above
-              // ends an annie that runs longer.
+              // the input frame rate (see holdLastFrame below). The trim
+              // ends the hold at the layer's end, as the trim above ends an
+              // annie that runs longer. In a scaled, overlaid layer the
+              // copies are converted for the effects one by one, as copies
+              // in the annie itself would be.
               ...(layer.effects?.length
                 ? [
                     `fps=${this.effieData.fps}`,
-                    `tpad=stop=${effectHoldFrames(layer.effects, this.effieData.fps)}:stop_mode=clone`,
+                    `tpad=stop=${effectHoldFrames(
+                      layer.effects,
+                      this.effieData.fps,
+                      Math.ceil(
+                        (segment.duration - delay) * this.effieData.fps,
+                      ),
+                    )}:stop_mode=clone`,
                     `trim=duration=${segment.duration - delay}`,
                   ]
                 : []),
@@ -667,8 +680,9 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         // The base layer stands in for the overlay of the layer on the
         // background: cropped to the frame at 0:0, as many frames as the
         // segment has (an animation that ends early holds its last frame,
-        // as the overlay did, once its effects are done with it), on the background's 1/fps timebase, and with
-        // its frame properties (see BASE_LAYER_FRAME_PROPS). tpad clones
+        // as the overlay did, once its effects are done with it), on the
+        // background's 1/fps timebase, and with its frame properties (see
+        // BASE_LAYER_FRAME_PROPS). tpad clones
         // the last frame at the input frame rate's interval, so an
         // animation gets an fps= before it: not every source sets a frame
         // rate (an annie split into tracks has none, see buildArgs), and

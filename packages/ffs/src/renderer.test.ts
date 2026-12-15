@@ -175,21 +175,21 @@ describe("EffieRenderer overlay enable window", () => {
       // The layer's own chain, up to its label.
       return graph.match(/\[\d+:v\][^;]*\[seg0_layer0\]/)?.[0];
     };
-    // Until the fade-out is over (8 s from the content's start, 240 frames,
-    // and one more), then faded: the fade plays out over the held frame.
+    // Until the fade-out is over (8 s from the content's start, the
+    // layer's 240 frames), then faded: it plays out over the held frame.
     const fadeOut = { effects: [{ type: "fade-out", start: 7, duration: 1 }] };
     expect(annie(fadeOut)).toMatch(
-      /trim=start=0:duration=8,fps=30,tpad=stop=241:stop_mode=clone,trim=duration=8,fade=/,
+      /trim=start=0:duration=8,fps=30,tpad=stop=240:stop_mode=clone,trim=duration=8,fade=/,
     );
     // Scaled, the hold follows the scale, still ahead of the fade.
     expect(annie(fadeOut, 0.5)).toMatch(
-      /unpremultiply=inplace=1,fps=30,tpad=stop=241:stop_mode=clone,trim=duration=8,fade=/,
+      /unpremultiply=inplace=1,fps=30,tpad=stop=240:stop_mode=clone,trim=duration=8,fade=/,
     );
     // A short fade-in needs only a few copies.
     expect(
       annie({ effects: [{ type: "fade-in", start: 0, duration: 0.3 }] }),
     ).toContain("tpad=stop=10:stop_mode=clone");
-    // A scroll never finishes, so the hold runs to the layer's end.
+    // A scroll never finishes, so the hold runs to the layer's end (8 s).
     expect(
       annie({
         effects: [
@@ -197,15 +197,15 @@ describe("EffieRenderer overlay enable window", () => {
           { type: "scroll", direction: "left", distance: 1, duration: 2 },
         ],
       }),
-    ).toContain("tpad=stop=-1:stop_mode=clone,trim=duration=8,");
+    ).toContain("tpad=stop=240:stop_mode=clone,trim=duration=8,");
     // Without effects, the delay padding and overlay hold the last frame.
     expect(annie({})).not.toMatch(/tpad=stop=/);
   });
 
   test("effectHoldFrames counts the copies until the last effect is over", () => {
-    expect(
-      effectHoldFrames([{ type: "fade-in", start: 0, duration: 1 }], 30),
-    ).toBe(31);
+    const fadeIn = (start: number, duration: number) =>
+      [{ type: "fade-in", start, duration }] as const;
+    expect(effectHoldFrames([...fadeIn(0, 1)], 30, 300)).toBe(31);
     expect(
       effectHoldFrames(
         [
@@ -213,14 +213,28 @@ describe("EffieRenderer overlay enable window", () => {
           { type: "saturate-out", start: 2, duration: 0.25 },
         ],
         30,
+        300,
       ),
     ).toBe(69);
+    // Rounded up: 0.6334 s is 19.002 frames.
+    expect(effectHoldFrames([...fadeIn(0.333, 0.3004)], 30, 300)).toBe(21);
+    // Over before the content starts: one copy, for rounding.
+    expect(
+      effectHoldFrames(
+        [{ type: "saturate-in", start: -2, duration: 1 }],
+        30,
+        300,
+      ),
+    ).toBe(1);
+    // Never more than the layer shows, even for a scroll, which never ends.
+    expect(effectHoldFrames([...fadeIn(1e8, 1)], 30, 300)).toBe(300);
     expect(
       effectHoldFrames(
         [{ type: "scroll", direction: "up", distance: 1, duration: 1 }],
         30,
+        300,
       ),
-    ).toBe(-1);
+    ).toBe(300);
   });
 
   test("without delay, the layer feeds the overlay directly", () => {

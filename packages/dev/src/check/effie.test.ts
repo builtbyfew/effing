@@ -535,6 +535,27 @@ describe("checkEffie", () => {
     ]);
   });
 
+  it("flags segment audio that a transition covers entirely", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 1,
+            layers: [layer()],
+            audio: { source: "https://example.com/a.mp3" },
+          },
+          {
+            duration: 1,
+            layers: [layer()],
+            transition: { type: "fade", duration: 1 },
+          },
+        ]),
+      ),
+    ).toContain(
+      "warning: segments[0].audio never plays: the next transition covers its segment",
+    );
+  });
+
   it("flags unused sources", () => {
     expect(
       messages(

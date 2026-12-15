@@ -5,7 +5,6 @@ import { runBuild } from "./build";
 import { runUrl } from "./url";
 import { runRender, type RenderOptions } from "./render";
 import { runManual } from "./manual";
-import { runCheck, type CheckOptions } from "./check";
 
 const require_ = createRequire(import.meta.url);
 const { version } = require_("../../package.json") as { version: string };
@@ -126,7 +125,10 @@ program
     "output scale factor, effie only (default: 1)",
     (v) => parseFloat(v),
   )
-  .option("--skip-validation", "skip Effie schema validation, effie only")
+  .option(
+    "--skip-validation",
+    "skip checking the effie and its schema validation, effie only",
+  )
   .option(
     "--allow-local-files",
     "allow file:// sources in the composition, effie only",
@@ -134,32 +136,6 @@ program
   .action(
     wrap(async (kind: string, id: string, options: RenderOptions) => {
       await runRender(kind, id, options);
-    }) as never,
-  );
-
-program
-  .command("check [fn...]")
-  .description(
-    "Check fns for text that spills out, is cut off or runs off the frame, and for effie mistakes (fn: <id> or <kind>/<id>; default: every fn)",
-  )
-  .option("-c, --config <path>", "path to the effing.config.ts file")
-  .option(
-    "--variant <name>",
-    "check only this preview variant (default: previewProps and every variant)",
-  )
-  .option(
-    "-r, --resolution <label>",
-    'check only this dev.resolutions preset (default: every one), e.g. "9:16"',
-  )
-  .option(
-    "-p, --props <json>",
-    "check these props (a JSON object) instead of the previews; needs one fn",
-    (v) => v,
-  )
-  .option("--json", "print the findings as JSON")
-  .action(
-    wrap(async (names: string[], options: CheckOptions) => {
-      if (await runCheck(names, options)) process.exitCode = 1;
     }) as never,
   );
 

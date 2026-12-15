@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { Readable } from "node:stream";
@@ -6,6 +7,9 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { signFnSegment } from "@effing/fn/server";
 import type { FnKind } from "@effing/fn";
+import { checkEffie } from "../check/effie";
+import type { Finding } from "../check/findings";
+import type { FnReport } from "../check/report";
 import { loadConfig } from "../config/load";
 import { DEFAULT_DEV } from "../config/schema";
 import { startDevServer } from "../server/dev/host";
@@ -153,6 +157,9 @@ export async function runRender(
   // Never strict: we don't care which port we get, and walking up keeps us
   // clear of a dev server already running on the configured port.
   const host = DEFAULT_DEV.host;
+  // What each image and annie run got wrong: the fn rendered, or the layers
+  // of the effie rendered.
+  const reports: FnReport[] = [];
   const server = await startDevServer({
     configDir,
     config,
@@ -160,6 +167,7 @@ export async function runRender(
     port: config.dev?.port ?? DEFAULT_DEV.port,
     strictPort: false,
     idleWorkerTimeout: RENDER_IDLE_WORKER_TIMEOUT,
+    report: (report) => reports.push(report),
   });
 
   try {
@@ -193,13 +201,34 @@ export async function runRender(
         ? id
         : `${id}-${variantSlug(options.variant)}`;
     let output: string;
+    let errors = 0;
     if (ffsBin !== undefined) {
       output = options.output ?? defaultOutputPath("effie", name);
-      await renderEffie(ffsBin, configDir, url, output, options);
+      // The effie is checked before FFS starts on it, and FFS renders the
+      // JSON that was checked, so the fn runs once.
+      const effie = await fetchEffie(url);
+      if (!options.skipValidation) {
+        const { findings, duration } = checkEffie(effie);
+        const length = duration === undefined ? "" : ` (${duration}s)`;
+        errors += printFindings(`effie '${id}'${length}`, findings);
+        if (errors > 0) {
+          throw new Error(
+            "Not rendering an effie with errors (--skip-validation renders it anyway).",
+          );
+        }
+      }
+      await withJsonFile(effie, (file) =>
+        renderEffie(ffsBin, configDir, file, output, options),
+      );
     } else {
       output = await download(url, kind as FnKind, name, options.output);
     }
     process.stderr.write(`wrote ${output}\n`);
+    await server.reported();
+    for (const [fn, findings] of groupReports(reports)) {
+      errors += printFindings(fn, findings);
+    }
+    if (errors > 0) process.exitCode = 1;
   } finally {
     await server.close();
     // Same belt-and-suspenders as `effing dev`'s shutdown: everything is
@@ -237,6 +266,70 @@ async function download(
   return outPath;
 }
 
+async function fetchEffie(url: string): Promise<unknown> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(
+      `Render failed: ${response.status} ${response.statusText}${await errorDetail(response)}`,
+    );
+  }
+  return response.json();
+}
+
+/** Runs `use` with `data` written to a JSON file of its own. */
+async function withJsonFile<T>(
+  data: unknown,
+  use: (file: string) => Promise<T>,
+): Promise<T> {
+  const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "effing-"));
+  try {
+    const file = path.join(dir, "effie.json");
+    await fs.promises.writeFile(file, JSON.stringify(data));
+    return await use(file);
+  } finally {
+    await fs.promises.rm(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The findings of each fn at each size, from all of its runs: an effie can
+ * use one fn in several layers, with different props.
+ */
+export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
+  const grouped = new Map<string, Finding[]>();
+  for (const { kind, id, width, height, findings } of reports) {
+    const fn = `${kind} '${id}' at ${width}×${height}`;
+    const seen = grouped.get(fn) ?? [];
+    for (const finding of findings) {
+      if (
+        !seen.some(
+          (f) =>
+            f.severity === finding.severity && f.message === finding.message,
+        )
+      ) {
+        seen.push(finding);
+      }
+    }
+    grouped.set(fn, seen);
+  }
+  return grouped;
+}
+
+/** Prints what was found in `fn`, if anything; returns how many errors. */
+function printFindings(fn: string, findings: Finding[]): number {
+  if (findings.length === 0) return 0;
+  const sorted = [
+    ...findings.filter((f) => f.severity === "error"),
+    ...findings.filter((f) => f.severity !== "error"),
+  ];
+  const lines = sorted.map(
+    (f) =>
+      `  ${f.severity.padEnd(7)}  ${f.message.replace(/\n/g, "\n           ")}`,
+  );
+  process.stderr.write(`${fn}:\n${lines.join("\n")}\n`);
+  return findings.filter((f) => f.severity === "error").length;
+}
+
 async function errorDetail(response: Response): Promise<string> {
   try {
     const text = (await response.text()).trim();
@@ -252,11 +345,11 @@ async function errorDetail(response: Response): Promise<string> {
  * Options are only passed when they change ffs's defaults.
  */
 export function ffsRenderArgs(
-  url: string,
+  input: string,
   output: string,
   options: EffieRenderOptions = {},
 ): string[] {
-  const args = ["render", url, output];
+  const args = ["render", input, output];
   if (options.scale !== undefined && options.scale !== 1) {
     args.push("--scale", String(options.scale));
   }
@@ -281,11 +374,11 @@ function resolveFfsBin(configDir: string): string {
   return ffsBin;
 }
 
-/** Render an effie by delegating to `ffs render`. */
+/** Render an effie (a URL or JSON file) by delegating to `ffs render`. */
 async function renderEffie(
   ffsBin: string,
   configDir: string,
-  url: string,
+  input: string,
   output: string,
   options: EffieRenderOptions,
 ): Promise<void> {
@@ -294,7 +387,7 @@ async function renderEffie(
   // don't let FFS's SSRF protection (on when NODE_ENV=production) block them.
   env.FFS_ALLOW_PRIVATE_NETWORKS ??= "true";
 
-  const child = spawn(ffsBin, ffsRenderArgs(url, output, options), {
+  const child = spawn(ffsBin, ffsRenderArgs(input, output, options), {
     cwd: configDir,
     stdio: "inherit",
     env,

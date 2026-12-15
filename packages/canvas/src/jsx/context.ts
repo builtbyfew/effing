@@ -16,6 +16,6 @@ export type RenderContext = {
   userAgent?: string;
   /** Emit diagnostics — currently warns when an image fails to load. */
   debug: boolean;
-  /** Set while `effing check` listens: where the drawn text ends up. */
+  /** Set while `effing render` listens: where the drawn text ends up. */
   check?: CheckState;
 };

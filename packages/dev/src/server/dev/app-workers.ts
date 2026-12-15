@@ -2,6 +2,7 @@ import http from "node:http";
 import { pipeline } from "node:stream";
 import { SHARE_ENV, Worker } from "node:worker_threads";
 import type { Resolution } from "../../config/schema";
+import type { FnReport } from "../../check/report";
 import type { ResolvedFns } from "../../fns";
 
 /** The dev app, served on this thread or on worker threads. */
@@ -16,6 +17,8 @@ export type DevApp = {
    * in them, instead of on the first requests.
    */
   prewarm(): void;
+  /** Resolves once every run that has finished has reported. */
+  reported(): Promise<void>;
   close(): Promise<void>;
 };
 
@@ -27,6 +30,8 @@ export type AppWorkerData = {
   project: string;
   /** Import every fn once ready, before any request asks for one. */
   preload?: boolean;
+  /** Report what each run of an image or annie fn gets wrong. */
+  report?: boolean;
 };
 
 /** A reply to a worker's Vite module runner request. */
@@ -35,11 +40,15 @@ export type InvokeResult = { result: unknown } | { error: unknown };
 export type ToAppWorker =
   | { type: "invoke-result"; id: number; result: InvokeResult }
   | { type: "invalidate"; file: string }
-  | { type: "fns"; fns: ResolvedFns };
+  | { type: "fns"; fns: ResolvedFns }
+  | { type: "reported"; id: number };
 
 export type FromAppWorker =
   | { type: "ready"; port: number }
-  | { type: "invoke"; id: number; payload: unknown };
+  | { type: "invoke"; id: number; payload: unknown }
+  | { type: "report"; report: FnReport }
+  /** Answers `reported`, after every report the worker sent before. */
+  | { type: "reported"; id: number };
 
 export type AppWorkersOptions = {
   /** Upper bound on worker threads, spawned on demand. */
@@ -59,6 +68,8 @@ export type AppWorkersOptions = {
    * one. Unset, workers live until `close()`.
    */
   idleTimeout?: number;
+  /** Takes the reports of workers started with `report` (see AppWorkerData). */
+  report?: (report: FnReport) => void;
 };
 
 type Slot = {
@@ -87,6 +98,8 @@ export function createAppWorkers(options: AppWorkersOptions): DevApp {
   const slots: Slot[] = [];
   const agent = new http.Agent({ keepAlive: true });
   let closed = false;
+  let nextReported = 0;
+  const pendingReported = new Map<number, () => void>();
 
   const spawn = (preload = false): Slot => {
     // SHARE_ENV: fns read process.env, and BASE_URL is set after the server
@@ -112,6 +125,14 @@ export function createAppWorkers(options: AppWorkersOptions): DevApp {
     worker.on("message", (msg: FromAppWorker) => {
       if (msg.type === "ready") {
         ready(msg.port);
+        return;
+      }
+      if (msg.type === "report") {
+        options.report?.(msg.report);
+        return;
+      }
+      if (msg.type === "reported") {
+        pendingReported.get(msg.id)?.();
         return;
       }
       void options
@@ -226,6 +247,31 @@ export function createAppWorkers(options: AppWorkersOptions): DevApp {
       // the ones it does.
       const count = Math.ceil(options.size / 2);
       while (slots.length < count) spawn(true);
+    },
+    async reported() {
+      // A worker sends a run's report before the run's response ends, but
+      // over another channel, so ask each one to confirm it has sent them
+      // all. A worker that stops has sent its reports already: it stops
+      // only when idle, or by failing, and a failed run doesn't report.
+      await Promise.all(
+        slots.map(
+          (slot) =>
+            new Promise<void>((resolve) => {
+              const id = nextReported++;
+              const done = () => {
+                pendingReported.delete(id);
+                slot.worker.off("exit", done);
+                resolve();
+              };
+              pendingReported.set(id, done);
+              slot.worker.once("exit", done);
+              slot.port.then(
+                () => post(slot.worker, { type: "reported", id }),
+                done,
+              );
+            }),
+        ),
+      );
     },
     async close() {
       closed = true;

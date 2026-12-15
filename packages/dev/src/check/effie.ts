@@ -6,7 +6,7 @@ import type { Finding } from "./findings";
 type Effie = EffieData<EffieSources<string>, string>;
 type Layer = Effie["segments"][number]["layers"][number];
 
-/** What `effing check` finds in an effie, and how long the video runs. */
+/** What `effing render` finds in an effie, and how long the video runs. */
 export type EffieCheck = {
   findings: Finding[];
   /** The video's length in seconds, when the effie is valid. */

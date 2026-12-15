@@ -1,5 +1,5 @@
 /**
- * Something `effing check` found in a fn's output. An error is a render that
+ * Something `effing render` found in a fn's output. An error is a render that
  * fails or comes out wrong; a warning is one that likely isn't what was meant.
  */
 export type Finding = {

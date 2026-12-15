@@ -6,6 +6,8 @@ import { spawn } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { loadConfig } from "../config/load";
 import { startDevServer } from "../server/dev/host";
+import type { StartDevServerOptions } from "../server/dev/host";
+import type { FnReport } from "../check/report";
 import { runRender } from "./render";
 
 vi.mock("node:child_process", () => ({ spawn: vi.fn() }));
@@ -14,11 +16,16 @@ vi.mock("../config/load", () => ({ loadConfig: vi.fn() }));
 
 // What BASE_URL was when the workers were prewarmed: fns read it.
 const prewarmedWith = vi.hoisted(() => [] as (string | undefined)[]);
+// What the fns' runs report, once render asks for their reports.
+const runReports = vi.hoisted(() => [] as FnReport[]);
 
 vi.mock("../server/dev/host", () => ({
-  startDevServer: vi.fn(async () => ({
+  startDevServer: vi.fn(async (options: StartDevServerOptions) => ({
     port: 3839,
     prewarm: vi.fn(() => prewarmedWith.push(process.env.BASE_URL)),
+    reported: vi.fn(async () => {
+      for (const report of runReports) options.report?.(report);
+    }),
     close: vi.fn(),
   })),
 }));
@@ -28,8 +35,25 @@ vi.mock("./env", () => ({
   ensureSecretKey: vi.fn(() => ({ secretKey: "secret", generated: true })),
 }));
 
+const EFFIE = {
+  width: 1080,
+  height: 1080,
+  fps: 30,
+  cover: "https://example.com/cover.png",
+  background: { type: "color", color: "black" },
+  segments: [
+    {
+      duration: 3,
+      layers: [{ type: "image", source: "https://example.com/a.png" }],
+    },
+  ],
+};
+
 describe("runRender for effies", () => {
   let configDir: string;
+  // The effie the fn returns, and the one FFS was handed.
+  let served: unknown;
+  let rendered: unknown;
 
   beforeEach(() => {
     // renderEffie looks for the project-local ffs bin before spawning it.
@@ -42,7 +66,16 @@ describe("runRender for effies", () => {
       config: { project: "test" },
       configDir,
     } as Awaited<ReturnType<typeof loadConfig>>);
-    vi.mocked(spawn).mockImplementation(() => {
+    served = EFFIE;
+    rendered = undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(served))),
+    );
+    vi.mocked(spawn).mockImplementation((_bin, args) => {
+      // The JSON file is gone once the render is over.
+      const input = (args as string[])[1];
+      rendered = JSON.parse(fs.readFileSync(input, "utf8"));
       const child = new EventEmitter();
       setImmediate(() => child.emit("close", 0));
       return child as ReturnType<typeof spawn>;
@@ -52,11 +85,15 @@ describe("runRender for effies", () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     vi.stubEnv("BASE_URL", undefined);
     prewarmedWith.length = 0;
+    runReports.length = 0;
+    process.exitCode = undefined;
   });
 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    process.exitCode = undefined;
     vi.restoreAllMocks();
     vi.clearAllMocks();
     fs.rmSync(configDir, { recursive: true, force: true });
@@ -65,14 +102,72 @@ describe("runRender for effies", () => {
   test("renders a variant to its own default file", async () => {
     await runRender("effie", "video", { variant: "no price" });
 
-    const [, args] = vi.mocked(spawn).mock.calls[0];
-    expect(args).toEqual([
-      "render",
+    expect(fetch).toHaveBeenCalledWith(
       expect.stringMatching(
         /\/preview\/effie\/video\.json\?.*&variant=no\+price$/,
       ),
+    );
+    const [, args] = vi.mocked(spawn).mock.calls[0];
+    expect(args).toEqual([
+      "render",
+      expect.stringMatching(/effie\.json$/),
       "video-no-price.mp4",
     ]);
+  });
+
+  test("hands FFS the effie it checked", async () => {
+    await runRender("effie", "video", { output: "out.mp4" });
+
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(rendered).toEqual(EFFIE);
+  });
+
+  test("doesn't start FFS on an effie with errors", async () => {
+    served = { ...EFFIE, segments: [] };
+
+    await expect(
+      runRender("effie", "video", { output: "out.mp4" }),
+    ).rejects.toThrow(/Not rendering an effie with errors/);
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  test("renders an effie with errors anyway with --skip-validation", async () => {
+    served = { ...EFFIE, segments: [] };
+
+    await runRender("effie", "video", {
+      output: "out.mp4",
+      skipValidation: true,
+    });
+    expect(rendered).toEqual(served);
+  });
+
+  test("reports what its layers' runs got wrong, and fails on errors", async () => {
+    const write = vi.mocked(process.stderr.write);
+    runReports.push(
+      {
+        kind: "annie",
+        id: "title",
+        width: 1080,
+        height: 1080,
+        findings: [{ severity: "error", message: "text overflows" }],
+      },
+      {
+        kind: "annie",
+        id: "title",
+        width: 1080,
+        height: 1080,
+        findings: [{ severity: "error", message: "text overflows" }],
+      },
+    );
+
+    await runRender("effie", "video", { output: "out.mp4" });
+
+    const printed = write.mock.calls.map(([chunk]) => String(chunk)).join("");
+    expect(printed).toContain(
+      "annie 'title' at 1080×1080:\n  error    text overflows\n",
+    );
+    expect(printed.match(/text overflows/g)).toHaveLength(1);
+    expect(process.exitCode).toBe(1);
   });
 
   test("refuses --variant with --props", async () => {
@@ -95,7 +190,7 @@ describe("runRender for effies", () => {
     expect(bin).toBe(path.join(configDir, "node_modules/.bin/ffs"));
     expect(args).toEqual([
       "render",
-      expect.stringMatching(/\/preview\/effie\/video\.json\?/),
+      expect.stringMatching(/effie\.json$/),
       "out.mp4",
       "--scale",
       "0.5",

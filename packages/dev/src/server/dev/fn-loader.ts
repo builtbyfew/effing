@@ -4,10 +4,9 @@ import type { ModuleRunner } from "vite/module-runner";
 import type { FnKind, ResolvedFns } from "../../fns";
 
 /**
- * The fn module loader of the dev app (which reads it from `globalThis`) and
- * of `effing check`: fns are imported through `runner`, so they're
- * transformed by Vite, and looked up in the current `fns` snapshot, which
- * changes as fn files are added or removed.
+ * The fn module loader the dev app reads from `globalThis`: fns are imported
+ * through `runner`, so they're transformed by Vite, and looked up in the
+ * current `fns` snapshot, which changes as fn files are added or removed.
  */
 export function createFnLoader(
   runner: Pick<ModuleRunner, "import">,

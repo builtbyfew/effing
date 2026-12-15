@@ -2,7 +2,7 @@ import type { SKRSContext2D } from "@effing/skia";
 import type { TextLayoutResult } from "./text/index.ts";
 
 /**
- * Where `effing check` listens for the text a render draws: a function on
+ * Where `effing render` listens for the text a render draws: a function on
  * `globalThis` under this symbol that returns the listener of the check the
  * current render runs in, if any (so renders outside a check skip the work).
  * A symbol from the global registry, so that every copy of this package
@@ -11,7 +11,7 @@ import type { TextLayoutResult } from "./text/index.ts";
  */
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
 
-/** How a text is placed in a render, as `effing check` sees it. */
+/** How a text is placed in a render, as `effing render` checks it. */
 export type CheckedText = {
   /** The drawn node's path from the root, e.g. `div[0]>div[1]>text[0]`. */
   path: string;
@@ -38,10 +38,7 @@ export type TextProblem = {
   px: number;
 };
 
-export type CheckListener = ((texts: CheckedText[]) => void) & {
-  /** Called when a canvas skips encoding because a check is running. */
-  skippedEncoding?: () => void;
-};
+export type CheckListener = (texts: CheckedText[]) => void;
 
 /** Per-render state of a check: what the draw phase found, and where. */
 export type CheckState = {
@@ -74,44 +71,6 @@ export function checkListener(): CheckListener | undefined {
   return typeof listener === "function"
     ? (listener as CheckListener)
     : undefined;
-}
-
-type Encoding = {
-  encode(...args: never[]): Promise<Buffer>;
-  encodeSync(...args: never[]): Buffer;
-  toBuffer(...args: never[]): Buffer;
-};
-
-/**
- * Makes `canvas` encode to an empty Buffer while a check runs: nothing looks
- * at the encoded bytes then, and encoding is most of what a render costs.
- * Decided at each call, so a canvas kept across renders encodes for real
- * outside a check.
- *
- * A skipped `encode()` still resolves on a later turn of the event loop, as a
- * real one does, so code that waits for it also gives the event loop a turn.
- * That turn lets Node free the native memory of canvases no longer in use,
- * which it does only from the event loop.
- */
-export function skipEncodingInChecks<C extends Encoding>(canvas: C): C {
-  const skip = (): boolean => {
-    const listener = checkListener();
-    listener?.skippedEncoding?.();
-    return listener !== undefined;
-  };
-  const { encode, encodeSync, toBuffer } = canvas;
-  return Object.assign(canvas, {
-    encode: (...args: never[]) =>
-      skip()
-        ? new Promise<Buffer>((resolve) =>
-            setImmediate(() => resolve(Buffer.alloc(0))),
-          )
-        : encode.apply(canvas, args),
-    encodeSync: (...args: never[]) =>
-      skip() ? Buffer.alloc(0) : encodeSync.apply(canvas, args),
-    toBuffer: (...args: never[]) =>
-      skip() ? Buffer.alloc(0) : toBuffer.apply(canvas, args),
-  });
 }
 
 /** A fresh check state for a render on `ctx`. */

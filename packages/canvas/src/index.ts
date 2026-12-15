@@ -5,7 +5,6 @@
 // a Path2D from one copy of @effing/skia cannot be used with a context from
 // another.
 import { createCanvas as _createCanvas } from "@effing/skia";
-import { skipEncodingInChecks } from "./jsx/check.ts";
 export {
   Canvas,
   type SKRSContext2D,
@@ -32,18 +31,14 @@ export {
   type LoadImageSource,
 } from "./image.ts";
 
-// A real encode() needs no safeguards: it snapshots the canvas when called,
-// so later drawing can't reach a pending encode, and the Buffer it resolves
-// with owns its native memory until the Buffer itself is collected (see
+// encode() needs no patching: it snapshots the canvas when called, so later
+// drawing can't reach a pending encode, and the Buffer it resolves with owns
+// its native memory until the Buffer itself is collected (see
 // ./encode.test.ts). This used to copy the result to the JS heap, to guard
 // against lifetime bugs in @napi-rs/canvas's async encode that were fixed
 // upstream (napi-rs/canvas#1314, #1323) before @effing/skia was forked.
-//
-// What createCanvas does change is for `effing check`: while a check runs,
-// nothing looks at the encoded bytes, so its canvases then encode to an
-// empty Buffer, skipping most of a render's cost.
 export function createCanvas(width: number, height: number) {
-  return skipEncodingInChecks(_createCanvas(width, height));
+  return _createCanvas(width, height);
 }
 
 // Lottie API

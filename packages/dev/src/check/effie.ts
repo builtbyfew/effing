@@ -12,15 +12,20 @@ export type EffieCheck = {
   /** The video's length in seconds, when the effie is valid. */
   duration?: number;
   /** Its annie layers, and where each ends. */
-  animations?: ShownAnimation[];
+  layers?: SourcedLayer[];
 };
 
 /**
- * An annie layer, and how many of its annie's frames play before the layer
- * ends (counting from the annie's first, at `delay`, so frames that play
- * before the layer shows from `from` count too).
+ * An image or annie layer and its source. For an annie layer that shows,
+ * `playedFrames` is how many of its annie's frames play before the layer
+ * ends, counting from the annie's first (at `delay`), so frames that play
+ * before the layer shows from `from` count too.
  */
-export type ShownAnimation = { at: string; source: string; until: number };
+export type SourcedLayer = {
+  at: string;
+  source: string;
+  playedFrames?: number;
+};
 
 /**
  * Checks an effie for compositions that FFS can't render, or renders in a way
@@ -43,7 +48,7 @@ export function checkEffie(raw: unknown): EffieCheck {
   const frames = (seconds: number) => Math.round(seconds * fps);
   const time = (frameCount: number) => `${round(frameCount / fps)}s`;
   const findings: Finding[] = [];
-  const animations: ShownAnimation[] = [];
+  const layers: SourcedLayer[] = [];
 
   for (const [name, size] of [
     ["width", width],
@@ -113,17 +118,18 @@ export function checkEffie(raw: unknown): EffieCheck {
         fps,
       });
       findings.push(...checked.findings);
-      if (layer.type === "animation" && checked.contentFrames !== undefined) {
-        const source = layer.source.startsWith("#")
-          ? effie.sources?.[layer.source.slice(1)]
-          : layer.source;
-        if (source !== undefined) {
-          animations.push({
-            at: `${at}.layers[${j}]`,
-            source,
-            until: checked.contentFrames,
-          });
-        }
+      const source = layer.source.startsWith("#")
+        ? effie.sources?.[layer.source.slice(1)]
+        : layer.source;
+      if (source !== undefined) {
+        layers.push({
+          at: `${at}.layers[${j}]`,
+          source,
+          ...(layer.type === "animation" &&
+            checked.contentFrames !== undefined && {
+              playedFrames: checked.contentFrames,
+            }),
+        });
       }
     }
   }
@@ -136,7 +142,7 @@ export function checkEffie(raw: unknown): EffieCheck {
     findings.push(warning(`sources["${name}"] is never used`));
   }
 
-  return { findings, duration: round(totalFrames / fps), animations };
+  return { findings, duration: round(totalFrames / fps), layers };
 }
 
 function checkLayer(

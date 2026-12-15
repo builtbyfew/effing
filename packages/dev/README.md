@@ -121,13 +121,13 @@ npx --no effing render effie my-video -o out.mp4
 
 Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies a TAR of frames, and effies an MP4 — the latter requires `@effing/ffs` to be installed, since the render delegates to the project-local `ffs` bin.
 
-It also reports what's wrong with what it renders, like a linter: an effie before FFS starts on it, and images and annies (rendered on their own, or as the layers of an effie) once they're drawn.
+It also reports what's wrong with what it renders, like a linter: an effie before FFS starts on it, and images and annies (rendered on their own, or as the layers of an effie) once they're drawn. What an effie's layers got wrong leads with the layers, since one fn can serve several.
 
 ```
 wrote promo.mp4
 annie 'title' at 1080×1920:
-  error    text runs 34px past the bottom edge of the frame: "Adjustable architect desk lamp"
-  warning  frames are PNG, which takes 8–20× longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster
+  error    segments[0].layers[1]: text runs 34px past the bottom edge of the frame: "Adjustable architect desk lamp"
+  warning  segments[0].layers[1]: frames are PNG, which takes 8–20× longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster
 ```
 
 **Images and annies.** Text that spills out of the elements it's in, is cut off by `overflow: hidden`, runs past the edge of the frame, or is drawn entirely out of view. This reads where `@effing/canvas` lays text out (in layout pixels), not the pixels drawn.
@@ -138,7 +138,7 @@ annie 'title' at 1080×1920:
 - An image fn that renders more than once has each render checked on its own: a clean render doesn't excuse another.
 - Frames that mix PNG, JPEG and QOI in one annie are an error, since FFS needs every frame of an annie in one format. PNG frames get a warning: QOI encodes them much faster.
 - An annie's last frames that are copies of the one before them get a warning, since FFS holds an annie's last frame until its layer ends. So does an annie whose frames are all the same, which an image fn would draw once.
-- In an effie, an annie layer that ends before its annie's last new frame gets a warning once FFS is done: the frames after it are never seen. When several layers play one annie, the one that plays it furthest counts.
+- In an effie, an annie layer that ends before its annie's last new frame gets a warning once FFS is done: the frames after it are never seen. When several layers play one annie, the one that plays it furthest counts. Only the end is checked: frames that play before a layer shows (from its `from`) aren't flagged.
 
 **Effies.** Compositions FFS can't render or likely renders wrong, checked before FFS starts so a broken one fails in a moment rather than after the render.
 

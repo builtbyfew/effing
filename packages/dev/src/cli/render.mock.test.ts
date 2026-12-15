@@ -212,6 +212,74 @@ describe("runRender for effies", () => {
     expect(process.exitCode).toBe(1);
   });
 
+  test("files its layers' runs under them, also with --skip-validation", async () => {
+    const write = vi.mocked(process.stderr.write);
+    served = {
+      ...EFFIE,
+      segments: [
+        {
+          duration: 3,
+          layers: [
+            {
+              type: "animation",
+              source: "http://127.0.0.1:3839/annie/title?p=1",
+            },
+          ],
+        },
+        // An error, rendered anyway.
+        { duration: 1, layers: [] },
+      ],
+    };
+    runReports.push({
+      kind: "annie",
+      id: "title",
+      width: 1080,
+      height: 1080,
+      findings: [{ severity: "warning", message: "frames are PNG" }],
+      url: "/annie/title?p=1",
+      frames: 120,
+      repeats: 0,
+    });
+
+    await runRender("effie", "video", {
+      output: "out.mp4",
+      skipValidation: true,
+    });
+
+    const printed = write.mock.calls.map(([chunk]) => String(chunk)).join("");
+    expect(printed).toContain(
+      "annie 'title' at 1080×1080:\n" +
+        "  warning  segments[0].layers[0] ends after frame 90 of 120, so 30 of its frames never show\n" +
+        "  warning  segments[0].layers[0]: frames are PNG\n",
+    );
+    expect(printed).not.toContain("error");
+  });
+
+  test("files nothing under layers of an effie it can't read", async () => {
+    const write = vi.mocked(process.stderr.write);
+    served = { ...EFFIE, fps: "fast" };
+    runReports.push({
+      kind: "annie",
+      id: "title",
+      width: 1080,
+      height: 1080,
+      findings: [{ severity: "warning", message: "frames are PNG" }],
+      url: "/annie/title",
+      frames: 120,
+      repeats: 0,
+    });
+
+    await runRender("effie", "video", {
+      output: "out.mp4",
+      skipValidation: true,
+    });
+
+    const printed = write.mock.calls.map(([chunk]) => String(chunk)).join("");
+    expect(printed).toContain(
+      "annie 'title' at 1080×1080:\n  warning  frames are PNG\n",
+    );
+  });
+
   test("refuses --variant with --props", async () => {
     await expect(
       runRender("effie", "video", { variant: "long", props: "{}" }),

@@ -35,7 +35,14 @@ describe("checkEffie", () => {
         },
       ]),
     );
-    expect(result).toEqual({ findings: [], duration: 5, animations: [] });
+    expect(result).toEqual({
+      findings: [],
+      duration: 5,
+      layers: [
+        { at: "segments[0].layers[0]", source: "https://example.com/a.png" },
+        { at: "segments[1].layers[0]", source: "https://example.com/a.png" },
+      ],
+    });
   });
 
   it("reports schema errors with their path", () => {
@@ -535,58 +542,73 @@ describe("checkEffie", () => {
     ]);
   });
 
-  it("lists annie layers with how many of their frames show", () => {
+  it("lists image and annie layers with how many annie frames play", () => {
     const annie = (extra: Record<string, unknown> = {}) =>
       layer({
         type: "animation",
         source: "https://example.com/a.tar",
         ...extra,
       });
+    const layers = (segments: Segment[], extra = {}) =>
+      checkEffie(effie(segments, extra)).layers;
+
     expect(
-      checkEffie(
-        effie(
-          [
-            {
-              duration: 3,
-              layers: [annie(), annie({ delay: 1, until: 2.5 })],
-            },
-            {
-              duration: 2,
-              layers: [annie({ source: "#intro" })],
-              transition: { type: "fade", duration: 1 },
-            },
-          ],
-          { sources: { intro: "https://example.com/intro.tar" } },
-        ),
-      ).animations,
+      layers(
+        [
+          {
+            duration: 3,
+            layers: [annie(), annie({ delay: 1, until: 2.5 }), layer()],
+          },
+          {
+            duration: 2,
+            layers: [annie({ source: "#intro" })],
+            transition: { type: "fade", duration: 1 },
+          },
+        ],
+        { sources: { intro: "https://example.com/intro.tar" } },
+      ),
     ).toEqual([
       {
         at: "segments[0].layers[0]",
         source: "https://example.com/a.tar",
-        until: 90,
+        playedFrames: 90,
       },
       // From its delay (1s) to its until (2.5s), both frames included.
       {
         at: "segments[0].layers[1]",
         source: "https://example.com/a.tar",
-        until: 46,
+        playedFrames: 46,
       },
+      { at: "segments[0].layers[2]", source: "https://example.com/a.png" },
       {
         at: "segments[1].layers[0]",
         source: "https://example.com/intro.tar",
-        until: 60,
+        playedFrames: 60,
       },
     ]);
-    // Frames that play before the layer shows from `from` count too.
+    // Frames that play before the layer shows from `from` count too, and
+    // none play past the segment's end.
     expect(
-      checkEffie(effie([{ duration: 3, layers: [annie({ from: 2 })] }]))
-        .animations,
+      layers([
+        { duration: 3, layers: [annie({ from: 2 }), annie({ until: 9 })] },
+      ]),
     ).toEqual([
       {
         at: "segments[0].layers[0]",
         source: "https://example.com/a.tar",
-        until: 90,
+        playedFrames: 90,
       },
+      {
+        at: "segments[0].layers[1]",
+        source: "https://example.com/a.tar",
+        playedFrames: 90,
+      },
+    ]);
+    // A layer that never shows plays nothing.
+    expect(
+      layers([{ duration: 2, layers: [annie({ from: 1, until: 0.5 })] }]),
+    ).toEqual([
+      { at: "segments[0].layers[0]", source: "https://example.com/a.tar" },
     ]);
   });
 

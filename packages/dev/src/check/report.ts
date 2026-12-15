@@ -50,7 +50,10 @@ function checkListener() {
  * Wraps `loader` so that every run of an image or annie fn it loads reports,
  * once it has finished, what it got wrong: text its renders place badly, and
  * for an annie, frames in a format that is slow to encode or that FFS can't
- * read alongside the others. A run that fails or is abandoned isn't reported.
+ * read alongside the others, and frames that only repeat the one before. A
+ * report also says which request the run served (see `servingRequest`) and
+ * how many frames an annie made. A run that fails or is abandoned isn't
+ * reported.
  */
 export function reportingFnLoader(
   loader: FnModuleLoader,

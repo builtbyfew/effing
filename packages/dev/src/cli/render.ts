@@ -8,7 +8,7 @@ import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { signFnSegment } from "@effing/fn/server";
 import type { FnKind } from "@effing/fn";
 import { checkEffie } from "../check/effie";
-import type { ShownAnimation } from "../check/effie";
+import type { SourcedLayer } from "../check/effie";
 import { warning } from "../check/findings";
 import type { Finding } from "../check/findings";
 import type { FnReport } from "../check/report";
@@ -204,8 +204,8 @@ export async function runRender(
         : `${id}-${variantSlug(options.variant)}`;
     let output: string;
     let errors = 0;
-    // The effie's annie layers, to tell which of their frames never show.
-    let animations: ShownAnimation[] = [];
+    // The effie's image and annie layers, to tell which runs they asked for.
+    let layers: SourcedLayer[] = [];
     try {
       if (ffsBin !== undefined) {
         output = options.output ?? defaultOutputPath("effie", name);
@@ -213,7 +213,7 @@ export async function runRender(
         // JSON that was checked, so the fn runs once.
         const effie = await fetchEffie(url);
         const checked = checkEffie(effie);
-        animations = checked.animations ?? [];
+        layers = checked.layers ?? [];
         if (!options.skipValidation) {
           const { findings, duration } = checked;
           const length = duration === undefined ? "" : ` (${duration}s)`;
@@ -235,8 +235,9 @@ export async function runRender(
       // Also when the render failed: what the runs that finished got wrong
       // (an effie's layers, say) may be why.
       await server.reported();
-      reports.push(...unseenFrames(animations, reports, baseUrl));
-      for (const [fn, findings] of groupReports(reports)) {
+      for (const [fn, findings] of groupReports(
+        inLayers(layers, reports, baseUrl),
+      )) {
         errors += printFindings(fn, findings);
       }
     }
@@ -305,41 +306,61 @@ async function withJsonFile<T>(
 }
 
 /**
- * Findings for the annie layers that end before their annie's frames do,
- * filed with the runs that made them. FFS asks for each layer's source, so a
- * run's request URL tells which layer it was for. Frames that only copy the
- * one before them don't count (they get a finding of their own), nor does a
- * layer whose source another layer plays further.
+ * Files the findings of the runs an effie's layers asked for under those
+ * layers: FFS asks for each layer's source, so a run's request URL tells
+ * which layers it was for (one fn at one size can serve several). Also adds
+ * a finding for an annie layer that ends before its annie's frames do,
+ * leaving out frames that only copy the one before them (they get a finding
+ * of their own) and going by the layer that plays the annie furthest.
  */
-export function unseenFrames(
-  animations: ShownAnimation[],
+export function inLayers(
+  layers: SourcedLayer[],
   reports: FnReport[],
   baseUrl: string,
 ): FnReport[] {
-  const furthest = new Map<string, ShownAnimation>();
-  for (const animation of animations) {
-    const url = new URL(animation.source, baseUrl);
-    if (url.origin !== new URL(baseUrl).origin) continue;
+  const origin = new URL(baseUrl).origin;
+  const byUrl = new Map<string, SourcedLayer[]>();
+  for (const layer of layers) {
+    // FFS would fail to fetch it; that error says more than a finding.
+    if (!URL.canParse(layer.source, baseUrl)) continue;
+    const url = new URL(layer.source, baseUrl);
+    if (url.origin !== origin) continue;
     const key = url.pathname + url.search;
-    const seen = furthest.get(key);
-    if (!seen || animation.until > seen.until) furthest.set(key, animation);
+    byUrl.set(key, [...(byUrl.get(key) ?? []), layer]);
   }
-  const unseen: FnReport[] = [];
-  for (const [url, { at, until }] of furthest) {
-    const run = reports.find((r) => r.kind === "annie" && r.url === url);
-    if (run?.frames === undefined) continue;
-    const made = run.frames - (run.repeats ?? 0);
-    if (made <= until) continue;
-    unseen.push({
-      ...run,
-      findings: [
-        warning(
-          `${at} ends after frame ${until} of ${run.frames}, so ${made - until} of its frames never show`,
-        ),
-      ],
-    });
-  }
-  return unseen;
+  return reports.map((run) => {
+    const shown = run.url === undefined ? undefined : byUrl.get(run.url);
+    if (shown === undefined) return run;
+    const at = shown.map((layer) => layer.at).join(", ");
+    const findings = run.findings.map((finding) => ({
+      ...finding,
+      message: `${at}: ${finding.message}`,
+    }));
+    let furthest: { at: string; playedFrames: number } | undefined;
+    for (const { at, playedFrames } of shown) {
+      if (playedFrames === undefined) continue;
+      if (!furthest || playedFrames > furthest.playedFrames) {
+        furthest = { at, playedFrames };
+      }
+    }
+    if (run.kind === "annie" && run.frames !== undefined && furthest) {
+      const { at, playedFrames } = furthest;
+      const repeats = run.repeats ?? 0;
+      const made = run.frames - repeats;
+      if (made > playedFrames) {
+        const of =
+          repeats === 0
+            ? `${made}`
+            : `${made} (not counting the ${repeats} ${repeats === 1 ? "copy" : "copies"} at its end)`;
+        findings.push(
+          warning(
+            `${at} ends after frame ${playedFrames} of ${of}, so ${made - playedFrames} of its frames never show`,
+          ),
+        );
+      }
+    }
+    return { ...run, findings };
+  });
 }
 
 /**
@@ -383,7 +404,8 @@ const collator = new Intl.Collator("en", { numeric: true });
 
 /** Orders strings the same way on every machine, numbers by value. */
 function compare(a: string, b: string): number {
-  return collator.compare(a, b);
+  // The collator ties "a01" and "a1"; code units break the tie.
+  return collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0);
 }
 
 /** Prints what was found in `fn`, if anything; returns how many errors. */

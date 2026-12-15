@@ -85,12 +85,12 @@ export async function* runner({
     return canvas.encode("qoi");
   });
 
-  // Blinking cursor phase: the cursor turns on and off every fifth of
-  // blinkingFrameCount. It stops on the cursor's last turn: FFS holds an
-  // annie's last frame until its layer ends, so frames after it would only
-  // repeat it.
+  // Blinking cursor phase, up to blinkingFrameCount frames: the cursor turns
+  // on and off every fifth of them. It stops on the cursor's last turn: FFS
+  // holds an annie's last frame until its layer ends, so frames after it
+  // would only repeat it.
   const cursorShownAt = (frame: number) =>
-    Math.floor((frame / blinkingFrameCount) * 5) % 2 === 1;
+    Math.floor((frame * 5) / blinkingFrameCount) % 2 === 1;
   let frameCount = blinkingFrameCount;
   while (
     frameCount > 1 &&

@@ -170,6 +170,21 @@ describe("reportingFnLoader", () => {
     );
   });
 
+  it("doesn't flag a copy that isn't at the end, or a single frame", async () => {
+    for (const frames of [[QOI, QOI, QOI2], [QOI]]) {
+      const { loader, reports } = reporting({
+        annie: { runner: () => framesOf(...frames) },
+      });
+      const mod = await loader.loadModule("annie", "title");
+      for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+      expect(reports[0]).toMatchObject({ frames: frames.length, repeats: 0 });
+      expect(reports[0]!.findings.map((f) => f.message)).toEqual([
+        expect.stringMatching(/^text overflows/),
+      ]);
+    }
+  });
+
   it("flags an annie whose frames never change", async () => {
     const { loader, reports } = reporting({
       annie: { runner: () => framesOf(QOI, QOI, QOI) },

@@ -5,7 +5,7 @@ import {
   groupReports,
   runRender,
   targetUrl,
-  unseenFrames,
+  inLayers,
   variantSlug,
 } from "./render";
 
@@ -58,87 +58,152 @@ describe("groupReports", () => {
   });
 });
 
-describe("unseenFrames", () => {
+describe("inLayers", () => {
   const base = "http://127.0.0.1:3839";
-  const run = (url: string, frames: number, repeats = 0) => ({
-    kind: "annie" as const,
+  const run = (
+    url: string | undefined,
+    frames?: number,
+    repeats = 0,
+    ...messages: string[]
+  ) => ({
+    kind: frames === undefined ? ("image" as const) : ("annie" as const),
     id: "title",
     width: 1080,
     height: 1920,
-    findings: [],
+    findings: messages.map((message) => ({
+      severity: "warning" as const,
+      message,
+    })),
     url,
-    frames,
-    repeats,
+    ...(frames !== undefined && { frames, repeats }),
   });
-  const layer = (at: string, source: string, until: number) => ({
+  const layer = (at: string, source: string, playedFrames?: number) => ({
     at,
     source,
-    until,
+    ...(playedFrames !== undefined && { playedFrames }),
   });
   const messages = (reports: { findings: { message: string }[] }[]) =>
-    reports.flatMap((r) => r.findings.map((f) => f.message));
+    reports.map((r) => r.findings.map((f) => f.message));
+
+  test("files a run's findings under the layers that asked for it", () => {
+    expect(
+      messages(
+        inLayers(
+          [
+            layer("segments[0].layers[0]", `${base}/image/a?x=1`),
+            layer("segments[1].layers[0]", "/image/a?x=1"),
+            layer("segments[1].layers[1]", `${base}/annie/b`, 60),
+          ],
+          [
+            run("/image/a?x=1", undefined, 0, "text overflows"),
+            run("/annie/b", 60, 0, "frames are PNG"),
+            // Literal duplicate sources make FFS ask twice.
+            run("/annie/b", 60, 0, "frames are PNG"),
+            run("/image/c", undefined, 0, "text is clipped"),
+            run(undefined, undefined, 0, "text is off-frame"),
+          ],
+          base,
+        ),
+      ),
+    ).toEqual([
+      ["segments[0].layers[0], segments[1].layers[0]: text overflows"],
+      ["segments[1].layers[1]: frames are PNG"],
+      ["segments[1].layers[1]: frames are PNG"],
+      ["text is clipped"],
+      ["text is off-frame"],
+    ]);
+  });
+
+  test("skips sources it can't parse and other origins", () => {
+    expect(
+      messages(
+        inLayers(
+          [
+            layer("segments[0].layers[0]", "http://", 1),
+            layer("segments[0].layers[1]", "http://[bad", 1),
+            layer("segments[0].layers[2]", "https://example.com/annie/a", 1),
+          ],
+          [run("/annie/a", 180)],
+          base,
+        ),
+      ),
+    ).toEqual([[]]);
+  });
 
   test("flags annie layers that end before their annie's frames do", () => {
     expect(
-      unseenFrames(
-        [
-          layer("segments[0].layers[1]", `${base}/annie/a?x=1`, 150),
-          layer("segments[1].layers[1]", `${base}/annie/b`, 90),
-          // Not served by this render.
-          layer("segments[2].layers[0]", "https://example.com/annie/a?x=1", 1),
-        ],
-        [run("/annie/a?x=1", 180), run("/annie/b", 90)],
-        base,
+      messages(
+        inLayers(
+          [
+            layer("segments[0].layers[1]", `${base}/annie/a`, 150),
+            layer("segments[1].layers[1]", `${base}/annie/b`, 90),
+          ],
+          [run("/annie/a", 180), run("/annie/b", 90)],
+          base,
+        ),
       ),
     ).toEqual([
-      {
-        ...run("/annie/a?x=1", 180),
-        findings: [
-          {
-            severity: "warning",
-            message:
-              "segments[0].layers[1] ends after frame 150 of 180, so 30 of its frames never show",
-          },
-        ],
-      },
+      [
+        "segments[0].layers[1] ends after frame 150 of 180, so 30 of its frames never show",
+      ],
+      [],
     ]);
   });
 
   test("doesn't count frames that copy the one before them", () => {
     const layers = [layer("segments[0].layers[1]", `${base}/annie/a`, 150)];
-    expect(unseenFrames(layers, [run("/annie/a", 180, 30)], base)).toEqual([]);
     expect(
-      messages(unseenFrames(layers, [run("/annie/a", 180, 20)], base)),
+      messages(inLayers(layers, [run("/annie/a", 180, 30)], base)),
+    ).toEqual([[]]);
+    expect(
+      messages(inLayers(layers, [run("/annie/a", 180, 20, "copies")], base)),
     ).toEqual([
-      "segments[0].layers[1] ends after frame 150 of 180, so 10 of its frames never show",
+      [
+        "segments[0].layers[1]: copies",
+        "segments[0].layers[1] ends after frame 150 of 160 (not counting the 20 copies at its end), so 10 of its frames never show",
+      ],
     ]);
+    expect(messages(inLayers(layers, [run("/annie/a", 152, 1)], base))).toEqual(
+      [
+        [
+          "segments[0].layers[1] ends after frame 150 of 151 (not counting the 1 copy at its end), so 1 of its frames never show",
+        ],
+      ],
+    );
   });
 
-  test("goes by the layer that plays a source furthest", () => {
+  test("goes by the layer that plays an annie furthest", () => {
+    const a = `${base}/annie/a`;
     const runs = [run("/annie/a", 180)];
     expect(
-      unseenFrames(
-        [
-          layer("segments[0].layers[0]", `${base}/annie/a`, 180),
-          layer("segments[1].layers[0]", `${base}/annie/a`, 60),
-        ],
-        runs,
-        base,
+      messages(
+        inLayers(
+          [
+            layer("segments[0].layers[0]", a, 180),
+            layer("segments[1].layers[0]", a, 60),
+          ],
+          runs,
+          base,
+        ),
       ),
-    ).toEqual([]);
+    ).toEqual([[]]);
     expect(
       messages(
-        unseenFrames(
+        inLayers(
           [
-            layer("segments[0].layers[0]", `${base}/annie/a`, 60),
-            layer("segments[1].layers[0]", `${base}/annie/a`, 120),
+            layer("segments[0].layers[0]", a, 60),
+            layer("segments[1].layers[0]", a, 120),
+            // Never shows, so plays nothing.
+            layer("segments[2].layers[0]", a),
           ],
           runs,
           base,
         ),
       ),
     ).toEqual([
-      "segments[1].layers[0] ends after frame 120 of 180, so 60 of its frames never show",
+      [
+        "segments[1].layers[0] ends after frame 120 of 180, so 60 of its frames never show",
+      ],
     ]);
   });
 });

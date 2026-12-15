@@ -172,12 +172,27 @@ describe("placeReports", () => {
     ]);
   });
 
+  test("counts a run that repeats a finding once", () => {
+    expect(
+      printed(
+        [
+          place("segments[0].layers[0]", "/image/a?n=0"),
+          place("segments[1].layers[0]", "/image/a?n=1"),
+        ],
+        [
+          run("/image/a?n=0", undefined, 0, "text overflows", "text overflows"),
+          run("/image/a?n=1"),
+        ],
+      ),
+    ).toEqual([["segments[0].layers[0]: text overflows"]]);
+  });
+
   test("names no places for a finding of a run no place asked for", () => {
     expect(
       printed(
         [
           place("segments[0].layers[0]", "/image/a"),
-          place("cover", "/image/b"),
+          place("segments[1].layers[0]", "/image/b"),
         ],
         [
           run("/image/a", undefined, 0, "text overflows"),

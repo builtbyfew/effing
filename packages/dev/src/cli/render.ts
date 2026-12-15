@@ -384,7 +384,7 @@ export function placeReports(
  * use one fn in several places, with different props. A finding that only
  * some of those runs got starts with the places they were for. When some
  * places' runs never reported (`unreported`), whether a finding holds for
- * all of a fn's places can't be told, so every placed finding names them.
+ * all of a fn's places can't be told, so every placed finding names its places.
  */
 export function groupReports(
   reports: Placed<FnReport>[],

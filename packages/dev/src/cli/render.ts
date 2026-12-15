@@ -8,6 +8,8 @@ import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { signFnSegment } from "@effing/fn/server";
 import type { FnKind } from "@effing/fn";
 import { checkEffie } from "../check/effie";
+import type { ShownAnimation } from "../check/effie";
+import { warning } from "../check/findings";
 import type { Finding } from "../check/findings";
 import type { FnReport } from "../check/report";
 import { loadConfig } from "../config/load";
@@ -202,6 +204,8 @@ export async function runRender(
         : `${id}-${variantSlug(options.variant)}`;
     let output: string;
     let errors = 0;
+    // The effie's annie layers, to tell which of their frames never show.
+    let animations: ShownAnimation[] = [];
     try {
       if (ffsBin !== undefined) {
         output = options.output ?? defaultOutputPath("effie", name);
@@ -209,7 +213,9 @@ export async function runRender(
         // JSON that was checked, so the fn runs once.
         const effie = await fetchEffie(url);
         if (!options.skipValidation) {
-          const { findings, duration } = checkEffie(effie);
+          const checked = checkEffie(effie);
+          const { findings, duration } = checked;
+          animations = checked.animations ?? [];
           const length = duration === undefined ? "" : ` (${duration}s)`;
           errors += printFindings(`effie '${id}'${length}`, findings);
           if (errors > 0) {
@@ -229,6 +235,7 @@ export async function runRender(
       // Also when the render failed: what the runs that finished got wrong
       // (an effie's layers, say) may be why.
       await server.reported();
+      reports.push(...unseenFrames(animations, reports, baseUrl));
       for (const [fn, findings] of groupReports(reports)) {
         errors += printFindings(fn, findings);
       }
@@ -295,6 +302,36 @@ async function withJsonFile<T>(
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Findings for the annie layers that show fewer frames than their runs made,
+ * filed with the runs that made them. FFS asks for each layer's source, so a
+ * run's request URL tells which layer it was for.
+ */
+export function unseenFrames(
+  animations: ShownAnimation[],
+  reports: FnReport[],
+  baseUrl: string,
+): FnReport[] {
+  const unseen: FnReport[] = [];
+  for (const { at, source, frames: shown } of animations) {
+    const url = new URL(source, baseUrl);
+    if (url.origin !== new URL(baseUrl).origin) continue;
+    const run = reports.find(
+      (r) => r.kind === "annie" && r.url === url.pathname + url.search,
+    );
+    if (run?.frames === undefined || run.frames <= shown) continue;
+    unseen.push({
+      ...run,
+      findings: [
+        warning(
+          `${run.frames - shown} of its ${run.frames} frames never show: ${at} shows the first ${shown}`,
+        ),
+      ],
+    });
+  }
+  return unseen;
 }
 
 /**

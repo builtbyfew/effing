@@ -63,6 +63,13 @@ export async function runner({
     segments: await Promise.all(
       slides.map(async (slide, i) => {
         const direction = (["left", "right"] as const)[i % 2];
+        // The text types, then its cursor blinks until the slide ends: it
+        // shows from its `delay` (1s), so for all but the first second.
+        const typingFrameCount = Math.min(slide.text.length * 3, 60);
+        const blinkingFrameCount = Math.max(
+          0,
+          Math.round((slide.duration - 1) * 30) - typingFrameCount,
+        );
 
         return effieSegment({
           duration: slide.duration,
@@ -105,8 +112,8 @@ export async function runner({
                   text: slide.text,
                   fontSize: Math.round(width * 0.06),
                   fontColor: "#ffffff",
-                  typingFrameCount: Math.min(slide.text.length * 3, 60),
-                  blinkingFrameCount: Math.round((slide.duration - 2) * 30),
+                  typingFrameCount,
+                  blinkingFrameCount,
                   horizontalAlignment: "center",
                   verticalAlignment: "center",
                 } satisfies TextTypewriterProps,

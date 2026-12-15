@@ -35,7 +35,7 @@ describe("checkEffie", () => {
         },
       ]),
     );
-    expect(result).toEqual({ findings: [], duration: 5 });
+    expect(result).toEqual({ findings: [], duration: 5, animations: [] });
   });
 
   it("reports schema errors with their path", () => {
@@ -532,6 +532,50 @@ describe("checkEffie", () => {
       ),
     ).toEqual([
       "warning: segments[0].audio fades in and out over 2.5s but plays for 2s",
+    ]);
+  });
+
+  it("lists annie layers with how many of their frames show", () => {
+    const annie = (extra: Record<string, unknown> = {}) =>
+      layer({
+        type: "animation",
+        source: "https://example.com/a.tar",
+        ...extra,
+      });
+    expect(
+      checkEffie(
+        effie(
+          [
+            {
+              duration: 3,
+              layers: [annie(), annie({ delay: 1, until: 2.5 })],
+            },
+            {
+              duration: 2,
+              layers: [annie({ source: "#intro" })],
+              transition: { type: "fade", duration: 1 },
+            },
+          ],
+          { sources: { intro: "https://example.com/intro.tar" } },
+        ),
+      ).animations,
+    ).toEqual([
+      {
+        at: "segments[0].layers[0]",
+        source: "https://example.com/a.tar",
+        frames: 90,
+      },
+      // From its delay (1s) to its until (2.5s), both frames included.
+      {
+        at: "segments[0].layers[1]",
+        source: "https://example.com/a.tar",
+        frames: 46,
+      },
+      {
+        at: "segments[1].layers[0]",
+        source: "https://example.com/intro.tar",
+        frames: 60,
+      },
     ]);
   });
 

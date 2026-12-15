@@ -5,6 +5,7 @@ import {
   groupReports,
   runRender,
   targetUrl,
+  unseenFrames,
   variantSlug,
 } from "./render";
 
@@ -34,6 +35,57 @@ describe("groupReports", () => {
         "annie 'b' at 100×100",
         ["a", "m", "z"].map((message) => ({ severity: "warning", message })),
       ],
+    ]);
+  });
+});
+
+describe("unseenFrames", () => {
+  const base = "http://127.0.0.1:3839";
+  const run = (url: string, frames: number) => ({
+    kind: "annie" as const,
+    id: "title",
+    width: 1080,
+    height: 1920,
+    findings: [],
+    url,
+    frames,
+  });
+
+  test("flags annie layers that show fewer frames than their runs made", () => {
+    expect(
+      unseenFrames(
+        [
+          {
+            at: "segments[0].layers[1]",
+            source: `${base}/annie/a?x=1`,
+            frames: 150,
+          },
+          {
+            at: "segments[1].layers[1]",
+            source: `${base}/annie/b`,
+            frames: 90,
+          },
+          // Not served by this render.
+          {
+            at: "segments[2].layers[0]",
+            source: "https://example.com/annie/a?x=1",
+            frames: 1,
+          },
+        ],
+        [run("/annie/a?x=1", 180), run("/annie/b", 90)],
+        base,
+      ),
+    ).toEqual([
+      {
+        ...run("/annie/a?x=1", 180),
+        findings: [
+          {
+            severity: "warning",
+            message:
+              "30 of its 180 frames never show: segments[0].layers[1] shows the first 150",
+          },
+        ],
+      },
     ]);
   });
 });

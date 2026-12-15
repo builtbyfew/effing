@@ -18,7 +18,21 @@ export type FnReport = {
   width: number;
   height: number;
   findings: Finding[];
+  /** The path and query of the request the run served, if any. */
+  url?: string;
+  /** How many frames an annie run made. */
+  frames?: number;
 };
+
+const requests = new AsyncLocalStorage<string>();
+
+/**
+ * Runs `handle` as serving the request for `url` (its path and query), so
+ * that the runs it starts report it.
+ */
+export function servingRequest<T>(url: string | undefined, handle: () => T): T {
+  return url === undefined ? handle() : requests.run(url, handle);
+}
 
 // Canvas asks for the listener of the run its render is part of (see
 // `@effing/canvas`'s `jsx/check.ts`); renders outside one get none.
@@ -71,6 +85,7 @@ function reportingImage(
         kind: "image",
         id,
         ...args.bounds,
+        url: requests.getStore(),
         // An image fn's renders (it can make more than one) are told apart.
         findings: textFindings(
           renders.flatMap((texts, i) =>
@@ -98,8 +113,10 @@ function reportingAnnie(
       const iterator = runs.run(renders, () =>
         runner(args)[Symbol.asyncIterator](),
       );
+      const url = requests.getStore();
       return (async function* () {
         const formats = new Set<string>();
+        const sameness = frameSameness();
         // Set while a frame is out with the consumer: if the consumer stops
         // there (the client went away), stop the fn's frames too.
         let taken = false;
@@ -109,6 +126,7 @@ function reportingAnnie(
             if (next.done) break;
             taken = true;
             formats.add(frameFormat(next.value));
+            sameness.add(next.value);
             yield next.value;
             taken = false;
           }
@@ -119,13 +137,59 @@ function reportingAnnie(
           kind: "annie",
           id,
           ...args.bounds,
+          url,
+          frames: sameness.frames,
           // An annie's frames draw the same texts over and over.
           findings: [
             ...frameFindings(formats),
+            ...sameness.findings(),
             ...textFindings(renders.flat()),
           ],
         });
       })();
+    },
+  };
+}
+
+/**
+ * Counts an annie's frames, and how many at the end repeat the one before
+ * them, comparing their bytes (an encoder makes the same bytes from the same
+ * pixels).
+ */
+function frameSameness() {
+  let frames = 0;
+  let repeats = 0;
+  let previous: Uint8Array | undefined;
+  return {
+    get frames() {
+      return frames;
+    },
+    add(frame: Uint8Array) {
+      frames++;
+      repeats =
+        previous && Buffer.compare(previous, frame) === 0 ? repeats + 1 : 0;
+      previous = frame;
+    },
+    findings(): Finding[] {
+      if (frames > 1 && repeats === frames - 1) {
+        return [
+          warning(
+            `all ${frames} frames are the same: an image fn would draw it once`,
+          ),
+        ];
+      }
+      if (repeats > 0) {
+        const copies =
+          repeats === 1
+            ? "the last frame is a copy of the one before it"
+            : `the last ${repeats} frames are copies of the one before them`;
+        return [
+          warning(
+            `${copies}, and can go: FFS holds an annie's last frame until its layer ends`,
+          ),
+        ];
+      }
+      return [];
     },
   };
 }

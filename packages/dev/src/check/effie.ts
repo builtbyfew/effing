@@ -11,7 +11,12 @@ export type EffieCheck = {
   findings: Finding[];
   /** The video's length in seconds, when the effie is valid. */
   duration?: number;
+  /** Its annie layers, with how many of their frames show. */
+  animations?: ShownAnimation[];
 };
+
+/** An annie layer, and how many of its frames show (from the first). */
+export type ShownAnimation = { at: string; source: string; frames: number };
 
 /**
  * Checks an effie for compositions that FFS can't render, or renders in a way
@@ -34,6 +39,7 @@ export function checkEffie(raw: unknown): EffieCheck {
   const frames = (seconds: number) => Math.round(seconds * fps);
   const time = (frameCount: number) => `${round(frameCount / fps)}s`;
   const findings: Finding[] = [];
+  const animations: ShownAnimation[] = [];
 
   for (const [name, size] of [
     ["width", width],
@@ -94,16 +100,27 @@ export function checkEffie(raw: unknown): EffieCheck {
     }
 
     for (const [j, layer] of segment.layers.entries()) {
-      findings.push(
-        ...checkLayer(`${at}.layers[${j}]`, layer, {
-          length,
-          incoming,
-          outgoing,
-          frames,
-          time,
-          fps,
-        }),
-      );
+      const checked = checkLayer(`${at}.layers[${j}]`, layer, {
+        length,
+        incoming,
+        outgoing,
+        frames,
+        time,
+        fps,
+      });
+      findings.push(...checked.findings);
+      if (layer.type === "animation" && checked.contentFrames !== undefined) {
+        const source = layer.source.startsWith("#")
+          ? effie.sources?.[layer.source.slice(1)]
+          : layer.source;
+        if (source !== undefined) {
+          animations.push({
+            at: `${at}.layers[${j}]`,
+            source,
+            frames: checked.contentFrames,
+          });
+        }
+      }
     }
   }
 
@@ -115,7 +132,7 @@ export function checkEffie(raw: unknown): EffieCheck {
     findings.push(warning(`sources["${name}"] is never used`));
   }
 
-  return { findings, duration: round(totalFrames / fps) };
+  return { findings, duration: round(totalFrames / fps), animations };
 }
 
 function checkLayer(
@@ -129,23 +146,27 @@ function checkLayer(
     time: (frames: number) => string;
     fps: number;
   },
-): Finding[] {
+): { findings: Finding[]; contentFrames?: number } {
   const { length, incoming, outgoing, frames, time, fps } = segment;
   const delay = layer.delay ?? 0;
   if (delay < 0) {
-    return [
-      error(
-        `${at}.delay (${delay}s) is negative: FFS stretches the segment's video, so it runs out of sync with its audio`,
-      ),
-    ];
+    return {
+      findings: [
+        error(
+          `${at}.delay (${delay}s) is negative: FFS stretches the segment's video, so it runs out of sync with its audio`,
+        ),
+      ],
+    };
   }
   const delayFrame = frames(delay);
   if (delayFrame >= length) {
-    return [
-      error(
-        `${at}.delay (${delay}s) is at or past the end of its ${time(length)} segment, so the layer never shows`,
-      ),
-    ];
+    return {
+      findings: [
+        error(
+          `${at}.delay (${delay}s) is at or past the end of its ${time(length)} segment, so the layer never shows`,
+        ),
+      ],
+    };
   }
 
   // The layer shows from its `from` frame to its `until` frame, both
@@ -156,13 +177,15 @@ function checkLayer(
   const last = Math.min(untilFrame, length - 1);
   if (last < first) {
     const window = `it shows from ${time(fromFrame)} until ${time(untilFrame)}`;
-    return [
-      error(
-        delayFrame > untilFrame && fromFrame <= untilFrame
-          ? `${at} is never visible: ${window}, but its content only starts at ${time(delayFrame)} (delay)`
-          : `${at} is never visible: ${window} in a ${time(length)} segment`,
-      ),
-    ];
+    return {
+      findings: [
+        error(
+          delayFrame > untilFrame && fromFrame <= untilFrame
+            ? `${at} is never visible: ${window}, but its content only starts at ${time(delayFrame)} (delay)`
+            : `${at} is never visible: ${window} in a ${time(length)} segment`,
+        ),
+      ],
+    };
   }
 
   const findings: Finding[] = [];
@@ -330,7 +353,7 @@ function checkLayer(
       );
     }
   }
-  return findings;
+  return { findings, contentFrames: contentEnd };
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FnKind, FnModule, FnModuleLoader } from "@effing/fn";
-import { reportingFnLoader } from "./report";
+import { reportingFnLoader, servingRequest } from "./report";
 import type { FnReport } from "./report";
 import type { CheckedText } from "./texts";
 
@@ -23,6 +23,8 @@ const overflowing: CheckedText = {
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0]);
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0, 0]);
 const QOI = Buffer.from("qoif\0\0");
+// Another QOI frame, with other pixels.
+const QOI2 = Buffer.from("qoif\0\x01");
 
 const bounds = { width: 100, height: 50 };
 
@@ -93,7 +95,7 @@ describe("reportingFnLoader", () => {
 
   it("reports an annie run once its last frame is taken", async () => {
     const { loader, reports } = reporting({
-      annie: { runner: () => framesOf(QOI, QOI) },
+      annie: { runner: () => framesOf(QOI, QOI2) },
     });
     const mod = await loader.loadModule("annie", "title");
     const frames: Buffer[] = [];
@@ -102,7 +104,7 @@ describe("reportingFnLoader", () => {
       frames.push(frame);
     }
 
-    expect(frames).toEqual([QOI, QOI]);
+    expect(frames).toEqual([QOI, QOI2]);
     // The same text in every frame is one finding.
     expect(reports.map((r) => r.findings)).toEqual([
       [
@@ -138,6 +140,47 @@ describe("reportingFnLoader", () => {
       severity: "error",
       message: expect.stringMatching(/^frames mix PNG and JPEG/),
     });
+  });
+
+  it("flags last frames that copy the one before them", async () => {
+    const { loader, reports } = reporting({
+      annie: { runner: () => framesOf(QOI, QOI2, QOI2, QOI2) },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.frames).toBe(4);
+    expect(reports[0]!.findings[0]).toEqual({
+      severity: "warning",
+      message:
+        "the last 2 frames are copies of the one before them, and can go: FFS holds an annie's last frame until its layer ends",
+    });
+  });
+
+  it("flags an annie whose frames never change", async () => {
+    const { loader, reports } = reporting({
+      annie: { runner: () => framesOf(QOI, QOI, QOI) },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.findings[0]).toEqual({
+      severity: "warning",
+      message: "all 3 frames are the same: an image fn would draw it once",
+    });
+  });
+
+  it("reports the request a run serves", async () => {
+    const { loader, reports } = reporting({
+      annie: { runner: () => framesOf(QOI) },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    const frames = servingRequest("/annie/abc?x=1", () =>
+      mod.runner({ props: {}, bounds }),
+    );
+    for await (const frame of frames) void frame;
+
+    expect(reports[0]).toMatchObject({ url: "/annie/abc?x=1", frames: 1 });
   });
 
   it("lists every format of frames in more than two", async () => {
@@ -205,15 +248,15 @@ describe("reportingFnLoader", () => {
 
   it("reports what frames drawn ahead of being asked for drew", async () => {
     // Like tween, which starts drawing the next frames while one is out.
-    const drawFrame = async () => {
+    const drawFrame = async (frame: Buffer) => {
       await new Promise((resolve) => setImmediate(resolve));
       draw(overflowing);
-      return QOI;
+      return frame;
     };
     const { loader, reports } = reporting({
       annie: {
         runner: async function* () {
-          const ahead = [drawFrame(), drawFrame(), drawFrame()];
+          const ahead = [drawFrame(QOI), drawFrame(QOI2), drawFrame(QOI)];
           for (const frame of ahead) yield await frame;
         },
       },

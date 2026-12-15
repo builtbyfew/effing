@@ -212,7 +212,7 @@ describe("runRender for effies", () => {
     expect(process.exitCode).toBe(1);
   });
 
-  test("files its layers' runs under them, also with --skip-validation", async () => {
+  test("tells which layers its runs were for, also with --skip-validation", async () => {
     const write = vi.mocked(process.stderr.write);
     served = {
       ...EFFIE,
@@ -235,7 +235,9 @@ describe("runRender for effies", () => {
       id: "title",
       width: 1080,
       height: 1080,
-      findings: [{ severity: "warning", message: "frames are PNG" }],
+      findings: [
+        { severity: "warning", message: "frames are PNG, which takes long" },
+      ],
       url: "/annie/title?p=1",
       frames: 120,
       repeats: 0,
@@ -249,13 +251,13 @@ describe("runRender for effies", () => {
     const printed = write.mock.calls.map(([chunk]) => String(chunk)).join("");
     expect(printed).toContain(
       "annie 'title' at 1080×1080:\n" +
-        "  warning  segments[0].layers[0] ends after frame 90 of 120, so 30 of its frames never show\n" +
-        "  warning  segments[0].layers[0]: frames are PNG\n",
+        "  warning  frames are PNG, which takes long\n" +
+        "  warning  segments[0].layers[0] ends after frame 90 of the annie's 120, so 30 never show\n",
     );
     expect(printed).not.toContain("error");
   });
 
-  test("files nothing under layers of an effie it can't read", async () => {
+  test("names no layers for an effie it can't read", async () => {
     const write = vi.mocked(process.stderr.write);
     served = { ...EFFIE, fps: "fast" };
     runReports.push({

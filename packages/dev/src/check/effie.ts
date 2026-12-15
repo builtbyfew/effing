@@ -11,17 +11,18 @@ export type EffieCheck = {
   findings: Finding[];
   /** The video's length in seconds, when the effie is valid. */
   duration?: number;
-  /** Its annie layers, and where each ends. */
-  layers?: SourcedLayer[];
+  /** Where it shows each source, in order, when the effie is valid. */
+  shown?: ShownSource[];
 };
 
 /**
- * An image or annie layer and its source. For an annie layer that shows,
- * `playedFrames` is how many of its annie's frames play before the layer
- * ends, counting from the annie's first (at `delay`), so frames that play
- * before the layer shows from `from` count too.
+ * A source the effie shows (as the cover, a background or a layer), with
+ * `#` references resolved. For an annie layer that shows, `playedFrames` is
+ * how many of its annie's frames play before the layer ends, counting from
+ * the annie's first (at `delay`), so frames that play before the layer shows
+ * from `from` count too.
  */
-export type SourcedLayer = {
+export type ShownSource = {
   at: string;
   source: string;
   playedFrames?: number;
@@ -48,7 +49,20 @@ export function checkEffie(raw: unknown): EffieCheck {
   const frames = (seconds: number) => Math.round(seconds * fps);
   const time = (frameCount: number) => `${round(frameCount / fps)}s`;
   const findings: Finding[] = [];
-  const layers: SourcedLayer[] = [];
+  const shown: ShownSource[] = [];
+  const show = (at: string, source: string, playedFrames?: number) => {
+    const resolved = source.startsWith("#")
+      ? effie.sources?.[source.slice(1)]
+      : source;
+    if (resolved === undefined) return;
+    shown.push({
+      at,
+      source: resolved,
+      ...(playedFrames !== undefined && { playedFrames }),
+    });
+  };
+  show("cover", effie.cover);
+  if ("source" in effie.background) show("background", effie.background.source);
 
   for (const [name, size] of [
     ["width", width],
@@ -108,6 +122,10 @@ export function checkEffie(raw: unknown): EffieCheck {
       );
     }
 
+    if (segment.background && "source" in segment.background) {
+      show(`${at}.background`, segment.background.source);
+    }
+
     for (const [j, layer] of segment.layers.entries()) {
       const checked = checkLayer(`${at}.layers[${j}]`, layer, {
         length,
@@ -118,19 +136,11 @@ export function checkEffie(raw: unknown): EffieCheck {
         fps,
       });
       findings.push(...checked.findings);
-      const source = layer.source.startsWith("#")
-        ? effie.sources?.[layer.source.slice(1)]
-        : layer.source;
-      if (source !== undefined) {
-        layers.push({
-          at: `${at}.layers[${j}]`,
-          source,
-          ...(layer.type === "animation" &&
-            checked.contentFrames !== undefined && {
-              playedFrames: checked.contentFrames,
-            }),
-        });
-      }
+      show(
+        `${at}.layers[${j}]`,
+        layer.source,
+        layer.type === "animation" ? checked.contentFrames : undefined,
+      );
     }
   }
 
@@ -142,7 +152,7 @@ export function checkEffie(raw: unknown): EffieCheck {
     findings.push(warning(`sources["${name}"] is never used`));
   }
 
-  return { findings, duration: round(totalFrames / fps), layers };
+  return { findings, duration: round(totalFrames / fps), shown };
 }
 
 function checkLayer(

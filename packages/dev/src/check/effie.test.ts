@@ -38,7 +38,8 @@ describe("checkEffie", () => {
     expect(result).toEqual({
       findings: [],
       duration: 5,
-      layers: [
+      shown: [
+        { at: "cover", source: "https://example.com/cover.png" },
         { at: "segments[0].layers[0]", source: "https://example.com/a.png" },
         { at: "segments[1].layers[0]", source: "https://example.com/a.png" },
       ],
@@ -542,15 +543,16 @@ describe("checkEffie", () => {
     ]);
   });
 
-  it("lists image and annie layers with how many annie frames play", () => {
+  it("lists where it shows each source, and how many annie frames play", () => {
     const annie = (extra: Record<string, unknown> = {}) =>
       layer({
         type: "animation",
         source: "https://example.com/a.tar",
         ...extra,
       });
+    // Leaves out the cover, which every effie has.
     const layers = (segments: Segment[], extra = {}) =>
-      checkEffie(effie(segments, extra)).layers;
+      checkEffie(effie(segments, extra)).shown?.slice(1);
 
     expect(
       layers(
@@ -561,13 +563,21 @@ describe("checkEffie", () => {
           },
           {
             duration: 2,
+            background: { type: "image", source: "#bg" },
             layers: [annie({ source: "#intro" })],
             transition: { type: "fade", duration: 1 },
           },
         ],
-        { sources: { intro: "https://example.com/intro.tar" } },
+        {
+          background: { type: "video", source: "https://example.com/bg.mp4" },
+          sources: {
+            intro: "https://example.com/intro.tar",
+            bg: "https://example.com/bg.png",
+          },
+        },
       ),
     ).toEqual([
+      { at: "background", source: "https://example.com/bg.mp4" },
       {
         at: "segments[0].layers[0]",
         source: "https://example.com/a.tar",
@@ -580,6 +590,7 @@ describe("checkEffie", () => {
         playedFrames: 46,
       },
       { at: "segments[0].layers[2]", source: "https://example.com/a.png" },
+      { at: "segments[1].background", source: "https://example.com/bg.png" },
       {
         at: "segments[1].layers[0]",
         source: "https://example.com/intro.tar",

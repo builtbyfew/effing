@@ -11,4 +11,4 @@
 - **Annies**: frames that mix PNG, JPEG and QOI (FFS needs one format per annie); PNG frames, which take 8–20× longer to encode than QOI; last frames that copy the one before them, which FFS would hold anyway; frames that never change, which an image fn would draw once; and, in an effie, frames its layer never shows.
 - **Effies**, before FFS starts: compositions FFS can't render or likely renders wrong, such as a layer that never shows, an effect cut off at its layer's end, or an entry effect hidden under a transition. An effie with errors isn't rendered (`--skip-validation` renders it anyway).
 
-In an effie, what its layers' fns got wrong leads with the layers that show them. Errors in images and annies make the command exit with code 1 once the file is written; warnings don't.
+In an effie, a finding that holds for only some of the layers (or backgrounds) showing a fn starts with those layers. Errors in images and annies make the command exit with code 1 once the file is written; warnings don't.

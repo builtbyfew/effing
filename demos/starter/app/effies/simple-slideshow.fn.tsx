@@ -66,12 +66,14 @@ export async function runner({
         // The text types, then its cursor blinks until the slide ends: it
         // shows from its `delay` (1s), so for all but the first second.
         const shownFrameCount = Math.round((slide.duration - 1) * 30);
-        const typingFrameCount = Math.min(
-          slide.text.length * 3,
-          60,
-          shownFrameCount,
+        const typingFrameCount = Math.max(
+          1,
+          Math.min(slide.text.length * 3, 60, shownFrameCount),
         );
-        const blinkingFrameCount = shownFrameCount - typingFrameCount;
+        const blinkingFrameCount = Math.max(
+          0,
+          shownFrameCount - typingFrameCount,
+        );
 
         return effieSegment({
           duration: slide.duration,

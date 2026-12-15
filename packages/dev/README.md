@@ -121,13 +121,13 @@ npx --no effing render effie my-video -o out.mp4
 
 Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies a TAR of frames, and effies an MP4 — the latter requires `@effing/ffs` to be installed, since the render delegates to the project-local `ffs` bin.
 
-It also reports what's wrong with what it renders, like a linter: an effie before FFS starts on it, and images and annies (rendered on their own, or as the layers of an effie) once they're drawn. What an effie's layers got wrong leads with the layers, since one fn can serve several.
+It also reports what's wrong with what it renders, like a linter: an effie before FFS starts on it, and images and annies (rendered on their own, or shown by an effie) once they're drawn. One fn can serve several places in an effie (its layers, backgrounds and cover), so a finding that holds for only some of them starts with those places.
 
 ```
 wrote promo.mp4
 annie 'title' at 1080×1920:
-  error    segments[0].layers[1]: text runs 34px past the bottom edge of the frame: "Adjustable architect desk lamp"
-  warning  segments[0].layers[1]: frames are PNG, which takes 8–20× longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster
+  error    segments[2].layers[1]: text runs 34px past the bottom edge of the frame: "Adjustable architect desk lamp"
+  warning  frames are PNG, which takes 8–20× longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster
 ```
 
 **Images and annies.** Text that spills out of the elements it's in, is cut off by `overflow: hidden`, runs past the edge of the frame, or is drawn entirely out of view. This reads where `@effing/canvas` lays text out (in layout pixels), not the pixels drawn.

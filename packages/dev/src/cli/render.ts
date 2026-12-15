@@ -8,7 +8,7 @@ import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { signFnSegment } from "@effing/fn/server";
 import type { FnKind } from "@effing/fn";
 import { checkEffie } from "../check/effie";
-import type { SourcedLayer } from "../check/effie";
+import type { ShownSource } from "../check/effie";
 import { warning } from "../check/findings";
 import type { Finding } from "../check/findings";
 import type { FnReport } from "../check/report";
@@ -204,8 +204,8 @@ export async function runRender(
         : `${id}-${variantSlug(options.variant)}`;
     let output: string;
     let errors = 0;
-    // The effie's image and annie layers, to tell which runs they asked for.
-    let layers: SourcedLayer[] = [];
+    // Where the effie shows each source, to tell which runs it asked for.
+    let shown: ShownSource[] = [];
     try {
       if (ffsBin !== undefined) {
         output = options.output ?? defaultOutputPath("effie", name);
@@ -213,7 +213,7 @@ export async function runRender(
         // JSON that was checked, so the fn runs once.
         const effie = await fetchEffie(url);
         const checked = checkEffie(effie);
-        layers = checked.layers ?? [];
+        shown = checked.shown ?? [];
         if (!options.skipValidation) {
           const { findings, duration } = checked;
           const length = duration === undefined ? "" : ` (${duration}s)`;
@@ -236,7 +236,7 @@ export async function runRender(
       // (an effie's layers, say) may be why.
       await server.reported();
       for (const [fn, findings] of groupReports(
-        inLayers(layers, reports, baseUrl),
+        placeReports(shown, reports, baseUrl),
       )) {
         errors += printFindings(fn, findings);
       }
@@ -305,39 +305,46 @@ async function withJsonFile<T>(
   }
 }
 
+/** A run, or a finding of it, with where an effie shows what it rendered. */
+export type Placed<T> = T & { at?: string[] };
+
 /**
- * Files the findings of the runs an effie's layers asked for under those
- * layers: FFS asks for each layer's source, so a run's request URL tells
- * which layers it was for (one fn at one size can serve several). Also adds
- * a finding for an annie layer that ends before its annie's frames do,
- * leaving out frames that only copy the one before them (they get a finding
- * of their own) and going by the layer that plays the annie furthest.
+ * Tells where an effie shows what each run rendered: FFS asks for each
+ * source it shows, so a run's request URL says which places (layers,
+ * backgrounds, the cover) it was for; one fn at one size can serve several.
+ * Also adds a finding for an annie layer that ends before its annie's frames
+ * do, leaving out frames that only copy the one before them (they get a
+ * finding of their own) and going by the layer that plays the annie furthest.
  */
-export function inLayers(
-  layers: SourcedLayer[],
+export function placeReports(
+  shown: ShownSource[],
   reports: FnReport[],
   baseUrl: string,
-): FnReport[] {
+): Placed<FnReport>[] {
   const origin = new URL(baseUrl).origin;
-  const byUrl = new Map<string, SourcedLayer[]>();
-  for (const layer of layers) {
+  const byUrl = new Map<string, ShownSource[]>();
+  for (const place of shown) {
     // FFS would fail to fetch it; that error says more than a finding.
-    if (!URL.canParse(layer.source, baseUrl)) continue;
-    const url = new URL(layer.source, baseUrl);
+    if (!URL.canParse(place.source, baseUrl)) continue;
+    const url = new URL(place.source, baseUrl);
     if (url.origin !== origin) continue;
-    const key = url.pathname + url.search;
-    byUrl.set(key, [...(byUrl.get(key) ?? []), layer]);
+    // As the request asks for it: path and query, even an empty one.
+    const key = url.href.slice(
+      origin.length,
+      url.href.length - url.hash.length,
+    );
+    byUrl.set(key, [...(byUrl.get(key) ?? []), place]);
   }
   return reports.map((run) => {
-    const shown = run.url === undefined ? undefined : byUrl.get(run.url);
-    if (shown === undefined) return run;
-    const at = shown.map((layer) => layer.at).join(", ");
-    const findings = run.findings.map((finding) => ({
+    const places = run.url === undefined ? undefined : byUrl.get(run.url);
+    if (places === undefined) return run;
+    const at = places.map((place) => place.at);
+    const findings: Placed<Finding>[] = run.findings.map((finding) => ({
       ...finding,
-      message: `${at}: ${finding.message}`,
+      at,
     }));
     let furthest: { at: string; playedFrames: number } | undefined;
-    for (const { at, playedFrames } of shown) {
+    for (const { at, playedFrames } of places) {
       if (playedFrames === undefined) continue;
       if (!furthest || playedFrames > furthest.playedFrames) {
         furthest = { at, playedFrames };
@@ -348,27 +355,33 @@ export function inLayers(
       const repeats = run.repeats ?? 0;
       const made = run.frames - repeats;
       if (made > playedFrames) {
-        const of =
+        const copies =
           repeats === 0
-            ? `${made}`
-            : `${made} (not counting the ${repeats} ${repeats === 1 ? "copy" : "copies"} at its end)`;
+            ? ""
+            : ` (not counting the ${repeats} ${repeats === 1 ? "copy" : "copies"} at its end)`;
         findings.push(
           warning(
-            `${at} ends after frame ${playedFrames} of ${of}, so ${made - playedFrames} of its frames never show`,
+            `${at} ends after frame ${playedFrames} of the annie's ${made}${copies}, so ${made - playedFrames} never show`,
           ),
         );
       }
     }
-    return { ...run, findings };
+    return { ...run, at, findings };
   });
 }
 
 /**
  * The findings of each fn at each size, from all of its runs: an effie can
- * use one fn in several layers, with different props.
+ * use one fn in several places, with different props. A finding that holds
+ * for only some of the places an effie shows the fn starts with those places.
  */
-export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
-  const grouped = new Map<string, Finding[]>();
+export function groupReports(
+  reports: Placed<FnReport>[],
+): Map<string, Finding[]> {
+  const groups = new Map<
+    string,
+    { at: Set<string>; findings: Placed<Finding>[] }
+  >();
   // Runs report as they finish, which differs from render to render.
   reports = reports.toSorted(
     (a, b) =>
@@ -377,25 +390,41 @@ export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
       a.width - b.width ||
       a.height - b.height,
   );
-  for (const { kind, id, width, height, findings } of reports) {
+  for (const { kind, id, width, height, at, findings } of reports) {
     const fn = `${kind} '${id}' at ${width}×${height}`;
-    const seen = grouped.get(fn) ?? [];
-    for (const finding of findings) {
-      if (
-        !seen.some(
-          (f) =>
-            f.severity === finding.severity && f.message === finding.message,
-        )
-      ) {
-        seen.push(finding);
+    const group = groups.get(fn) ?? { at: new Set(), findings: [] };
+    groups.set(fn, group);
+    for (const place of at ?? []) group.at.add(place);
+    for (const finding of findings as Placed<Finding>[]) {
+      const same = group.findings.find(
+        (f) => f.severity === finding.severity && f.message === finding.message,
+      );
+      if (!same) {
+        group.findings.push({ ...finding });
+      } else if (same.at) {
+        // Found by a run no place asked for too: it isn't about some places.
+        same.at = finding.at && [...new Set([...same.at, ...finding.at])];
       }
     }
-    grouped.set(fn, seen);
   }
-  for (const findings of grouped.values()) {
+  const grouped = new Map<string, Finding[]>();
+  for (const [fn, group] of groups) {
+    const findings = group.findings.map(({ at, ...finding }) =>
+      at && at.length < group.at.size
+        ? { ...finding, message: `${places(at)}: ${finding.message}` }
+        : finding,
+    );
     findings.sort((a, b) => compare(a.message, b.message));
+    grouped.set(fn, findings);
   }
   return grouped;
+}
+
+/** Names up to three places, and counts the rest. */
+function places(at: string[]): string {
+  const sorted = at.toSorted(compare);
+  if (sorted.length <= 3) return sorted.join(", ");
+  return `${sorted.slice(0, 3).join(", ")} and ${sorted.length - 3} more`;
 }
 
 // A fixed locale orders strings the same way on every machine, unlike

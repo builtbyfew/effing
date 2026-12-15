@@ -15,7 +15,7 @@ export const propsSchema = z.object({
   fontSize: z.number().int().min(1),
   fontFamily: z.enum(["Inter", "Roboto", "Open Sans"]).optional(),
   fontColor: z.string().optional(),
-  typingFrameCount: z.number().int().min(10).optional(),
+  typingFrameCount: z.number().int().min(1).optional(),
   blinkingFrameCount: z.number().int().min(0).optional(),
   horizontalAlignment: z.enum(["left", "center", "right"]).optional(),
   verticalAlignment: z.enum(["top", "center", "bottom"]).optional(),

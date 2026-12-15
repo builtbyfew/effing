@@ -2,10 +2,41 @@ import { describe, expect, test } from "vitest";
 import {
   defaultOutputPath,
   ffsRenderArgs,
+  groupReports,
   runRender,
   targetUrl,
   variantSlug,
 } from "./render";
+
+describe("groupReports", () => {
+  test("groups runs by fn and size in a stable order, each finding once", () => {
+    const at = (id: string, width: number, ...messages: string[]) => ({
+      kind: "annie" as const,
+      id,
+      width,
+      height: 100,
+      findings: messages.map((message) => ({
+        severity: "warning" as const,
+        message,
+      })),
+    });
+    const grouped = groupReports([
+      at("b", 100, "z", "a"),
+      at("a", 200, "x"),
+      at("b", 100, "a", "m"),
+      at("a", 100),
+    ]);
+
+    expect([...grouped]).toEqual([
+      ["annie 'a' at 100×100", []],
+      ["annie 'a' at 200×100", [{ severity: "warning", message: "x" }]],
+      [
+        "annie 'b' at 100×100",
+        ["a", "m", "z"].map((message) => ({ severity: "warning", message })),
+      ],
+    ]);
+  });
+});
 
 describe("variantSlug", () => {
   test("keeps ASCII letters and digits, dashing the rest", () => {

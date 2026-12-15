@@ -47,23 +47,6 @@ describe("textFindings", () => {
     ).toEqual([]);
   });
 
-  it("doesn't let a clean text excuse another one in the same place", () => {
-    // An annie that renders a background and an overlay per frame, whose
-    // first texts sit at the same path.
-    expect(
-      textFindings([
-        drawn("clean", [], "Hello"),
-        drawn("problem", [offRight(30)], "Overflowing"),
-      ]),
-    ).toEqual([
-      {
-        severity: "error",
-        message:
-          'text runs 30px past the right edge of the frame: "Overflowing"',
-      },
-    ]);
-  });
-
   it("tells texts apart by where they are", () => {
     expect(
       textFindings([

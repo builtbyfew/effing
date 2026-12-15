@@ -306,8 +306,8 @@ export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
   // Runs report as they finish, which differs from render to render.
   reports = reports.toSorted(
     (a, b) =>
-      a.kind.localeCompare(b.kind) ||
-      a.id.localeCompare(b.id) ||
+      compare(a.kind, b.kind) ||
+      compare(a.id, b.id) ||
       a.width - b.width ||
       a.height - b.height,
   );
@@ -327,13 +327,14 @@ export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
     grouped.set(fn, seen);
   }
   for (const findings of grouped.values()) {
-    findings.sort(
-      (a, b) =>
-        Number(b.severity === "error") - Number(a.severity === "error") ||
-        a.message.localeCompare(b.message),
-    );
+    findings.sort((a, b) => compare(a.message, b.message));
   }
   return grouped;
+}
+
+/** Orders strings the same way on every machine, unlike localeCompare. */
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /** Prints what was found in `fn`, if anything; returns how many errors. */

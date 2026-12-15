@@ -107,8 +107,8 @@ function reportingAnnie(
           for (;;) {
             const next = await runs.run(renders, () => iterator.next());
             if (next.done) break;
-            formats.add(frameFormat(next.value));
             taken = true;
+            formats.add(frameFormat(next.value));
             yield next.value;
             taken = false;
           }
@@ -143,7 +143,7 @@ function frameFindings(formats: Set<string>): Finding[] {
   if (known.length > 1) {
     return [
       error(
-        `frames mix ${known.join(" and ")}; FFS needs every frame of an annie in one format`,
+        `frames mix ${known.slice(0, -1).join(", ")} and ${known.at(-1)}; FFS needs every frame of an annie in one format`,
       ),
     ];
   }

@@ -1458,6 +1458,89 @@ describe("distributed rendering integration", () => {
       }
     },
   );
+
+  test.for([0, 0.5])(
+    "a fade past an annie's last frame plays over the held frame, with delay %s",
+    { timeout: 30000 },
+    async (delay) => {
+      // FFS holds an annie's last frame until its layer ends. Effects run on
+      // the layer's frames, so the held frame has to come before them: a
+      // fade-out that starts after a 3-frame annie has ended still fades
+      // it out, as it would if the annie repeated its last frame.
+      const tempDir = await createTestOutputDir(`annie-held-fade-${delay}`);
+      try {
+        const fps = 10;
+        const redPath = path.join(tempDir, "red.png");
+        await execFileP(renderFFmpegBin, [
+          "-y",
+          "-f",
+          "lavfi",
+          "-i",
+          `color=c=red:s=${smallWidth}x${smallHeight},format=rgb24`,
+          "-frames:v",
+          "1",
+          "-f",
+          "image2",
+          "-c:v",
+          "png",
+          redPath,
+        ]);
+        const red = await fs.readFile(redPath);
+        const anniePath = path.join(tempDir, "anim.tar");
+        await fs.writeFile(
+          anniePath,
+          await annieBuffer(
+            (async function* () {
+              for (let i = 0; i < 3; i++) yield red;
+            })(),
+          ),
+        );
+
+        const duration = 2;
+        const frames = await renderSmallFrames(tempDir, {
+          width: smallWidth,
+          height: smallHeight,
+          fps,
+          cover: "https://example.com/cover.png",
+          background: { type: "color", color: "black" },
+          segments: [
+            {
+              duration,
+              layers: [
+                {
+                  type: "animation",
+                  source: effieFileUrl(pathToFileURL(anniePath).toString()),
+                  delay,
+                  // Counted from the content's start, as effects are.
+                  effects: [
+                    {
+                      type: "fade-out",
+                      start: duration - delay - 1,
+                      duration: 1,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        });
+        expect(frames.length).toBe(fps * duration);
+
+        const redAt = (n: number) => frames[n][(18 * smallWidth + 32) * 3];
+        const first = delay * fps;
+        // Held at full strength until the fade starts, a second before the
+        // end, then fading out over the held frame.
+        for (let n = first; n < fps * (duration - 1); n++) {
+          expect(redAt(n), `frame ${n}: held`).toBeGreaterThan(200);
+        }
+        expect(redAt(fps * (duration - 0.5)), "half way").toBeGreaterThan(80);
+        expect(redAt(fps * (duration - 0.5)), "half way").toBeLessThan(170);
+        expect(redAt(fps * duration - 1), "last frame").toBeLessThan(60);
+      } finally {
+        await cleanupTestOutput(tempDir);
+      }
+    },
+  );
 });
 
 describe("scaled renders", () => {

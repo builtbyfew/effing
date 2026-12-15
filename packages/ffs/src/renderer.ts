@@ -625,7 +625,22 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
               IMAGE_LOOP_FILTER,
               trim,
             ]
-          : animationChainHead(trim, scaleFactor, isBase)),
+          : [
+              ...animationChainHead(trim, scaleFactor, isBase),
+              // An annie that ends before its layer does shows its last
+              // frame from then on. Effects run on the layer's frames, so
+              // that frame is held here, ahead of them: a fade or scroll
+              // past the annie's last frame plays out over the held frame,
+              // as it would over copies of it. fps= first, as tpad clones
+              // at the input frame rate (see holdLastFrame below).
+              ...(effectChain
+                ? [
+                    `fps=${this.effieData.fps}`,
+                    "tpad=stop=-1:stop_mode=clone",
+                    `trim=duration=${segment.duration - delay}`,
+                  ]
+                : []),
+            ]),
         ...(effectChain ? [effectChain] : []),
       ];
       if (isBase) {

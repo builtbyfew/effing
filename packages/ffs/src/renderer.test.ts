@@ -154,6 +154,31 @@ describe("EffieRenderer overlay enable window", () => {
     );
   });
 
+  test("an annie with effects holds its last frame ahead of them", () => {
+    const annie = (extra: object) => {
+      const effie = makeEffie({ delay: 2 });
+      effie.segments[0]!.layers[0] = {
+        type: "animation",
+        source: "https://example.com/anim.tar",
+        delay: 2,
+        ...extra,
+      };
+      // The layer's own chain, up to its label.
+      return buildFilterComplex(effie).match(
+        /\[\d+:v\][^;]*\[seg0_layer0\]/,
+      )?.[0];
+    };
+    // Held for the layer's 8 s (10 s less its delay), then faded, so the
+    // fade plays out over the held frame.
+    expect(
+      annie({ effects: [{ type: "fade-out", start: 7, duration: 1 }] }),
+    ).toMatch(
+      /trim=start=0:duration=8,fps=30,tpad=stop=-1:stop_mode=clone,trim=duration=8,fade=/,
+    );
+    // Without effects, the overlay holds the last frame: nothing to add.
+    expect(annie({})).not.toContain("stop_mode=clone");
+  });
+
   test("without delay, the layer feeds the overlay directly", () => {
     expect(filterComplex({})).not.toContain("tpad");
     expect(filterComplex({})).toContain("[bg_seg0][seg0_layer0]overlay=");

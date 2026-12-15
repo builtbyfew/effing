@@ -100,18 +100,20 @@ function reportingAnnie(
       );
       return (async function* () {
         const formats = new Set<string>();
-        let done = false;
+        // Set while a frame is out with the consumer: if the consumer stops
+        // there (the client went away), stop the fn's frames too.
+        let taken = false;
         try {
           for (;;) {
             const next = await runs.run(renders, () => iterator.next());
             if (next.done) break;
             formats.add(frameFormat(next.value));
+            taken = true;
             yield next.value;
+            taken = false;
           }
-          done = true;
         } finally {
-          // Abandoned (the client went away): stop the fn's frames too.
-          if (!done) await iterator.return?.();
+          if (taken) await iterator.return?.();
         }
         report({
           kind: "annie",
@@ -141,7 +143,7 @@ function frameFindings(formats: Set<string>): Finding[] {
   if (known.length > 1) {
     return [
       error(
-        `frames mix ${known.join(" and ")}; FFS can't decode the frames in the other formats, so encode every frame the same way`,
+        `frames mix ${known.join(" and ")}; FFS needs every frame of an annie in one format`,
       ),
     ];
   }

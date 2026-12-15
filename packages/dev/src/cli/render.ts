@@ -202,31 +202,36 @@ export async function runRender(
         : `${id}-${variantSlug(options.variant)}`;
     let output: string;
     let errors = 0;
-    if (ffsBin !== undefined) {
-      output = options.output ?? defaultOutputPath("effie", name);
-      // The effie is checked before FFS starts on it, and FFS renders the
-      // JSON that was checked, so the fn runs once.
-      const effie = await fetchEffie(url);
-      if (!options.skipValidation) {
-        const { findings, duration } = checkEffie(effie);
-        const length = duration === undefined ? "" : ` (${duration}s)`;
-        errors += printFindings(`effie '${id}'${length}`, findings);
-        if (errors > 0) {
-          throw new Error(
-            "Not rendering an effie with errors (--skip-validation renders it anyway).",
-          );
+    try {
+      if (ffsBin !== undefined) {
+        output = options.output ?? defaultOutputPath("effie", name);
+        // The effie is checked before FFS starts on it, and FFS renders the
+        // JSON that was checked, so the fn runs once.
+        const effie = await fetchEffie(url);
+        if (!options.skipValidation) {
+          const { findings, duration } = checkEffie(effie);
+          const length = duration === undefined ? "" : ` (${duration}s)`;
+          errors += printFindings(`effie '${id}'${length}`, findings);
+          if (errors > 0) {
+            throw new Error(
+              "Not rendering an effie with errors (--skip-validation renders it anyway).",
+            );
+          }
         }
+        await withJsonFile(effie, `${name}.json`, (file) =>
+          renderEffie(ffsBin, configDir, file, output, options),
+        );
+      } else {
+        output = await download(url, kind as FnKind, name, options.output);
       }
-      await withJsonFile(effie, (file) =>
-        renderEffie(ffsBin, configDir, file, output, options),
-      );
-    } else {
-      output = await download(url, kind as FnKind, name, options.output);
-    }
-    process.stderr.write(`wrote ${output}\n`);
-    await server.reported();
-    for (const [fn, findings] of groupReports(reports)) {
-      errors += printFindings(fn, findings);
+      process.stderr.write(`wrote ${output}\n`);
+    } finally {
+      // Also when the render failed: what the runs that finished got wrong
+      // (an effie's layers, say) may be why.
+      await server.reported();
+      for (const [fn, findings] of groupReports(reports)) {
+        errors += printFindings(fn, findings);
+      }
     }
     if (errors > 0) process.exitCode = 1;
   } finally {
@@ -276,14 +281,15 @@ async function fetchEffie(url: string): Promise<unknown> {
   return response.json();
 }
 
-/** Runs `use` with `data` written to a JSON file of its own. */
+/** Runs `use` with `data` written to a JSON file named `name`. */
 async function withJsonFile<T>(
   data: unknown,
+  name: string,
   use: (file: string) => Promise<T>,
 ): Promise<T> {
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "effing-"));
   try {
-    const file = path.join(dir, "effie.json");
+    const file = path.join(dir, name);
     await fs.promises.writeFile(file, JSON.stringify(data));
     return await use(file);
   } finally {
@@ -297,6 +303,14 @@ async function withJsonFile<T>(
  */
 export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
   const grouped = new Map<string, Finding[]>();
+  // Runs report as they finish, which differs from render to render.
+  reports = reports.toSorted(
+    (a, b) =>
+      a.kind.localeCompare(b.kind) ||
+      a.id.localeCompare(b.id) ||
+      a.width - b.width ||
+      a.height - b.height,
+  );
   for (const { kind, id, width, height, findings } of reports) {
     const fn = `${kind} '${id}' at ${width}×${height}`;
     const seen = grouped.get(fn) ?? [];
@@ -311,6 +325,13 @@ export function groupReports(reports: FnReport[]): Map<string, Finding[]> {
       }
     }
     grouped.set(fn, seen);
+  }
+  for (const findings of grouped.values()) {
+    findings.sort(
+      (a, b) =>
+        Number(b.severity === "error") - Number(a.severity === "error") ||
+        a.message.localeCompare(b.message),
+    );
   }
   return grouped;
 }

@@ -54,6 +54,7 @@ describe("runRender for effies", () => {
   // The effie the fn returns, and the one FFS was handed.
   let served: unknown;
   let rendered: unknown;
+  let ffsExitCode: number;
 
   beforeEach(() => {
     // renderEffie looks for the project-local ffs bin before spawning it.
@@ -68,6 +69,7 @@ describe("runRender for effies", () => {
     } as Awaited<ReturnType<typeof loadConfig>>);
     served = EFFIE;
     rendered = undefined;
+    ffsExitCode = 0;
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify(served))),
@@ -77,7 +79,7 @@ describe("runRender for effies", () => {
       const input = (args as string[])[1];
       rendered = JSON.parse(fs.readFileSync(input, "utf8"));
       const child = new EventEmitter();
-      setImmediate(() => child.emit("close", 0));
+      setImmediate(() => child.emit("close", ffsExitCode));
       return child as ReturnType<typeof spawn>;
     });
     vi.spyOn(process.stderr, "write").mockReturnValue(true);
@@ -110,7 +112,7 @@ describe("runRender for effies", () => {
     const [, args] = vi.mocked(spawn).mock.calls[0];
     expect(args).toEqual([
       "render",
-      expect.stringMatching(/effie\.json$/),
+      expect.stringMatching(/\/video-no-price\.json$/),
       "video-no-price.mp4",
     ]);
   });
@@ -139,6 +141,24 @@ describe("runRender for effies", () => {
       skipValidation: true,
     });
     expect(rendered).toEqual(served);
+  });
+
+  test("reports what its layers' runs got wrong when FFS fails", async () => {
+    const write = vi.mocked(process.stderr.write);
+    ffsExitCode = 1;
+    runReports.push({
+      kind: "annie",
+      id: "title",
+      width: 1080,
+      height: 1080,
+      findings: [{ severity: "error", message: "frames mix PNG and QOI" }],
+    });
+
+    await expect(
+      runRender("effie", "video", { output: "out.mp4" }),
+    ).rejects.toThrow("ffs render exited with code 1");
+    const printed = write.mock.calls.map(([chunk]) => String(chunk)).join("");
+    expect(printed).toContain("frames mix PNG and QOI");
   });
 
   test("reports what its layers' runs got wrong, and fails on errors", async () => {
@@ -190,7 +210,7 @@ describe("runRender for effies", () => {
     expect(bin).toBe(path.join(configDir, "node_modules/.bin/ffs"));
     expect(args).toEqual([
       "render",
-      expect.stringMatching(/effie\.json$/),
+      expect.stringMatching(/\/video\.json$/),
       "out.mp4",
       "--scale",
       "0.5",

@@ -127,7 +127,7 @@ program
   )
   .option(
     "--skip-validation",
-    "skip checking the effie and its schema validation, effie only",
+    "skip the effie check and FFS's schema validation, effie only",
   )
   .option(
     "--allow-local-files",

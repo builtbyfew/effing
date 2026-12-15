@@ -164,6 +164,72 @@ describe("reportingFnLoader", () => {
     expect(reports).toEqual([]);
   });
 
+  it("keeps the texts of runs at the same time apart", async () => {
+    const clean: CheckedText = {
+      ...overflowing,
+      status: "clean",
+      problems: [],
+    };
+    const { loader, reports } = reporting({
+      image: {
+        runner: async ({ props }: { props: { bad: boolean } }) => {
+          await new Promise((resolve) => setImmediate(resolve));
+          draw(props.bad ? overflowing : clean);
+          return PNG;
+        },
+      },
+    });
+    const mod = await loader.loadModule("image", "card");
+    await Promise.all([
+      mod.runner({ props: { bad: true }, bounds }),
+      mod.runner({ props: { bad: false }, bounds: { width: 1, height: 1 } }),
+    ]);
+
+    expect(reports.map((r) => [r.width, r.findings.length]).sort()).toEqual([
+      [1, 0],
+      [100, 1],
+    ]);
+  });
+
+  it("reports what frames drawn ahead of being asked for drew", async () => {
+    // Like tween, which starts drawing the next frames while one is out.
+    const drawFrame = async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+      draw(overflowing);
+      return QOI;
+    };
+    const { loader, reports } = reporting({
+      annie: {
+        runner: async function* () {
+          const ahead = [drawFrame(), drawFrame(), drawFrame()];
+          for (const frame of ahead) yield await frame;
+        },
+      },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.findings).toHaveLength(1);
+  });
+
+  it("doesn't report an annie run that fails midway", async () => {
+    const { loader, reports } = reporting({
+      annie: {
+        runner: async function* () {
+          yield QOI;
+          throw new Error("boom");
+        },
+      },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    const frames = mod.runner({ props: {}, bounds });
+
+    await expect(async () => {
+      for await (const frame of frames) void frame;
+    }).rejects.toThrow("boom");
+    expect(reports).toEqual([]);
+  });
+
   it("doesn't report a run that fails", async () => {
     const { loader, reports } = reporting({
       image: {

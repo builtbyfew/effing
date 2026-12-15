@@ -20,11 +20,12 @@ export type CheckedText = {
  * Findings for the texts drawn by one or more renders of a fn: one per text
  * and kind of problem. An animation draws a text in many frames, often moving
  * it in or out of view on purpose, so a frame that draws a text badly is
- * excused by one that draws it cleanly, as long as the clean one is at least
- * as long: a typewriter's first letters don't excuse a line that never fits.
- * A text is told apart by where it is in the element tree, not by what it
- * says, which can change from frame to frame (a counter, a typewriter); the
- * longest version is quoted.
+ * excused by one that draws the same text, or more of it, cleanly: a
+ * typewriter's first letters don't excuse a line that never fits, and a text
+ * drawn cleanly doesn't excuse another one drawn in the same place by another
+ * render. A text is told apart by where it is in the element tree, not by
+ * what it says, which can change from frame to frame (a counter, a
+ * typewriter); the longest version is quoted.
  */
 export function textFindings(texts: CheckedText[]): Finding[] {
   const byPath = new Map<string, CheckedText[]>();
@@ -35,12 +36,11 @@ export function textFindings(texts: CheckedText[]): Finding[] {
   }
   const findings: Finding[] = [];
   for (const all of byPath.values()) {
-    const clean = Math.max(
-      -1,
-      ...all.filter((t) => t.status === "clean").map((t) => t.text.length),
-    );
+    const clean = all.filter((t) => t.status === "clean").map((t) => t.text);
     const drawn = all.filter(
-      (t) => t.status !== "clean" && t.text.length > clean,
+      (t) =>
+        t.status !== "clean" &&
+        !clean.some((cleanText) => cleanText.startsWith(t.text)),
     );
     if (drawn.length === 0) continue;
     const quoted = quote(

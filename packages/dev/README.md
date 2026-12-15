@@ -121,7 +121,7 @@ npx --no effing render effie my-video -o out.mp4
 
 Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies a TAR of frames, and effies an MP4 — the latter requires `@effing/ffs` to be installed, since the render delegates to the project-local `ffs` bin.
 
-It also reports what's wrong with the render, like a linter, after the file is written:
+It also reports what's wrong with what it renders, like a linter: an effie before FFS starts on it, and images and annies (rendered on their own, or as the layers of an effie) once they're drawn.
 
 ```
 wrote promo.mp4
@@ -130,8 +130,18 @@ annie 'title' at 1080×1920:
   warning  frames are PNG, which takes 8–20× longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster
 ```
 
-- **Images and annies** (rendered on their own, or as the layers of an effie): text that spills out of the elements it's in, is cut off by `overflow: hidden`, runs past the edge of the frame, or is drawn entirely out of view. Text must fit inside the content box (inside the padding) of every element it's in, except that an element moved out of its place on purpose (positioned absolutely, offset with `top`, `right`, `bottom` or `left`, pulled by a negative margin, or transformed) may stick out of its parent, as a badge on a card's corner does; its text must then stay inside it, and inside the frame. Text shortened on purpose (`text-overflow: ellipsis`, `line-clamp`) is fine; text that bleeds off the frame on purpose, like a watermark, is reported too. An annie often moves text in or out of view, so a frame that draws a text badly is excused by one that draws it cleanly, as long as the clean one is at least as long (a typewriter's first letters don't excuse a line that never fits). This reads where `@effing/canvas` lays text out (in layout pixels), not the pixels drawn. An annie whose frames mix PNG, JPEG and QOI is an error (FFS can't decode the frames in the other formats), and PNG frames get a warning, since QOI encodes them much faster.
-- **Effies**, checked before FFS starts, so a broken composition fails in a moment rather than after the render: compositions FFS can't render or likely renders wrong. Errors: an invalid effie, a negative `delay`, a `delay` at or past the segment's end, a layer that's never visible (including one whose fade-in starts on, after or within half a frame of its last frame, or whose fade-out is over before it shows), an effect without a duration, a fade time FFmpeg can't read (negative, or written like `1e-7`). Warnings: a width or height that isn't even, a transition on the first segment, a transition shorter than a frame (FFS cuts instead), a segment squeezed between two transitions, a layer that only shows during a transition, an entry effect or motion that plays entirely under the incoming transition, an effect or motion that's cut off, never plays or is over before the layer shows, a scroll that ends before its layer does (it keeps going), audio fades longer than the audio plays, and unused sources. The effie's length is printed beside its name.
+**Images and annies.** Text that spills out of the elements it's in, is cut off by `overflow: hidden`, runs past the edge of the frame, or is drawn entirely out of view. This reads where `@effing/canvas` lays text out (in layout pixels), not the pixels drawn.
+
+- Text must fit inside the content box (inside the padding) of every element it's in. An element moved out of its place on purpose (positioned absolutely, offset with `top`, `right`, `bottom` or `left`, pulled by a negative margin, or transformed) may stick out of its parent, as a badge on a card's corner does; its text must then stay inside it, and inside the frame.
+- Text shortened on purpose (`text-overflow: ellipsis`, `line-clamp`) is fine. Text that bleeds off the frame on purpose, like a watermark, is reported too.
+- An annie often moves text in or out of view, so a frame that draws a text badly is excused by one that draws the same text, or more of it, cleanly. A typewriter's first letters don't excuse a line that never fits.
+- An image fn that renders more than once has each render checked on its own, so a render that only measures text is reported too if the text doesn't fit.
+- An annie whose frames mix PNG, JPEG and QOI is an error, since FFS needs every frame of an annie in one format. PNG frames get a warning: QOI encodes them much faster.
+
+**Effies.** Compositions FFS can't render or likely renders wrong, checked before FFS starts so a broken one fails in a moment rather than after the render. The effie's length is printed beside its name.
+
+- Errors: an invalid effie, a negative `delay`, a `delay` at or past the segment's end, a layer that's never visible (including one whose fade-in starts on, after or within half a frame of its last frame, or whose fade-out is over before it shows), an effect without a duration, a fade time FFmpeg can't read (negative, or written like `1e-7`).
+- Warnings: a width or height that isn't even, a transition on the first segment, a transition shorter than a frame (FFS cuts instead), a segment squeezed between two transitions, a layer that only shows during a transition, an entry effect or motion that plays entirely under the incoming transition, an effect or motion that's cut off, never plays or is over before the layer shows, a scroll that ends before its layer does (it keeps going), audio fades longer than the audio plays, and unused sources.
 
 An effie with errors isn't rendered (`--skip-validation` renders it anyway). Any other error makes the command exit with code 1 once the file is written; warnings don't.
 
@@ -145,7 +155,7 @@ An effie with errors isn't rendered (`--skip-validation` renders it anyway). Any
 | `--height <n>`             | Height in pixels (default: first entry in `dev.resolutions`).                           |
 | `-r, --resolution <label>` | Pick bounds from a `dev.resolutions` preset by label (e.g. `"9:16"`).                   |
 | `--scale <n>`              | Output scale factor, effie only (default: 1).                                           |
-| `--skip-validation`        | Skip checking the effie, and FFS's schema validation, effie only.                       |
+| `--skip-validation`        | Skip the effie check and FFS's schema validation, effie only.                           |
 | `--allow-local-files`      | Allow `file://` sources in the composition, effie only.                                 |
 
 ### `effing url`

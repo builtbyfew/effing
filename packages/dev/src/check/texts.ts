@@ -20,50 +20,65 @@ export type CheckedText = {
 
 type Problem = CheckedText["problems"][number];
 
-/** Moves of up to this many layout pixels are rounding, not motion. */
-const STILL = 1;
+/**
+ * A text drawn within this many layout pixels of where the frame before drew
+ * it holds still. A layout places an element that doesn't move in exactly the
+ * same place, so this only absorbs float noise: the end of an easing creeps
+ * by less than a pixel a frame, and still moves.
+ */
+const STILL = 0.01;
+
+/** A text as one frame draws it. */
+type Drawn = CheckedText & { frame: number };
 
 /**
- * Findings for the texts drawn by one or more renders of a fn: one per text
- * and kind of problem. An animation draws a text in many frames, often moving
- * it in or out of view on purpose, so a frame that draws a text badly is
- * excused by one that draws it cleanly, as long as the clean one is at least
- * as long: a typewriter's first letters don't excuse a line that never fits.
- * A text that moves through the edge it runs past is excused too (a value
- * rolling out of its slot, a title flying off the frame, whose clean frames
- * are another fn's), unless it comes to rest past it: in two frames it's
- * drawn the same size, but further in or out of that edge, and the last
- * frame that draws it hasn't stopped there.
- * A text is told apart by where it is in the element tree, not by what it
- * says, which can change from frame to frame (a counter, a typewriter); the
- * longest version is quoted. So in an annie that renders more than once per
- * frame, texts in the same place in two renders count as one, and a clean
- * one can excuse the other.
+ * Findings for the texts a fn draws: one per text and kind of problem.
+ * `frames` holds, for each frame (an image has one), the texts of each
+ * render the fn makes for it. A text is told apart by where it is in the
+ * element tree of its render (the first, second… of its frame), not by what
+ * it says, which can change from frame to frame (a counter, a typewriter);
+ * the longest version is quoted.
+ *
+ * An animation often moves a text into or out of view on purpose, so a text
+ * is only reported where it holds still with a problem: on two frames in a
+ * row, or on the last frame, which FFS holds until the layer ends (an image's
+ * one frame is its last). A frame that draws it with a problem while it moves
+ * or changes is excused by a frame that draws it cleanly, at least as long (a
+ * typewriter's first letters don't excuse a line that never fits), or when
+ * it moves across the edge it runs past (a value rolling out of its slot, a
+ * title flying off the frame) at least as far as it runs past that edge
+ * where it comes closest to clearing it.
  */
-export function textFindings(texts: CheckedText[]): Finding[] {
-  const byPath = new Map<string, CheckedText[]>();
-  for (const text of texts) {
-    const seen = byPath.get(text.path);
-    if (seen) seen.push(text);
-    else byPath.set(text.path, [text]);
+export function textFindings(frames: CheckedText[][][]): Finding[] {
+  const byPath = new Map<string, Drawn[]>();
+  for (const [frame, renders] of frames.entries()) {
+    for (const [r, texts] of renders.entries()) {
+      for (const text of texts) {
+        const key = `${r}:${text.path}`;
+        const seen = byPath.get(key);
+        const drawn = { ...text, frame };
+        if (seen) seen.push(drawn);
+        else byPath.set(key, [drawn]);
+      }
+    }
   }
+  const lastFrame = frames.length - 1;
   const findings: Finding[] = [];
   for (const all of byPath.values()) {
     const clean = Math.max(
       -1,
       ...all.filter((t) => t.status === "clean").map((t) => t.text.length),
     );
-    const drawn = all.filter(
-      (t) => t.status !== "clean" && t.text.length > clean,
-    );
-    if (drawn.length === 0) continue;
+    const bad = all.filter((t) => t.status !== "clean");
+    if (bad.length === 0) continue;
     const quoted = quote(
-      drawn.reduce((a, b) => (b.text.length > a.text.length ? b : a)).text,
+      bad.reduce((a, b) => (b.text.length > a.text.length ? b : a)).text,
     );
-    const shown = drawn.filter((text) => text.status === "problem");
+    const shown = bad.filter((text) => text.status === "problem");
     if (shown.length === 0) {
+      if (bad.every((t) => t.text.length <= clean)) continue;
       // Never visible at all: drawn entirely outside the frame or a clip.
-      const { kind, edge } = drawn.find((t) => t.problems[0])?.problems[0] ?? {
+      const { kind, edge } = bad.find((t) => t.problems[0])?.problems[0] ?? {
         kind: "off-frame",
         edge: "bottom",
       };
@@ -76,15 +91,11 @@ export function textFindings(texts: CheckedText[]): Finding[] {
       );
       continue;
     }
-    const worst = new Map<Problem["kind"], Problem>();
-    for (const problem of shown.flatMap((text) => text.problems)) {
-      const seen = worst.get(problem.kind);
-      if (!seen || problem.px > seen.px) worst.set(problem.kind, problem);
-    }
-    for (const kind of worst.keys()) {
-      if (movesThrough(all, kind)) worst.delete(kind);
-    }
-    for (const { kind, edge, px } of worst.values()) {
+    const kinds = new Set(shown.flatMap((t) => t.problems.map((p) => p.kind)));
+    for (const kind of kinds) {
+      const worst = reported(all, kind, clean, lastFrame);
+      if (!worst) continue;
+      const { edge, px } = worst;
       findings.push(
         error(
           kind === "overflow"
@@ -100,39 +111,76 @@ export function textFindings(texts: CheckedText[]): Finding[] {
 }
 
 /**
- * Whether a text moves through the edge it runs past with this kind of
- * problem: two of its frames with the problem draw it the same size, but
- * further across that edge; and the last two frames that draw it don't show
- * it held still past it (where the animation ends, which FFS holds).
+ * The problem of this kind to report for a text drawn in these frames, if
+ * any: the worst of those where it holds still, else the worst of those
+ * nothing excuses (see textFindings).
  */
-function movesThrough(frames: CheckedText[], kind: Problem["kind"]): boolean {
-  const across = (p: Problem) =>
-    p.edge === "top" || p.edge === "bottom" ? p.at.y : p.at.x;
-  // How far across each edge the text is drawn, by size.
-  const spans = new Map<string, { min: number; max: number }>();
-  let moves = false;
-  for (const p of frames.flatMap((text) => text.problems)) {
-    if (p.kind !== kind) continue;
-    const key = `${p.edge} ${Math.round(p.at.width)}x${Math.round(p.at.height)}`;
-    const span = spans.get(key) ?? { min: across(p), max: across(p) };
-    span.min = Math.min(span.min, across(p));
-    span.max = Math.max(span.max, across(p));
-    spans.set(key, span);
-    if (span.max - span.min > STILL) moves = true;
-  }
-  if (!moves) return false;
-  const shown = (text: CheckedText | undefined) =>
-    text?.status === "problem"
-      ? text.problems.find((p) => p.kind === kind)
+function reported(
+  drawn: Drawn[],
+  kind: Problem["kind"],
+  clean: number,
+  lastFrame: number,
+): Problem | undefined {
+  const problem = (t: Drawn | undefined) =>
+    t?.status === "problem"
+      ? t.problems.find((p) => p.kind === kind)
       : undefined;
-  const [a, b] = frames.slice(-2).map(shown);
-  return !(
-    a &&
-    b &&
+  const same = (a: Problem, b: Problem) =>
     a.edge === b.edge &&
     Math.abs(a.at.x - b.at.x) <= STILL &&
-    Math.abs(a.at.y - b.at.y) <= STILL
-  );
+    Math.abs(a.at.y - b.at.y) <= STILL &&
+    Math.abs(a.at.width - b.at.width) <= STILL &&
+    Math.abs(a.at.height - b.at.height) <= STILL;
+  const across = (p: Problem) =>
+    p.edge === "top" || p.edge === "bottom" ? p.at.y : p.at.x;
+  const sizeOf = (p: Problem) =>
+    `${p.edge} ${Math.round(p.at.width)}x${Math.round(p.at.height)}`;
+
+  // How far the text travels across each edge it runs past, at each size,
+  // and how close it gets to clearing it.
+  const travel = new Map<string, { min: number; max: number; px: number }>();
+  for (const t of drawn) {
+    const p = problem(t);
+    if (!p) continue;
+    const span = travel.get(sizeOf(p)) ?? {
+      min: across(p),
+      max: across(p),
+      px: p.px,
+    };
+    span.min = Math.min(span.min, across(p));
+    span.max = Math.max(span.max, across(p));
+    span.px = Math.min(span.px, p.px);
+    travel.set(sizeOf(p), span);
+  }
+
+  const still: Problem[] = [];
+  const unexcused: Problem[] = [];
+  for (const [i, t] of drawn.entries()) {
+    const p = problem(t);
+    if (!p) continue;
+    const neighbours = [drawn[i - 1], drawn[i + 1]].filter(
+      (n) => n !== undefined && Math.abs(n.frame - t.frame) === 1,
+    );
+    if (
+      t.frame === lastFrame ||
+      neighbours.some((n) => {
+        const q = problem(n);
+        return q !== undefined && same(p, q);
+      })
+    ) {
+      still.push(p);
+      continue;
+    }
+    const span = travel.get(sizeOf(p))!;
+    const crosses = span.max - span.min >= span.px;
+    if (!crosses && t.text.length > clean) unexcused.push(p);
+  }
+  const worst = (problems: Problem[]) =>
+    problems.reduce<Problem | undefined>(
+      (a, b) => (a && a.px >= b.px ? a : b),
+      undefined,
+    );
+  return worst(still) ?? worst(unexcused);
 }
 
 function quote(text: string): string {

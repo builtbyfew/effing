@@ -1,5 +1,5 @@
 import type { SKRSContext2D } from "@effing/skia";
-import type { TextLayoutResult } from "./text/index.ts";
+import type { TextLayoutResult, TextSegment } from "./text/index.ts";
 
 /**
  * Where `effing render` listens for the text a render draws: a function on
@@ -34,7 +34,10 @@ export type TextProblem = {
   kind: "overflow" | "clipped" | "off-frame";
   /** The edge it runs furthest past. */
   edge: "top" | "right" | "bottom" | "left";
-  /** How far, in layout pixels (the CSS pixels the element was styled in). */
+  /**
+   * How far, in layout pixels: the CSS pixels of the root the render was laid
+   * out in (a `transform: scale()` scales them).
+   */
   px: number;
   /**
    * Where the text is drawn, relative to the top-left corner of the box whose
@@ -67,7 +70,10 @@ export type CheckState = {
 
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
 
-/** Problems up to this many layout pixels are rounding, not bugs. */
+/**
+ * Problems up to this many layout pixels (as reported, rounded to whole
+ * pixels) are rounding, not bugs.
+ */
 const TOLERANCE = 1;
 
 /** The listener of the check this render runs in, if any. */
@@ -139,7 +145,7 @@ function overhang(
   ] as const;
   const worst = edges.reduce((a, b) => (b.px > a.px ? b : a));
   const px = worst.px / unit;
-  if (px <= tolerance) return null;
+  if (px <= tolerance || Math.round(px) <= tolerance) return null;
   return {
     edge: worst.edge,
     px: Math.round(px),
@@ -161,6 +167,24 @@ function outside(inner: Rect, outer: Rect): boolean {
   );
 }
 
+/**
+ * How far a line's letters reach from its left edge. The shaper adds letter
+ * spacing after every letter, the last one too, on the right: positive, it's
+ * blank space the line's width counts (unless an underline or a line-through
+ * is drawn along it); negative, the last letter reaches past the width by as
+ * much. Lines of cursive scripts such as Arabic get no letter spacing, and an
+ * ellipsis none after it, so with positive spacing such a line is taken a
+ * spacing short.
+ */
+function inkWidth(segment: TextSegment): number {
+  const { width, letterSpacing, textDecoration } = segment;
+  const decorated =
+    textDecoration !== undefined &&
+    /underline|line-through/.test(textDecoration);
+  if (letterSpacing > 0 && decorated) return width;
+  return Math.max(0, width - letterSpacing);
+}
+
 export function intersect(a: Rect, b: Rect): Rect {
   return {
     x0: Math.max(a.x0, b.x0),
@@ -175,10 +199,8 @@ export function intersect(a: Rect, b: Rect): Rect {
  * what they leave visible, against the content boxes it's laid out in and the
  * canvas. Its extent is its lines' width, and their height where the font
  * reaches into them: a tall line's leading is empty, and is no problem when
- * cut off. Nor is the letter spacing a line ends with, which the shaper adds
- * after its last letter too, on the right, and which draws nothing. (Cursive
- * scripts such as Arabic get no letter spacing, so a line of them is taken a
- * letter spacing short.)
+ * cut off. Its width leaves out the letter spacing a line ends with (see
+ * inkWidth).
  *
  * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
  */
@@ -193,11 +215,7 @@ export function checkText(
   const { segments } = layout;
   if (segments.length === 0 || layout.height <= 0) return;
   const left = Math.min(...segments.map((s) => s.x));
-  const right = Math.max(
-    ...segments.map(
-      (s) => s.x + Math.max(0, s.width - Math.max(0, s.letterSpacing)),
-    ),
-  );
+  const right = Math.max(...segments.map((s) => s.x + inkWidth(s)));
   const first = segments[0]!;
   const last = segments.at(-1)!;
   const top = Math.max(0, first.y - first.ascent);

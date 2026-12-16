@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { BUNDLED_SANS, loadFonts } from "../../comparison/_helpers/fonts.ts";
 import { Paragraph } from "@effing/skia/extensions";
@@ -253,6 +253,80 @@ describe("check listener", () => {
         px: 4,
         at: expect.any(Object),
       },
+    ]);
+  });
+
+  it("counts the letter spacing a line ends with where it draws", async () => {
+    const line = (letterSpacing: number) =>
+      new Paragraph("LABEL", {
+        fontFamily: BUNDLED_SANS,
+        fontSize: 20,
+        letterSpacing,
+        engine: "shaper",
+      }).layout(1000).lines[0]!;
+    const inBox = async (style: CSSProperties, width: number) =>
+      (
+        await check(
+          <div style={{ display: "flex", width: 300, height: 100 }}>
+            <div style={{ display: "flex", width }}>
+              <div
+                style={{
+                  ...text,
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                  ...style,
+                }}
+              >
+                LABEL
+              </div>
+            </div>
+          </div>,
+        )
+      )[0]!.problems;
+    // Negative, the last letter reaches past the line's width.
+    expect(await inBox({ letterSpacing: -8 }, line(-8).width)).toEqual([
+      { kind: "overflow", edge: "right", px: 8, at: expect.any(Object) },
+    ]);
+    // An underline is drawn along the spacing after the last letter.
+    expect(
+      await inBox(
+        { letterSpacing: 12, textDecoration: "underline" },
+        line(12).width - 10,
+      ),
+    ).toEqual([
+      { kind: "overflow", edge: "right", px: 10, at: expect.any(Object) },
+    ]);
+  });
+
+  it("doesn't report what rounds to a pixel or less", async () => {
+    const line = new Paragraph("LABEL", {
+      fontFamily: BUNDLED_SANS,
+      fontSize: 20,
+      engine: "shaper",
+    }).layout(1000).lines[0]!;
+    // Moved by a transform, which isn't rounded to whole pixels, to run
+    // `past` pixels past the frame's right edge.
+    const problems = async (past: number) =>
+      (
+        await check(
+          <div style={{ display: "flex", width: 300, height: 100 }}>
+            <div
+              style={{
+                ...text,
+                position: "absolute",
+                left: 0,
+                whiteSpace: "nowrap",
+                transform: `translateX(${300 - line.width + past}px)`,
+              }}
+            >
+              LABEL
+            </div>
+          </div>,
+        )
+      )[0]!.problems;
+    expect(await problems(1.4)).toEqual([]);
+    expect(await problems(1.6)).toEqual([
+      { kind: "off-frame", edge: "right", px: 2, at: expect.any(Object) },
     ]);
   });
 

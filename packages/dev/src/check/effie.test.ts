@@ -368,15 +368,19 @@ describe("checkEffie", () => {
                 effects: [
                   { type: "saturate-in", start: 0, duration: 0 },
                   { type: "scroll", direction: "up", duration: 0, distance: 1 },
+                  { type: "fade-out", start: 1, duration: 0 },
                 ],
+                motion: { type: "slide", direction: "left", duration: 0 },
               }),
             ],
           },
         ]),
       ),
     ).toEqual([
-      "error: segments[0].layers[0].effects[0] has no duration",
-      "error: segments[0].layers[0].effects[1] has no duration",
+      "warning: segments[0].layers[0].effects[0] has no duration, so it doesn't animate",
+      "error: segments[0].layers[0].effects[1] has no duration, so FFS can't render it",
+      "error: segments[0].layers[0].effects[2] has no duration, which FFmpeg's fade takes as its default of 25 frames",
+      "warning: segments[0].layers[0].motion has no duration, so it doesn't animate",
     ]);
   });
 
@@ -490,6 +494,37 @@ describe("checkEffie", () => {
     ]);
   });
 
+  it("flags a slide that leaves its layer off the frame", () => {
+    const slide = (extra: Record<string, unknown>) =>
+      layer({
+        delay: 1,
+        motion: { type: "slide", direction: "left", ...extra },
+      });
+    expect(
+      messages(
+        effie([
+          {
+            duration: 4,
+            layers: [
+              // Slides in after the layer is gone, or on its last frame.
+              slide({ start: 3.5 }),
+              slide({ start: 2.9667 }),
+              // Slides out before the layer shows from 2s.
+              { ...slide({ reverse: true, duration: 0.5 }), from: 2 },
+              // Half the frame's width away: some of the layer shows.
+              slide({ start: 3.5, distance: 0.5 }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].motion never plays: it starts 3.5s into the layer, after the layer is gone (3s), so the layer stays off the frame",
+      "error: segments[0].layers[1].motion never plays: it starts 2.967s into the layer, on the layer's last frame (2.967s), so the layer stays off the frame",
+      "error: segments[0].layers[2].motion is over before the layer shows: it ends 0.5s into the layer, which shows from 1s, so the layer stays off the frame",
+      "warning: segments[0].layers[3].motion never plays: it starts 3.5s into the layer, after the layer is gone (3s)",
+    ]);
+  });
+
   it("flags a scroll that ends before its layer", () => {
     const scroll = (duration: number) => ({
       type: "scroll",
@@ -512,7 +547,7 @@ describe("checkEffie", () => {
         ]),
       ),
     ).toEqual([
-      "warning: segments[0].layers[0].effects[0] scrolls for 2s but the layer shows for 4s, so it keeps scrolling past where it was meant to stop",
+      "warning: segments[0].layers[0].effects[0] scrolls for 2s but the layer lasts 4s from its delay, so it keeps scrolling past where it was meant to stop",
     ]);
   });
 

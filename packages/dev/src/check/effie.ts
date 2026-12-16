@@ -238,6 +238,7 @@ function checkLayer(
       return {
         at: `${at}.effects[${k}]`,
         type: effect.type,
+        offFrame: undefined,
         start: effect.type === "scroll" ? 0 : effect.start * fps,
         startFrame,
         end,
@@ -251,6 +252,7 @@ function checkLayer(
           {
             at: `${at}.motion`,
             type: "motion",
+            offFrame: offFrame(layer.motion),
             start: frames(layer.motion.start ?? 0),
             startFrame: frames(layer.motion.start ?? 0),
             end:
@@ -289,11 +291,27 @@ function checkLayer(
   const half = 0.5;
   // The first frame the layer shows, on the content's clock.
   const shows = first - delayFrame;
-  for (const { at: where, type, start, startFrame, end, endFrame } of timed) {
+  for (const {
+    at: where,
+    type,
+    offFrame: off,
+    start,
+    startFrame,
+    end,
+    endFrame,
+  } of timed) {
     // A negative fade start is reported above: FFS can't render it at all.
     if ((type === "fade-in" || type === "fade-out") && start < 0) continue;
     if (end <= start) {
-      findings.push(error(`${where} has no duration`));
+      findings.push(
+        type === "fade-in" || type === "fade-out"
+          ? error(
+              `${where} has no duration, which FFmpeg's fade takes as its default of 25 frames`,
+            )
+          : type === "scroll"
+            ? error(`${where} has no duration, so FFS can't render it`)
+            : warning(`${where} has no duration, so it doesn't animate`),
+      );
       continue;
     }
     if (type === "scroll") {
@@ -301,7 +319,7 @@ function checkLayer(
       if (end < contentEnd - 1 - half) {
         findings.push(
           warning(
-            `${where} scrolls for ${time(end)} but the layer shows for ${time(contentEnd)}, so it keeps scrolling past where it was meant to stop`,
+            `${where} scrolls for ${time(end)} but the layer lasts ${time(contentEnd)} from its delay, so it keeps scrolling past where it was meant to stop`,
           ),
         );
       }
@@ -310,10 +328,13 @@ function checkLayer(
     if (endFrame <= shows + 1e-6) {
       const before = `${where} is over before the layer shows: it ends ${time(endFrame)} into the layer, which shows from ${time(shows)}`;
       findings.push(
-        // After a fade-out the layer is transparent: it never shows.
+        // After a fade-out the layer is transparent, and after a slide out
+        // off the frame: it never shows.
         type === "fade-out"
           ? error(`${before}, so the layer stays transparent`)
-          : warning(before),
+          : off === "after"
+            ? error(`${before}, so the layer stays off the frame`)
+            : warning(before),
       );
       continue;
     }
@@ -339,6 +360,16 @@ function checkLayer(
       continue;
     }
     const startAt = fade ? startFrame : start;
+    // Before a slide in starts, and on its first frame, the layer is off the
+    // frame.
+    if (off === "before" && startAt >= contentEnd - 1) {
+      findings.push(
+        error(
+          `${where} never plays: it starts ${time(startAt)} into the layer, ${startAt >= contentEnd ? `after the layer is gone (${time(contentEnd)})` : `on the layer's last frame (${time(contentEnd - 1)})`}, so the layer stays off the frame`,
+        ),
+      );
+      continue;
+    }
     if (startAt >= contentEnd) {
       const never = `${where} never plays: it starts ${time(startAt)} into the layer, after the layer is gone (${time(contentEnd)})`;
       findings.push(
@@ -373,6 +404,20 @@ function checkLayer(
     }
   }
   return { findings, contentFrames: contentEnd };
+}
+
+/**
+ * Where a motion leaves its layer entirely off the frame: before it starts
+ * (a slide in from a full frame's distance or more) or after it ends (a
+ * slide out as far).
+ */
+function offFrame(
+  motion: NonNullable<Layer["motion"]>,
+): "before" | "after" | undefined {
+  if (motion.type !== "slide" || Math.abs(motion.distance ?? 1) < 1) {
+    return undefined;
+  }
+  return motion.reverse ? "after" : "before";
 }
 
 /**

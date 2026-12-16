@@ -293,16 +293,17 @@ function checkLayer(
   const shows = first - delayFrame;
   // A slide moves the layer a frame's width (or height) or more off the
   // frame: one sliding in may not have come onto it by the layer's last
-  // frame, and one sliding out may be off it before the layer shows.
+  // frame, and one sliding out may be off it before the layer shows. A
+  // layer wider than the frame (a pan) can still show.
   const slide = layer.motion?.type === "slide" ? layer.motion : undefined;
   const stuck = !slide
     ? undefined
     : slide.reverse
       ? slideOffset(slide, shows / fps) >= 1
-        ? `leaves the layer off the frame: it has slid off by the time the layer shows (${time(shows)})`
+        ? `has slid off the frame by the time the layer shows (${time(shows)}): a layer no bigger than the frame never shows`
         : undefined
       : slideOffset(slide, (contentEnd - 1) / fps) >= 1
-        ? `leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (${time(contentEnd - 1)})`
+        ? `hasn't slid onto the frame by the layer's last frame (${time(contentEnd - 1)}): a layer no bigger than the frame never shows`
         : undefined;
   for (const {
     at: where,
@@ -337,7 +338,8 @@ function checkLayer(
       );
     }
     if (type === "motion" && stuck) {
-      findings.push(error(`${where} ${stuck}`));
+      // Only a warning: the layer's size isn't known here.
+      findings.push(warning(`${where} ${stuck}`));
       continue;
     }
     if (duration <= 0) continue;

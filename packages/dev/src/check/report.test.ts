@@ -85,7 +85,7 @@ describe("reportingFnLoader", () => {
         findings: [
           {
             severity: "error",
-            message: 'text overflows its box by 12px at the right: "Too long"',
+            message: `text spills out of the elements it's in by 12px at the right: "Too long"`,
           },
         ],
       },
@@ -117,7 +117,7 @@ describe("reportingFnLoader", () => {
       [
         {
           severity: "error",
-          message: 'text overflows its box by 12px at the right: "Too long"',
+          message: `text spills out of the elements it's in by 12px at the right: "Too long"`,
         },
       ],
     ]);
@@ -187,7 +187,7 @@ describe("reportingFnLoader", () => {
 
       expect(reports[0]).toMatchObject({ frames: frames.length, repeats: 0 });
       expect(reports[0]!.findings.map((f) => f.message)).toEqual([
-        expect.stringMatching(/^text overflows/),
+        expect.stringMatching(/^text spills out/),
       ]);
     }
   });

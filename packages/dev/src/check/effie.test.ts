@@ -526,16 +526,16 @@ describe("checkEffie", () => {
         ]),
       ),
     ).toEqual([
-      "error: segments[0].layers[0].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
-      "error: segments[0].layers[1].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
-      "error: segments[0].layers[2].motion leaves the layer off the frame: it has slid off by the time the layer shows (1s)",
+      "warning: segments[0].layers[0].motion hasn't slid onto the frame by the layer's last frame (2.967s): a layer no bigger than the frame never shows",
+      "warning: segments[0].layers[1].motion hasn't slid onto the frame by the layer's last frame (2.967s): a layer no bigger than the frame never shows",
+      "warning: segments[0].layers[2].motion has slid off the frame by the time the layer shows (1s): a layer no bigger than the frame never shows",
       "warning: segments[0].layers[3].motion never plays: it starts 3.5s into the layer, after the layer is gone (3s)",
-      "error: segments[0].layers[4].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
+      "warning: segments[0].layers[4].motion hasn't slid onto the frame by the layer's last frame (2.967s): a layer no bigger than the frame never shows",
       "warning: segments[0].layers[5].motion is cut off: it runs until 3.5s into the layer, but the layer is gone after 3s",
       "warning: segments[0].layers[6].motion has no duration, so it doesn't animate",
-      "error: segments[0].layers[6].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
+      "warning: segments[0].layers[6].motion hasn't slid onto the frame by the layer's last frame (2.967s): a layer no bigger than the frame never shows",
       "warning: segments[0].layers[7].motion has no duration, so it doesn't animate",
-      "error: segments[0].layers[7].motion leaves the layer off the frame: it has slid off by the time the layer shows (1s)",
+      "warning: segments[0].layers[7].motion has slid off the frame by the time the layer shows (1s): a layer no bigger than the frame never shows",
     ]);
   });
 

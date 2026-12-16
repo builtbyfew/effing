@@ -103,7 +103,7 @@ export function textFindings(
       findings.push(
         error(
           kind === "overflow"
-            ? `text overflows its box by ${px}px at the ${edge}: ${quoted}`
+            ? `text spills out of the elements it's in by ${px}px at the ${edge}: ${quoted}`
             : kind === "clipped"
               ? `text is cut off ${px}px at the ${edge} by overflow: hidden: ${quoted}`
               : `text runs ${px}px past the ${edge} edge of the frame: ${quoted}`,

@@ -193,7 +193,8 @@ export function effectHoldFrames(
   let end = 0;
   for (const effect of effects) {
     if (effect.type === "scroll") return layerFrames;
-    end = Math.max(end, effect.start + effect.duration);
+    // A negative duration ends at the start (a saturation then jumps).
+    end = Math.max(end, effect.start, effect.start + effect.duration);
   }
   return Math.min(Math.ceil(end * fps) + 1, layerFrames);
 }

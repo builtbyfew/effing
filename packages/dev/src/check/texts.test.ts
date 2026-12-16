@@ -87,7 +87,7 @@ describe("textFindings", () => {
     ).toEqual([
       {
         severity: "error",
-        message: 'text overflows its box by 12px at the bottom: "Bye"',
+        message: `text spills out of the elements it's in by 12px at the bottom: "Bye"`,
       },
     ]);
   });
@@ -186,8 +186,7 @@ describe("textFindings", () => {
       ).toEqual([
         {
           severity: "error",
-          message:
-            'text overflows its box by 20px at the right: "Hello, world"',
+          message: `text spills out of the elements it's in by 20px at the right: "Hello, world"`,
         },
       ]);
     });

@@ -30,10 +30,10 @@ export function registerFont(font: FontData): void {
   const previous = registeredFonts.get(key);
   if (previous && sameBytes(previous, buffer)) return;
 
-  // A face registered without descriptors counts as a normal one, so every
-  // face gets its weight and style. A variable font claims its weight axis
-  // (within the 1-1000 that @font-face allows), so a weight draws its own
-  // instance rather than a synthesized bold.
+  // Every face gets the FontData's weight and style as its descriptors, so it
+  // matches as declared, whatever the file says. A variable font claims its
+  // weight axis (within the 1-1000 that @font-face allows), so a weight draws
+  // its own instance rather than a synthesized bold.
   const range = weightAxisRange(buffer);
   const style = font.style;
   let registered = range
@@ -67,7 +67,7 @@ function clampWeight(weight: number): number {
  * @param nameAlias - Optional font family name override
  * @param descriptors - Optional `@font-face` descriptors (`weight`, `style`,
  *   `stretch`). A family's faces are matched by them; a face registered
- *   without any counts as a normal one.
+ *   without any declares the file's own weight and style.
  */
 export function registerFontFromPath(
   path: string,

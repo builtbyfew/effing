@@ -9,7 +9,7 @@ import { weightAxisRange } from "../src/jsx/font-axes.ts";
 
 // ---------------------------------------------------------------------------
 // @effing/skia matches a family's registered faces by their @font-face
-// descriptors, and a face registered without any counts as a normal one.
+// descriptors, and a face registered without any declares its file's own.
 // registerFont passes each FontData's weight and style (a variable font's
 // whole weight axis), and registerFontFromPath takes them as its third
 // argument. Every scenario registers under its own family name.

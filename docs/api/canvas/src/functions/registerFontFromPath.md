@@ -32,7 +32,7 @@ Optional font family name override
 
 Optional `@font-face` descriptors (`weight`, `style`,
   `stretch`). A family's faces are matched by them; a face registered
-  without any counts as a normal one.
+  without any declares the file's own weight and style.
 
 ## Returns
 

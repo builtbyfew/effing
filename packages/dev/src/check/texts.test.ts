@@ -2,13 +2,23 @@ import { describe, expect, it } from "vitest";
 import { textFindings } from "./texts";
 import type { CheckedText } from "./texts";
 
+type Problem = CheckedText["problems"][number];
+
+/** Where a problem's text is drawn, unless a test says: in the same place. */
+const still = { x: 0, y: 0, width: 50, height: 20 };
+
 function drawn(
   status: CheckedText["status"],
-  problems: CheckedText["problems"] = [],
+  problems: (Omit<Problem, "at"> & { at?: Problem["at"] })[] = [],
   text = "Hello",
   path = "div[0]>text[0]",
 ): CheckedText {
-  return { path, text, status, problems };
+  return {
+    path,
+    text,
+    status,
+    problems: problems.map((p) => ({ at: still, ...p })),
+  };
 }
 
 const offRight = (px: number) =>
@@ -138,5 +148,96 @@ describe("textFindings", () => {
       drawn("problem", [offRight(5)], `${"word ".repeat(30)}\n end`),
     ]);
     expect(finding!.message).toMatch(/: "(word ){11}word…"$/);
+  });
+  describe("a text that moves through the edge it runs past", () => {
+    // Cut off at the top of its slot by `cut` px, its full size drawn.
+    const cutTop = (cut: number) =>
+      ({
+        kind: "clipped",
+        edge: "top",
+        px: cut,
+        at: { x: 0, y: -cut, width: 50, height: 20 },
+      }) as const;
+
+    it("is excused while it rolls out of view", () => {
+      expect(
+        textFindings([
+          drawn("problem", [cutTop(4)]),
+          drawn("problem", [cutTop(12)]),
+          drawn("problem", [cutTop(18)]),
+        ]),
+      ).toEqual([]);
+    });
+
+    it("is excused when it stays drawn, out of view, at the end", () => {
+      expect(
+        textFindings([
+          drawn("problem", [cutTop(8)]),
+          drawn("problem", [cutTop(16)]),
+          drawn("hidden", [cutTop(20)]),
+          drawn("hidden", [cutTop(20)]),
+        ]),
+      ).toEqual([]);
+    });
+
+    it("is reported when it comes to rest cut off", () => {
+      expect(
+        textFindings([
+          drawn("problem", [cutTop(16)]),
+          drawn("problem", [cutTop(8)]),
+          drawn("problem", [cutTop(5)]),
+          drawn("problem", [cutTop(5)]),
+        ]),
+      ).toEqual([
+        {
+          severity: "error",
+          message:
+            'text is cut off 16px at the top by overflow: hidden: "Hello"',
+        },
+      ]);
+    });
+
+    it("is reported when it only moves along the edge", () => {
+      const sliding = (x: number) =>
+        ({ ...cutTop(5), at: { ...cutTop(5).at, x } }) as const;
+      expect(
+        textFindings([
+          drawn("problem", [sliding(0)]),
+          drawn("problem", [sliding(30)]),
+          drawn("problem", [sliding(60)]),
+        ]),
+      ).toEqual([
+        {
+          severity: "error",
+          message:
+            'text is cut off 5px at the top by overflow: hidden: "Hello"',
+        },
+      ]);
+    });
+
+    it("doesn't excuse a text that grows past the edge", () => {
+      // A typewriter: the same place, longer each frame.
+      const typed = (width: number) =>
+        ({
+          kind: "overflow",
+          edge: "right",
+          px: width - 40,
+          at: { x: 0, y: 0, width, height: 20 },
+        }) as const;
+      expect(
+        textFindings([
+          drawn("problem", [typed(45)], "Hello, w"),
+          drawn("problem", [typed(52)], "Hello, wor"),
+          drawn("problem", [typed(60)], "Hello, world"),
+          drawn("problem", [typed(60)], "Hello, world"),
+        ]),
+      ).toEqual([
+        {
+          severity: "error",
+          message:
+            'text overflows its box by 20px at the right: "Hello, world"',
+        },
+      ]);
+    });
   });
 });

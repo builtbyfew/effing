@@ -36,6 +36,13 @@ export type TextProblem = {
   edge: "top" | "right" | "bottom" | "left";
   /** How far, in layout pixels (the CSS pixels the element was styled in). */
   px: number;
+  /**
+   * Where the text is drawn, relative to the top-left corner of the box whose
+   * edge it runs past (the clip, the content box or the frame), in layout
+   * pixels: so a check can tell a text that moves through that edge, as an
+   * annie rolls it into or out of view, from one that stays past it.
+   */
+  at: { x: number; y: number; width: number; height: number };
 };
 
 export type CheckListener = (texts: CheckedText[]) => void;
@@ -132,7 +139,17 @@ function overhang(
   ] as const;
   const worst = edges.reduce((a, b) => (b.px > a.px ? b : a));
   const px = worst.px / unit;
-  return px > tolerance ? { edge: worst.edge, px: Math.round(px) } : null;
+  if (px <= tolerance) return null;
+  return {
+    edge: worst.edge,
+    px: Math.round(px),
+    at: {
+      x: (inner.x0 - outer.x0) / unit,
+      y: (inner.y0 - outer.y0) / unit,
+      width: (inner.x1 - inner.x0) / unit,
+      height: (inner.y1 - inner.y0) / unit,
+    },
+  };
 }
 
 function outside(inner: Rect, outer: Rect): boolean {
@@ -158,7 +175,10 @@ export function intersect(a: Rect, b: Rect): Rect {
  * what they leave visible, against the content boxes it's laid out in and the
  * canvas. Its extent is its lines' width, and their height where the font
  * reaches into them: a tall line's leading is empty, and is no problem when
- * cut off.
+ * cut off. Nor is the letter spacing a line ends with, which the shaper adds
+ * after its last letter too, on the right, and which draws nothing. (Cursive
+ * scripts such as Arabic get no letter spacing, so a line of them is taken a
+ * letter spacing short.)
  *
  * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
  */
@@ -173,7 +193,11 @@ export function checkText(
   const { segments } = layout;
   if (segments.length === 0 || layout.height <= 0) return;
   const left = Math.min(...segments.map((s) => s.x));
-  const right = Math.max(...segments.map((s) => s.x + s.width));
+  const right = Math.max(
+    ...segments.map(
+      (s) => s.x + Math.max(0, s.width - Math.max(0, s.letterSpacing)),
+    ),
+  );
   const first = segments[0]!;
   const last = segments.at(-1)!;
   const top = Math.max(0, first.y - first.ascent);

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ReactNode } from "react";
 
 import { BUNDLED_SANS, loadFonts } from "../../comparison/_helpers/fonts.ts";
+import { Paragraph } from "@effing/skia/extensions";
+
 import { createCanvas, renderReactElement } from "../index.ts";
 import type { CheckedText } from "./check.ts";
 
@@ -76,7 +78,12 @@ describe("check listener", () => {
     expect(texts).toHaveLength(1);
     expect(texts[0]!.status).toBe("problem");
     expect(texts[0]!.problems).toEqual([
-      { kind: "off-frame", edge: "right", px: expect.any(Number) },
+      {
+        kind: "off-frame",
+        edge: "right",
+        px: expect.any(Number),
+        at: expect.any(Object),
+      },
     ]);
     expect(texts[0]!.problems[0]!.px).toBeGreaterThan(10);
   });
@@ -104,7 +111,12 @@ describe("check listener", () => {
       </div>,
     );
     expect(texts[0]!.problems).toEqual([
-      { kind: "overflow", edge: "right", px: expect.any(Number) },
+      {
+        kind: "overflow",
+        edge: "right",
+        px: expect.any(Number),
+        at: expect.any(Object),
+      },
     ]);
   });
 
@@ -128,7 +140,14 @@ describe("check listener", () => {
     );
     expect(texts.map((t) => t.problems)).toEqual([
       [],
-      [{ kind: "overflow", edge: "bottom", px: expect.any(Number) }],
+      [
+        {
+          kind: "overflow",
+          edge: "bottom",
+          px: expect.any(Number),
+          at: expect.any(Object),
+        },
+      ],
     ]);
   });
 
@@ -203,6 +222,70 @@ describe("check listener", () => {
     expect(texts[0]!.status).toBe("clean");
   });
 
+  it("doesn't count the letter spacing after a line's last letter", async () => {
+    // The spacing follows every letter, the last one too, where it draws
+    // nothing: a box as wide as the letters fits them.
+    const spaced = {
+      ...text,
+      letterSpacing: 12,
+      whiteSpace: "nowrap",
+    } as const;
+    await check(<div style={spaced}>LABEL</div>);
+    const line = new Paragraph("LABEL", {
+      fontFamily: BUNDLED_SANS,
+      fontSize: 20,
+      letterSpacing: 12,
+      engine: "shaper",
+    }).layout(1000).lines[0]!;
+    const inBox = (width: number) =>
+      check(
+        <div style={{ display: "flex", width: 300, height: 100 }}>
+          <div style={{ display: "flex", width }}>
+            <div style={{ ...spaced, flexShrink: 0 }}>LABEL</div>
+          </div>
+        </div>,
+      );
+    expect((await inBox(line.width - 10))[0]!.status).toBe("clean");
+    expect((await inBox(line.width - 16))[0]!.problems).toEqual([
+      {
+        kind: "overflow",
+        edge: "right",
+        px: 4,
+        at: expect.any(Object),
+      },
+    ]);
+  });
+
+  it("says where a cut off text is drawn, against its clip", async () => {
+    const rolled = async (y: number) =>
+      (
+        await check(
+          <div style={{ display: "flex", width: 300, height: 100 }}>
+            <div
+              style={{
+                display: "flex",
+                marginLeft: 20,
+                marginTop: 30,
+                height: 24,
+                overflow: "hidden",
+              }}
+            >
+              <div style={{ ...text, transform: `translateY(${y}px)` }}>
+                42 km
+              </div>
+            </div>
+          </div>,
+        )
+      )[0]!.problems[0]!;
+    const [a, b] = [await rolled(-6), await rolled(-14)];
+    expect(a).toMatchObject({ kind: "clipped", edge: "top" });
+    expect(b).toMatchObject({ kind: "clipped", edge: "top" });
+    expect(a.at.x).toBeCloseTo(b.at.x, 5);
+    expect(a.at.y - b.at.y).toBeCloseTo(8, 5);
+    expect(a.at.width).toBeCloseTo(b.at.width, 5);
+    expect(a.at.height).toBeCloseTo(b.at.height, 5);
+  });
+
   it("reports text cut off by an overflow: hidden ancestor", async () => {
     const texts = await check(
       <div style={{ display: "flex", width: 300, height: 100 }}>
@@ -229,7 +312,12 @@ describe("check listener", () => {
       </div>,
     );
     expect(texts[0]!.problems).toEqual([
-      { kind: "clipped", edge: "bottom", px: expect.any(Number) },
+      {
+        kind: "clipped",
+        edge: "bottom",
+        px: expect.any(Number),
+        at: expect.any(Object),
+      },
     ]);
   });
 
@@ -242,7 +330,12 @@ describe("check listener", () => {
       </div>,
     );
     expect(texts[0]!.problems).toEqual([
-      { kind: "clipped", edge: "right", px: expect.any(Number) },
+      {
+        kind: "clipped",
+        edge: "right",
+        px: expect.any(Number),
+        at: expect.any(Object),
+      },
     ]);
   });
 
@@ -256,7 +349,12 @@ describe("check listener", () => {
       { height: 400 },
     );
     expect(texts[0]!.problems).toEqual([
-      { kind: "overflow", edge: "bottom", px: expect.any(Number) },
+      {
+        kind: "overflow",
+        edge: "bottom",
+        px: expect.any(Number),
+        at: expect.any(Object),
+      },
     ]);
   });
 

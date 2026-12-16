@@ -17,7 +17,14 @@ const overflowing: CheckedText = {
   path: "div[0]>text[0]",
   text: "Too long",
   status: "problem",
-  problems: [{ kind: "overflow", edge: "right", px: 12 }],
+  problems: [
+    {
+      kind: "overflow",
+      edge: "right",
+      px: 12,
+      at: { x: 0, y: 0, width: 112, height: 20 },
+    },
+  ],
 };
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0]);

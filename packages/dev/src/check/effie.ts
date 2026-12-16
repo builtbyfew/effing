@@ -238,7 +238,7 @@ function checkLayer(
       return {
         at: `${at}.effects[${k}]`,
         type: effect.type,
-        offFrame: undefined,
+        duration: effect.duration,
         start: effect.type === "scroll" ? 0 : effect.start * fps,
         startFrame,
         end,
@@ -252,7 +252,7 @@ function checkLayer(
           {
             at: `${at}.motion`,
             type: "motion",
-            offFrame: offFrame(layer.motion),
+            duration: layer.motion.duration ?? 1,
             start: frames(layer.motion.start ?? 0),
             startFrame: frames(layer.motion.start ?? 0),
             end:
@@ -291,10 +291,23 @@ function checkLayer(
   const half = 0.5;
   // The first frame the layer shows, on the content's clock.
   const shows = first - delayFrame;
+  // A slide moves the layer a frame's width (or height) or more off the
+  // frame: one sliding in may not have come onto it by the layer's last
+  // frame, and one sliding out may be off it before the layer shows.
+  const slide = layer.motion?.type === "slide" ? layer.motion : undefined;
+  const stuck = !slide
+    ? undefined
+    : slide.reverse
+      ? slideOffset(slide, shows / fps) >= 1
+        ? `leaves the layer off the frame: it has slid off by the time the layer shows (${time(shows)})`
+        : undefined
+      : slideOffset(slide, (contentEnd - 1) / fps) >= 1
+        ? `leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (${time(contentEnd - 1)})`
+        : undefined;
   for (const {
     at: where,
     type,
-    offFrame: off,
+    duration,
     start,
     startFrame,
     end,
@@ -302,7 +315,17 @@ function checkLayer(
   } of timed) {
     // A negative fade start is reported above: FFS can't render it at all.
     if ((type === "fade-in" || type === "fade-out") && start < 0) continue;
-    if (end <= start) {
+    if (duration < 0) {
+      findings.push(
+        type === "fade-in" || type === "fade-out"
+          ? error(
+              `${where} has a negative duration (${duration}s), which FFmpeg's fade rejects`,
+            )
+          : warning(
+              `${where} has a negative duration (${duration}s), so it doesn't play as meant`,
+            ),
+      );
+    } else if (duration === 0) {
       findings.push(
         type === "fade-in" || type === "fade-out"
           ? error(
@@ -312,8 +335,12 @@ function checkLayer(
             ? error(`${where} has no duration, so FFS can't render it`)
             : warning(`${where} has no duration, so it doesn't animate`),
       );
+    }
+    if (type === "motion" && stuck) {
+      findings.push(error(`${where} ${stuck}`));
       continue;
     }
+    if (duration <= 0) continue;
     if (type === "scroll") {
       // Frame n is n / end of the way, so it lands by the last frame.
       if (end < contentEnd - 1 - half) {
@@ -328,13 +355,10 @@ function checkLayer(
     if (endFrame <= shows + 1e-6) {
       const before = `${where} is over before the layer shows: it ends ${time(endFrame)} into the layer, which shows from ${time(shows)}`;
       findings.push(
-        // After a fade-out the layer is transparent, and after a slide out
-        // off the frame: it never shows.
+        // After a fade-out the layer is transparent: it never shows.
         type === "fade-out"
           ? error(`${before}, so the layer stays transparent`)
-          : off === "after"
-            ? error(`${before}, so the layer stays off the frame`)
-            : warning(before),
+          : warning(before),
       );
       continue;
     }
@@ -360,16 +384,6 @@ function checkLayer(
       continue;
     }
     const startAt = fade ? startFrame : start;
-    // Before a slide in starts, and on its first frame, the layer is off the
-    // frame.
-    if (off === "before" && startAt >= contentEnd - 1) {
-      findings.push(
-        error(
-          `${where} never plays: it starts ${time(startAt)} into the layer, ${startAt >= contentEnd ? `after the layer is gone (${time(contentEnd)})` : `on the layer's last frame (${time(contentEnd - 1)})`}, so the layer stays off the frame`,
-        ),
-      );
-      continue;
-    }
     if (startAt >= contentEnd) {
       const never = `${where} never plays: it starts ${time(startAt)} into the layer, after the layer is gone (${time(contentEnd)})`;
       findings.push(
@@ -407,17 +421,33 @@ function checkLayer(
 }
 
 /**
- * Where a motion leaves its layer entirely off the frame: before it starts
- * (a slide in from a full frame's distance or more) or after it ends (a
- * slide out as far).
+ * How far a slide has moved its layer at a time on the layer's content clock,
+ * in frame widths (or heights), as FFS moves it: by the eased share of its
+ * distance, all at once at its start when it has no duration.
  */
-function offFrame(
-  motion: NonNullable<Layer["motion"]>,
-): "before" | "after" | undefined {
-  if (motion.type !== "slide" || Math.abs(motion.distance ?? 1) < 1) {
-    return undefined;
-  }
-  return motion.reverse ? "after" : "before";
+function slideOffset(
+  motion: Extract<NonNullable<Layer["motion"]>, { type: "slide" }>,
+  seconds: number,
+): number {
+  const start = motion.start ?? 0;
+  const duration = motion.duration ?? 1;
+  const t = (seconds - start) / duration;
+  const progress =
+    seconds < start
+      ? 0
+      : seconds >= start + duration
+        ? 1
+        : motion.easing === "ease-in"
+          ? t ** 2
+          : motion.easing === "ease-out"
+            ? 1 - (1 - t) ** 2
+            : motion.easing === "ease-in-out"
+              ? t < 0.5
+                ? 2 * t ** 2
+                : 1 - (-2 * t + 2) ** 2 / 2
+              : t;
+  const distance = Math.abs(motion.distance ?? 1);
+  return distance * (motion.reverse ? progress : 1 - progress);
 }
 
 /**

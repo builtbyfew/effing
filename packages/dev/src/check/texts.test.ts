@@ -21,9 +21,12 @@ function drawn(
   };
 }
 
-/** Frames of one render each, drawing these texts (null: none). */
-function frames(...texts: (CheckedText | null)[]): CheckedText[][][] {
-  return texts.map((text) => [text ? [text] : []]);
+/** Findings for an annie whose frames draw these texts (null: none). */
+function annie(...texts: (CheckedText | null)[]) {
+  return textFindings(
+    texts.filter((text) => text !== null),
+    true,
+  );
 }
 
 const offRight = (px: number, x = 0) =>
@@ -47,23 +50,17 @@ describe("textFindings", () => {
   it("reports each kind of problem once, at its worst", () => {
     expect(
       textFindings([
-        [
-          [
-            drawn("problem", [offRight(10)], "Hi", "div[0]>text[0]"),
-            drawn("problem", [offRight(30)], "Hi", "div[0]>text[0]"),
-          ],
-        ],
+        drawn("problem", [offRight(10)], "Hi", "div[0]>text[0]"),
+        drawn("problem", [offRight(30)], "Hi", "div[0]>text[0]"),
       ]),
     ).toHaveLength(1);
     expect(
-      textFindings(
-        frames(
-          drawn("problem", [
-            offRight(30),
-            { kind: "clipped", edge: "top", px: 4 },
-          ]),
-        ),
-      ),
+      textFindings([
+        drawn("problem", [
+          offRight(30),
+          { kind: "clipped", edge: "top", px: 4 },
+        ]),
+      ]),
     ).toEqual([
       {
         severity: "error",
@@ -79,17 +76,13 @@ describe("textFindings", () => {
   it("tells texts apart by where they are", () => {
     expect(
       textFindings([
-        [
-          [
-            drawn("clean"),
-            drawn(
-              "problem",
-              [{ kind: "overflow", edge: "bottom", px: 12 }],
-              "Bye",
-              "div[0]>text[1]",
-            ),
-          ],
-        ],
+        drawn("clean"),
+        drawn(
+          "problem",
+          [{ kind: "overflow", edge: "bottom", px: 12 }],
+          "Bye",
+          "div[0]>text[1]",
+        ),
       ]),
     ).toEqual([
       {
@@ -99,30 +92,11 @@ describe("textFindings", () => {
     ]);
   });
 
-  it("tells the renders of a frame apart", () => {
-    // A background and an overlay, drawn with the same tree shape.
-    expect(
-      textFindings([
-        [
-          [drawn("clean", [], "Background")],
-          [drawn("problem", [offRight(30)], "Overlay")],
-        ],
-      ]),
-    ).toEqual([
-      {
-        severity: "error",
-        message: 'text runs 30px past the right edge of the frame: "Overlay"',
-      },
-    ]);
-  });
-
   it("reports text that is never visible at all", () => {
     expect(
-      textFindings(
-        frames(
-          drawn("hidden", [{ kind: "off-frame", edge: "bottom", px: 40 }]),
-        ),
-      ),
+      textFindings([
+        drawn("hidden", [{ kind: "off-frame", edge: "bottom", px: 40 }]),
+      ]),
     ).toEqual([
       {
         severity: "error",
@@ -133,36 +107,32 @@ describe("textFindings", () => {
   });
 
   it("shortens long texts", () => {
-    const [finding] = textFindings(
-      frames(drawn("problem", [offRight(5)], `${"word ".repeat(30)}\n end`)),
-    );
+    const [finding] = textFindings([
+      drawn("problem", [offRight(5)], `${"word ".repeat(30)}\n end`),
+    ]);
     expect(finding!.message).toMatch(/: "(word ){11}word…"$/);
   });
 
   describe("in an annie", () => {
     it("excuses a text that slides into view", () => {
       expect(
-        textFindings(
-          frames(
-            drawn("hidden", [offRight(80, 90)]),
-            drawn("problem", [offRight(30, 40)]),
-            drawn("clean"),
-            drawn("clean"),
-          ),
+        annie(
+          drawn("hidden", [offRight(80, 90)]),
+          drawn("problem", [offRight(30, 40)]),
+          drawn("clean"),
+          drawn("clean"),
         ),
       ).toEqual([]);
     });
 
     it("excuses a text that eases into view, creeping at the end", () => {
       expect(
-        textFindings(
-          frames(
-            drawn("problem", [offRight(6, 6)]),
-            drawn("problem", [offRight(3, 3)]),
-            drawn("problem", [offRight(2, 2.4)]),
-            drawn("problem", [offRight(2, 1.9)]),
-            drawn("clean"),
-          ),
+        annie(
+          drawn("problem", [offRight(6, 6)]),
+          drawn("problem", [offRight(3, 3)]),
+          drawn("problem", [offRight(2, 2.4)]),
+          drawn("problem", [offRight(2, 1.9)]),
+          drawn("clean"),
         ),
       ).toEqual([]);
     });
@@ -171,11 +141,9 @@ describe("textFindings", () => {
       // A counter that slides in: its first value, drawn off the frame, is
       // excused by a later, longer one drawn cleanly.
       expect(
-        textFindings(
-          frames(
-            drawn("problem", [offRight(30, 30)], "9"),
-            drawn("clean", [], "10"),
-          ),
+        annie(
+          drawn("problem", [offRight(30, 30)], "9"),
+          drawn("clean", [], "10"),
         ),
       ).toEqual([]);
     });
@@ -184,12 +152,10 @@ describe("textFindings", () => {
       // A typewriter whose first letters fit but whose full line doesn't,
       // until it's erased again.
       expect(
-        textFindings(
-          frames(
-            drawn("clean", [], "Hel"),
-            drawn("problem", [offRight(20)], "Hello, world"),
-            drawn("clean", [], "Hello"),
-          ),
+        annie(
+          drawn("clean", [], "Hel"),
+          drawn("problem", [offRight(20)], "Hello, world"),
+          drawn("clean", [], "Hello"),
         ),
       ).toEqual([
         {
@@ -210,14 +176,12 @@ describe("textFindings", () => {
           at: { x: 0, y: 0, width, height: 20 },
         }) as const;
       expect(
-        textFindings(
-          frames(
-            drawn("problem", [typed(45)], "Hello, w"),
-            drawn("problem", [typed(52)], "Hello, wor"),
-            drawn("problem", [typed(60)], "Hello, world"),
-            drawn("problem", [typed(60)], "Hello, world"),
-            drawn("clean", [], "Hello"),
-          ),
+        annie(
+          drawn("problem", [typed(45)], "Hello, w"),
+          drawn("problem", [typed(52)], "Hello, wor"),
+          drawn("problem", [typed(60)], "Hello, world"),
+          drawn("problem", [typed(60)], "Hello, world"),
+          drawn("clean", [], "Hello"),
         ),
       ).toEqual([
         {
@@ -228,73 +192,34 @@ describe("textFindings", () => {
       ]);
     });
 
-    it("reports a text whose last frame draws it with a problem", () => {
-      // FFS holds the annie's last frame, mid-move or not.
-      expect(
-        textFindings(
-          frames(
-            drawn("problem", [cutTop(40)]),
-            drawn("problem", [cutTop(33)]),
-          ),
-        ),
-      ).toEqual([
-        {
-          severity: "error",
-          message:
-            'text is cut off 33px at the top by overflow: hidden: "Hello"',
-        },
-      ]);
-    });
-
     it("excuses a text that rolls out of view", () => {
       expect(
-        textFindings(
-          frames(
-            drawn("problem", [cutTop(4)]),
-            drawn("problem", [cutTop(12)]),
-            drawn("problem", [cutTop(18)]),
-            null,
-          ),
+        annie(
+          drawn("problem", [cutTop(4)]),
+          drawn("problem", [cutTop(12)]),
+          drawn("problem", [cutTop(18)]),
+          null,
         ),
       ).toEqual([]);
       // Drawn out of view once it's out.
       expect(
-        textFindings(
-          frames(
-            drawn("problem", [cutTop(8)]),
-            drawn("problem", [cutTop(16)]),
-            drawn("hidden", [cutTop(20)]),
-            drawn("hidden", [cutTop(20)]),
-          ),
+        annie(
+          drawn("problem", [cutTop(8)]),
+          drawn("problem", [cutTop(16)]),
+          drawn("hidden", [cutTop(20)]),
+          drawn("hidden", [cutTop(20)]),
         ),
-      ).toEqual([]);
-    });
-
-    it("tells apart the renders of each frame when excusing motion", () => {
-      // The same roll-out in two renders a frame, one clean.
-      const twice = (text: CheckedText | null) => [
-        text ? [text] : [],
-        [drawn("clean", [], "Other")],
-      ];
-      expect(
-        textFindings([
-          twice(drawn("problem", [cutTop(4)])),
-          twice(drawn("problem", [cutTop(12)])),
-          twice(null),
-        ]),
       ).toEqual([]);
     });
 
     it("reports a text that comes to rest cut off, at its rest", () => {
       expect(
-        textFindings(
-          frames(
-            drawn("problem", [cutTop(16)]),
-            drawn("problem", [cutTop(8)]),
-            drawn("problem", [cutTop(5)]),
-            drawn("problem", [cutTop(5)]),
-            null,
-          ),
+        annie(
+          drawn("problem", [cutTop(16)]),
+          drawn("problem", [cutTop(8)]),
+          drawn("problem", [cutTop(5)]),
+          drawn("problem", [cutTop(5)]),
+          null,
         ),
       ).toEqual([
         {
@@ -307,15 +232,13 @@ describe("textFindings", () => {
 
     it("reports a text that rests cut off between moving in and out", () => {
       expect(
-        textFindings(
-          frames(
-            drawn("hidden", [cutTop(20)]),
-            drawn("problem", [cutTop(12)]),
-            drawn("problem", [cutTop(7)]),
-            drawn("problem", [cutTop(7)]),
-            drawn("problem", [cutTop(12)]),
-            drawn("hidden", [cutTop(20)]),
-          ),
+        annie(
+          drawn("hidden", [cutTop(20)]),
+          drawn("problem", [cutTop(12)]),
+          drawn("problem", [cutTop(7)]),
+          drawn("problem", [cutTop(7)]),
+          drawn("problem", [cutTop(12)]),
+          drawn("hidden", [cutTop(20)]),
         ),
       ).toEqual([
         {
@@ -329,13 +252,11 @@ describe("textFindings", () => {
     it("reports a text that rests past the edge after a clean frame", () => {
       // A pop-in that overshoots into a size too big for its box.
       expect(
-        textFindings(
-          frames(
-            drawn("clean"),
-            drawn("problem", [offRight(20, 10)]),
-            drawn("problem", [offRight(20, 10)]),
-            null,
-          ),
+        annie(
+          drawn("clean"),
+          drawn("problem", [offRight(20, 10)]),
+          drawn("problem", [offRight(20, 10)]),
+          null,
         ),
       ).toEqual([
         {
@@ -347,13 +268,11 @@ describe("textFindings", () => {
 
     it("reports a text that drifts but never gets near clear of the edge", () => {
       expect(
-        textFindings(
-          frames(
-            ...[0, 2, 4, 6, 8, 10].map((x) =>
-              drawn("problem", [offRight(300 - x, x)]),
-            ),
-            null,
+        annie(
+          ...[0, 2, 4, 6, 8, 10].map((x) =>
+            drawn("problem", [offRight(300 - x, x)]),
           ),
+          null,
         ),
       ).toEqual([
         {
@@ -367,19 +286,116 @@ describe("textFindings", () => {
       const sliding = (x: number) =>
         ({ ...cutTop(5), at: { ...cutTop(5).at, x } }) as const;
       expect(
-        textFindings(
-          frames(
-            drawn("problem", [sliding(0)]),
-            drawn("problem", [sliding(30)]),
-            drawn("problem", [sliding(60)]),
-            null,
-          ),
+        annie(
+          drawn("problem", [sliding(0)]),
+          drawn("problem", [sliding(30)]),
+          drawn("problem", [sliding(60)]),
+          null,
         ),
       ).toEqual([
         {
           severity: "error",
           message:
             'text is cut off 5px at the top by overflow: hidden: "Hello"',
+        },
+      ]);
+    });
+    it("excuses a text that moves out the way it moved in", () => {
+      // The same places on the way in and out, far apart.
+      const way = [20, 12, 7, 3];
+      expect(
+        annie(
+          ...way.map((cut) => drawn("problem", [cutTop(cut)])),
+          ...Array.from({ length: 8 }, () => drawn("clean")),
+          ...way.reverse().map((cut) => drawn("problem", [cutTop(cut)])),
+        ),
+      ).toEqual([]);
+    });
+
+    it("reports a text that holds still, its frames drawn out of order", () => {
+      expect(
+        annie(
+          drawn("problem", [cutTop(12)]),
+          drawn("problem", [cutTop(5)]),
+          drawn("problem", [cutTop(8)]),
+          drawn("problem", [cutTop(5)]),
+          drawn("problem", [cutTop(5)]),
+          drawn("clean"),
+        ),
+      ).toEqual([
+        {
+          severity: "error",
+          message:
+            'text is cut off 5px at the top by overflow: hidden: "Hello"',
+        },
+      ]);
+    });
+    it("excuses a text that starts to move slowly", () => {
+      // An ease-in from a cut place: nearly, but not, the same place.
+      expect(
+        annie(
+          drawn("problem", [cutTop(8)]),
+          drawn("problem", [
+            { ...cutTop(8), at: { ...cutTop(8).at, y: -8 + 1e-4 } },
+          ]),
+          drawn("problem", [cutTop(7)]),
+          drawn("problem", [cutTop(4)]),
+          drawn("clean"),
+        ),
+      ).toEqual([]);
+    });
+
+    it("excuses a text that rolls through its slot in one frame", () => {
+      // A digit strip that spins fast: each digit shows once, cut off at the
+      // bottom, then is out of view above.
+      const cutBottom = {
+        kind: "clipped",
+        edge: "bottom",
+        px: 12,
+        at: { x: 0, y: 12, width: 50, height: 20 },
+      } as const;
+      expect(
+        annie(
+          drawn("hidden", [
+            { ...cutBottom, px: 20, at: { ...cutBottom.at, y: 30 } },
+          ]),
+          drawn("problem", [cutBottom]),
+          drawn("hidden", [cutTop(40)]),
+        ),
+      ).toEqual([]);
+    });
+
+    it("excuses a text a wipe reveals, and reports one it leaves cut", () => {
+      // A clip that grows from the left: the text stays put, less and less
+      // of it cut off.
+      const wiped = (px: number) =>
+        ({
+          kind: "clipped",
+          edge: "right",
+          px,
+          at: { x: 0, y: 0, width: 50, height: 20 },
+        }) as const;
+      expect(
+        annie(
+          drawn("problem", [wiped(40)]),
+          drawn("problem", [wiped(25)]),
+          drawn("problem", [wiped(10)]),
+          drawn("clean"),
+          drawn("clean"),
+        ),
+      ).toEqual([]);
+      expect(
+        annie(
+          drawn("problem", [wiped(40)]),
+          drawn("problem", [wiped(25)]),
+          drawn("problem", [wiped(10)]),
+          drawn("problem", [wiped(10)]),
+        ),
+      ).toEqual([
+        {
+          severity: "error",
+          message:
+            'text is cut off 40px at the right by overflow: hidden: "Hello"',
         },
       ]);
     });

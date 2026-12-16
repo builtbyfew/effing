@@ -18,8 +18,8 @@ export type CheckedText = {
   /** The text, as written (before white space collapses). */
   text: string;
   /**
-   * `hidden` when the text is entirely outside the frame or a clip: its one
-   * problem then says where.
+   * `hidden` when no more than the tolerance (a pixel) of it shows inside
+   * the frame and its clips: its one problem then says where.
    */
   status: "clean" | "problem" | "hidden";
   /** What's wrong with it, when `status` isn't `clean`. */
@@ -158,31 +158,29 @@ function overhang(
   };
 }
 
-function outside(inner: Rect, outer: Rect): boolean {
-  return (
-    inner.x1 <= outer.x0 ||
-    inner.x0 >= outer.x1 ||
-    inner.y1 <= outer.y0 ||
-    inner.y0 >= outer.y1
-  );
-}
-
 /**
  * How far a line's letters reach from its left edge. The shaper adds letter
  * spacing after every letter, the last one too, on the right: positive, it's
- * blank space the line's width counts (unless an underline or a line-through
- * is drawn along it); negative, the last letter reaches past the width by as
- * much. Lines of cursive scripts such as Arabic get no letter spacing, and an
- * ellipsis none after it, so with positive spacing such a line is taken a
- * spacing short.
+ * blank space the line's width counts (unless a decoration is drawn along
+ * it); negative, the last letter reaches past the width by as much. Lines of
+ * cursive scripts such as Arabic get no letter spacing, and an ellipsis none
+ * after it, so with positive spacing such a line is taken a spacing short.
  */
 function inkWidth(segment: TextSegment): number {
   const { width, letterSpacing, textDecoration } = segment;
   const decorated =
     textDecoration !== undefined &&
-    /underline|line-through/.test(textDecoration);
+    /underline|overline|line-through/.test(textDecoration);
   if (letterSpacing > 0 && decorated) return width;
   return Math.max(0, width - letterSpacing);
+}
+
+/** Whether a rectangle is no more than the tolerance wide or high. */
+function thin(rect: Rect, unit: number): boolean {
+  return (
+    rect.x1 - rect.x0 <= TOLERANCE * unit ||
+    rect.y1 - rect.y0 <= TOLERANCE * unit
+  );
 }
 
 export function intersect(a: Rect, b: Rect): Rect {
@@ -199,8 +197,10 @@ export function intersect(a: Rect, b: Rect): Rect {
  * what they leave visible, against the content boxes it's laid out in and the
  * canvas. Its extent is its lines' width, and their height where the font
  * reaches into them: a tall line's leading is empty, and is no problem when
- * cut off. Its width leaves out the letter spacing a line ends with (see
- * inkWidth).
+ * cut off. Against clips and the canvas, its width is where its letters reach
+ * (see inkWidth); against its box, it's no more than the width it was laid
+ * out at, which the box was sized to (tight letter spacing reaching past that
+ * is no overflow). A text of which no more than the tolerance shows is hidden.
  *
  * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
  */
@@ -215,29 +215,35 @@ export function checkText(
   const { segments } = layout;
   if (segments.length === 0 || layout.height <= 0) return;
   const left = Math.min(...segments.map((s) => s.x));
-  const right = Math.max(...segments.map((s) => s.x + inkWidth(s)));
+  const ink = Math.max(...segments.map((s) => s.x + inkWidth(s)));
+  const laid = Math.max(
+    ...segments.map((s) => s.x + Math.min(s.width, inkWidth(s))),
+  );
   const first = segments[0]!;
   const last = segments.at(-1)!;
   const top = Math.max(0, first.y - first.ascent);
   const bottom = Math.min(layout.height, last.y + last.descent);
-  if (right <= left || bottom <= top) return;
+  if (ink <= left || bottom <= top) return;
 
-  const drawn = deviceRect(
-    ctx,
-    content.x + left,
-    content.y + top,
-    right - left,
-    bottom - top,
-  );
+  const rect = (right: number) =>
+    deviceRect(
+      ctx,
+      content.x + left,
+      content.y + top,
+      right - left,
+      bottom - top,
+    );
+  const drawn = rect(ink);
   const { unit } = state;
   const frame = { x0: 0, y0: 0, x1: ctx.canvas.width, y1: ctx.canvas.height };
   const clip =
     state.clips.length > 0 ? state.clips.reduce(intersect) : undefined;
   const path = state.path.join(">");
 
-  // Drawn where nothing of it shows: say where it went.
-  if (outside(drawn, frame) || (clip && outside(drawn, clip))) {
-    const offFrame = outside(drawn, frame);
+  // Drawn where nothing of it shows, or a sliver: say where it went.
+  const inFrame = intersect(drawn, frame);
+  const offFrame = thin(inFrame, unit);
+  if (offFrame || (clip && thin(intersect(inFrame, clip), unit))) {
     // Entirely out of view, so some edge is past: no tolerance needed.
     const at = overhang(drawn, offFrame ? frame : clip!, unit, -Infinity);
     state.texts.push({
@@ -252,11 +258,14 @@ export function checkText(
   // One problem per text, the one closest to its cause: cut off by a clip,
   // else spilling out of its box, else past the frame edge. Overflow and the
   // frame edge are measured on what the clips leave visible.
-  const visible = clip ? intersect(drawn, clip) : drawn;
+  const visible = (r: Rect) => (clip ? intersect(r, clip) : r);
   const found = [
     { kind: "clipped", at: clip ? overhang(drawn, clip, unit) : null },
-    { kind: "overflow", at: overhang(visible, box, unit) },
-    { kind: "off-frame", at: overhang(visible, frame, unit) },
+    {
+      kind: "overflow",
+      at: laid > left ? overhang(visible(rect(laid)), box, unit) : null,
+    },
+    { kind: "off-frame", at: overhang(visible(drawn), frame, unit) },
   ] as const;
   const problems: TextProblem[] = [];
   const cause = found.find(({ at }) => at);

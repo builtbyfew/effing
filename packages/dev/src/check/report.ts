@@ -91,8 +91,12 @@ function reportingImage(
         id,
         ...args.bounds,
         url: requests.getStore(),
-        // One frame, of every render the fn makes.
-        findings: textFindings([renders]),
+        // An image fn's renders (it can make more than one) are told apart.
+        findings: textFindings(
+          renders.flatMap((texts, i) =>
+            texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
+          ),
+        ),
       });
       return image;
     },
@@ -108,9 +112,7 @@ function reportingAnnie(
   return {
     ...mod,
     runner: (args) => {
-      // The renders of the frame being drawn, then of each frame drawn.
       const renders: CheckedText[][] = [];
-      const frames: CheckedText[][][] = [];
       // Each frame is drawn when it's asked for, so it's asked for in the
       // run's context.
       const iterator = runs.run(renders, () =>
@@ -127,7 +129,6 @@ function reportingAnnie(
           for (;;) {
             const next = await runs.run(renders, () => iterator.next());
             if (next.done) break;
-            frames.push(renders.splice(0));
             taken = true;
             formats.add(frameFormat(next.value));
             sameness.add(next.value);
@@ -144,10 +145,11 @@ function reportingAnnie(
           url,
           frames: sameness.frames,
           repeats: sameness.repeats,
+          // An annie's frames draw the same texts over and over.
           findings: [
             ...frameFindings(formats),
             ...sameness.findings(),
-            ...textFindings(frames),
+            ...textFindings(renders.flat(), true),
           ],
         });
       })();

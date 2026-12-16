@@ -513,15 +513,54 @@ describe("checkEffie", () => {
               { ...slide({ reverse: true, duration: 0.5 }), from: 2 },
               // Half the frame's width away: some of the layer shows.
               slide({ start: 3.5, distance: 0.5 }),
+              // From 4 frame widths away, still 2 away on the last frame.
+              slide({ start: 2.5, distance: 4 }),
+              // Eased, 0.78 of a frame width away on the last frame.
+              slide({ start: 2.5, easing: "ease-in" }),
+              // Jumps at its start, after the layer is gone or before it
+              // shows.
+              slide({ start: 3.5, duration: 0 }),
+              { ...slide({ reverse: true, duration: 0 }), from: 2 },
             ],
           },
         ]),
       ),
     ).toEqual([
-      "error: segments[0].layers[0].motion never plays: it starts 3.5s into the layer, after the layer is gone (3s), so the layer stays off the frame",
-      "error: segments[0].layers[1].motion never plays: it starts 2.967s into the layer, on the layer's last frame (2.967s), so the layer stays off the frame",
-      "error: segments[0].layers[2].motion is over before the layer shows: it ends 0.5s into the layer, which shows from 1s, so the layer stays off the frame",
+      "error: segments[0].layers[0].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
+      "error: segments[0].layers[1].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
+      "error: segments[0].layers[2].motion leaves the layer off the frame: it has slid off by the time the layer shows (1s)",
       "warning: segments[0].layers[3].motion never plays: it starts 3.5s into the layer, after the layer is gone (3s)",
+      "error: segments[0].layers[4].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
+      "warning: segments[0].layers[5].motion is cut off: it runs until 3.5s into the layer, but the layer is gone after 3s",
+      "warning: segments[0].layers[6].motion has no duration, so it doesn't animate",
+      "error: segments[0].layers[6].motion leaves the layer off the frame: it hasn't slid onto it by the layer's last frame (2.967s)",
+      "warning: segments[0].layers[7].motion has no duration, so it doesn't animate",
+      "error: segments[0].layers[7].motion leaves the layer off the frame: it has slid off by the time the layer shows (1s)",
+    ]);
+  });
+
+  it("flags effects and motion with a negative duration", () => {
+    expect(
+      messages(
+        effie([
+          {
+            duration: 4,
+            layers: [
+              layer({
+                effects: [
+                  { type: "fade-in", start: 0, duration: -1 },
+                  { type: "saturate-in", start: 1, duration: -1 },
+                ],
+                motion: { type: "shake", duration: -1 },
+              }),
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([
+      "error: segments[0].layers[0].effects[0] has a negative duration (-1s), which FFmpeg's fade rejects",
+      "warning: segments[0].layers[0].effects[1] has a negative duration (-1s), so it doesn't play as meant",
+      "warning: segments[0].layers[0].motion has a negative duration (-1s), so it doesn't play as meant",
     ]);
   });
 

@@ -283,19 +283,78 @@ describe("check listener", () => {
           </div>,
         )
       )[0]!.problems;
-    // Negative, the last letter reaches past the line's width.
-    expect(await inBox({ letterSpacing: -8 }, line(-8).width)).toEqual([
-      { kind: "overflow", edge: "right", px: 8, at: expect.any(Object) },
+    // Negative, the last letter reaches past the line's width: no overflow
+    // from a box sized to that width, but cut off by a clip that size.
+    expect(await inBox({ letterSpacing: -8 }, line(-8).width)).toEqual([]);
+    const clipped = (
+      await check(
+        <div style={{ display: "flex", width: 300, height: 100 }}>
+          <div
+            style={{
+              display: "flex",
+              width: line(-8).width,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                ...text,
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+                letterSpacing: -8,
+              }}
+            >
+              LABEL
+            </div>
+          </div>
+        </div>,
+      )
+    )[0]!.problems;
+    expect(clipped).toEqual([
+      { kind: "clipped", edge: "right", px: 8, at: expect.any(Object) },
     ]);
-    // An underline is drawn along the spacing after the last letter.
-    expect(
-      await inBox(
-        { letterSpacing: 12, textDecoration: "underline" },
-        line(12).width - 10,
-      ),
-    ).toEqual([
-      { kind: "overflow", edge: "right", px: 10, at: expect.any(Object) },
-    ]);
+    // A decoration is drawn along the spacing after the last letter.
+    for (const textDecoration of ["underline", "overline", "line-through"]) {
+      expect(
+        await inBox({ letterSpacing: 12, textDecoration }, line(12).width - 10),
+      ).toEqual([
+        { kind: "overflow", edge: "right", px: 10, at: expect.any(Object) },
+      ]);
+    }
+  });
+
+  it("takes a text of which a pixel or less shows as hidden", async () => {
+    const line = new Paragraph("LABEL", {
+      fontFamily: BUNDLED_SANS,
+      fontSize: 20,
+      engine: "shaper",
+    }).layout(1000).lines[0]!;
+    // Moved by a transform to show `shown` pixels at the frame's right edge.
+    const status = async (shown: number) =>
+      (
+        await check(
+          <div style={{ display: "flex", width: 300, height: 100 }}>
+            <div
+              style={{
+                ...text,
+                position: "absolute",
+                left: 0,
+                whiteSpace: "nowrap",
+                transform: `translateX(${300 - shown}px)`,
+              }}
+            >
+              LABEL
+            </div>
+          </div>,
+        )
+      )[0]!;
+    expect((await status(1)).status).toBe("hidden");
+    expect((await status(1)).problems[0]).toMatchObject({
+      kind: "off-frame",
+      edge: "right",
+      px: Math.round(line.width - 1),
+    });
+    expect((await status(1.5)).status).toBe("problem");
   });
 
   it("doesn't report what rounds to a pixel or less", async () => {

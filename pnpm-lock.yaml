@@ -189,8 +189,8 @@ importers:
   packages/canvas:
     dependencies:
       '@effing/skia':
-        specifier: 1.2.1-effing.1
-        version: 1.2.1-effing.1
+        specifier: 1.2.1-effing.3
+        version: 1.2.1-effing.3
       css-background-parser:
         specifier: ^0.1.0
         version: 0.1.0
@@ -835,50 +835,50 @@ packages:
   '@effing/serde@0.48.0':
     resolution: {integrity: sha512-Eqyo8Cow76x8MYeUpAviCAv/NIdeUG701C1FABhsBW6EAD4OJUEsnSI8UPRXKknZsBiWxQKR1WZ47AuSUrTiQQ==}
 
-  '@effing/skia-darwin-arm64@1.2.1-effing.1':
-    resolution: {integrity: sha512-Fc15vdEo2Er/WYIEixy3vBkOFydixUuDJQ6MWm+6KgvzgFqaXwj9lvFqjq9gb+PG0vRmbHAAazyBVnovshySiQ==}
+  '@effing/skia-darwin-arm64@1.2.1-effing.3':
+    resolution: {integrity: sha512-fLLlKwc2OXN7t+pXs7306/r4vuI0CgT7a8BEAaJDjKaPRYH3syIQg/gexBgB/SvjxR5HgwCr0/wkjJHzga9euQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@effing/skia-darwin-x64@1.2.1-effing.1':
-    resolution: {integrity: sha512-+xrRjjprmfVE2qppiVl5k99IosxTxb2HRXmm0q/aeV4kBnh+6j0DZHwNVDiOWEBWBEMgZGEEMlo1Q3G/ZvTW1Q==}
+  '@effing/skia-darwin-x64@1.2.1-effing.3':
+    resolution: {integrity: sha512-9sFUV+k0T88TVTcLfIwj1grXwYWza3k6sC68joAbkahn3H+rhHCQ3tAp2G7J9nCf9PNNa4EjKrw1I4gWDDYl8Q==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@effing/skia-linux-arm64-gnu@1.2.1-effing.1':
-    resolution: {integrity: sha512-yYAsUhIAs9KAjlC+OjiUS7JxixPxU5kpG8FevwGVlYEEgX80+JVFP2EiIjSqQfqpC8Jddjb4kZLJzF9nCw07pw==}
+  '@effing/skia-linux-arm64-gnu@1.2.1-effing.3':
+    resolution: {integrity: sha512-pBKNXAa4fdSmwy5Vz9N919+XUkbhvD4XlxFd9dD4ZC4nv92XmoPiMZ0Xcyuw+GwhVrof2RTw/5U/IUaVB2kdYg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@effing/skia-linux-arm64-musl@1.2.1-effing.1':
-    resolution: {integrity: sha512-MaCSvxv+Ez5oDj4+ZwtMvMn7NReoKIIGd9Y0wZ7AR9XuDLoDXfp9hrMoEor95u4z9aIBHqA5SB358bwduMYyjg==}
+  '@effing/skia-linux-arm64-musl@1.2.1-effing.3':
+    resolution: {integrity: sha512-Ch768c/m8XjpiTZ9bMNR7eMyJDdpZVMxBwX/BCY08dgHKouQrIQDdnyfbgXo+LOVuDA1i7Skdy4Xqi6V4U6fKw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@effing/skia-linux-x64-gnu@1.2.1-effing.1':
-    resolution: {integrity: sha512-cCNj1di9lqrEb57o5fCEOUhiEehFc+Mm3bYoI2Muf0NX1UrjXolHdVKJ8R7soKU/XQ+iypDtW62Kqi8M1Wcgsw==}
+  '@effing/skia-linux-x64-gnu@1.2.1-effing.3':
+    resolution: {integrity: sha512-ovWZkoAdH+i6yZjSKWZo0FCuhqGt2jKdC4YJTaTBrPR8SkDXjRokcPSNoI0xTiNjQ2RaStEF950XJ3HB0wFqMQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@effing/skia-linux-x64-musl@1.2.1-effing.1':
-    resolution: {integrity: sha512-HLyoetDsqtFcMXEiMPw/fYA9p2zibfRObLVMDOdmI4v+SaH7+ex6Leqxpb0P7EYrEpFz3MAeyEg5bLlSI2PFPw==}
+  '@effing/skia-linux-x64-musl@1.2.1-effing.3':
+    resolution: {integrity: sha512-Osbvd5GoPUjS+nKQHnANtvx2vSI2u7P+pjo97SZy71MNowXyOCS0wzHJa3wEyn5SgjFOsoHJLET1+fIYia5rTA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@effing/skia-win32-x64-msvc@1.2.1-effing.1':
-    resolution: {integrity: sha512-CRvK8hNpME8f0QHg4xcfUEZsMwmwAm0oX5ZaZj9T0AldmbVoBuUq8D2ZTrejjXzjfARjjmxiU6ldP+R0ydqw8A==}
+  '@effing/skia-win32-x64-msvc@1.2.1-effing.3':
+    resolution: {integrity: sha512-J1J4ZLfJ8iWIJDg1HHsyTK/vwy5RsD9T12EoeMJqlBuIqsY2ccw3MgdtX6nddxBt52cLEfsfm48Re5X8i6JKww==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
 
-  '@effing/skia@1.2.1-effing.1':
-    resolution: {integrity: sha512-ORGZIVLApTjFmwJ01IR36YBVDBRVonS0aEMVV+4hD7oJhZWqCml9qm+baJgve9TyarHFDQmtNuO2w5Jyc92O/Q==}
+  '@effing/skia@1.2.1-effing.3':
+    resolution: {integrity: sha512-lc/jeB3oaE2EHUyOC9cNzKtpTWuOHc+wqGejGCwwOmVgwYvyM4QI+f6y6PqJWsSFLpLcO+O/k4bQm+5UjtorNg==}
     engines: {node: '>= 10'}
 
   '@esbuild/aix-ppc64@0.27.7':
@@ -4454,36 +4454,36 @@ snapshots:
 
   '@effing/serde@0.48.0': {}
 
-  '@effing/skia-darwin-arm64@1.2.1-effing.1':
+  '@effing/skia-darwin-arm64@1.2.1-effing.3':
     optional: true
 
-  '@effing/skia-darwin-x64@1.2.1-effing.1':
+  '@effing/skia-darwin-x64@1.2.1-effing.3':
     optional: true
 
-  '@effing/skia-linux-arm64-gnu@1.2.1-effing.1':
+  '@effing/skia-linux-arm64-gnu@1.2.1-effing.3':
     optional: true
 
-  '@effing/skia-linux-arm64-musl@1.2.1-effing.1':
+  '@effing/skia-linux-arm64-musl@1.2.1-effing.3':
     optional: true
 
-  '@effing/skia-linux-x64-gnu@1.2.1-effing.1':
+  '@effing/skia-linux-x64-gnu@1.2.1-effing.3':
     optional: true
 
-  '@effing/skia-linux-x64-musl@1.2.1-effing.1':
+  '@effing/skia-linux-x64-musl@1.2.1-effing.3':
     optional: true
 
-  '@effing/skia-win32-x64-msvc@1.2.1-effing.1':
+  '@effing/skia-win32-x64-msvc@1.2.1-effing.3':
     optional: true
 
-  '@effing/skia@1.2.1-effing.1':
+  '@effing/skia@1.2.1-effing.3':
     optionalDependencies:
-      '@effing/skia-darwin-arm64': 1.2.1-effing.1
-      '@effing/skia-darwin-x64': 1.2.1-effing.1
-      '@effing/skia-linux-arm64-gnu': 1.2.1-effing.1
-      '@effing/skia-linux-arm64-musl': 1.2.1-effing.1
-      '@effing/skia-linux-x64-gnu': 1.2.1-effing.1
-      '@effing/skia-linux-x64-musl': 1.2.1-effing.1
-      '@effing/skia-win32-x64-msvc': 1.2.1-effing.1
+      '@effing/skia-darwin-arm64': 1.2.1-effing.3
+      '@effing/skia-darwin-x64': 1.2.1-effing.3
+      '@effing/skia-linux-arm64-gnu': 1.2.1-effing.3
+      '@effing/skia-linux-arm64-musl': 1.2.1-effing.3
+      '@effing/skia-linux-x64-gnu': 1.2.1-effing.3
+      '@effing/skia-linux-x64-musl': 1.2.1-effing.3
+      '@effing/skia-win32-x64-msvc': 1.2.1-effing.3
 
   '@esbuild/aix-ppc64@0.27.7':
     optional: true

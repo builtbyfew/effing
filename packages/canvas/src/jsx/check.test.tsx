@@ -536,6 +536,85 @@ describe("check listener", () => {
     ]);
   });
 
+  it("lets text styled text-overflow: clip in the flow bleed off the frame", async () => {
+    for (const clipped of [false, true]) {
+      const texts = await check(
+        <div
+          style={{
+            display: "flex",
+            width: 300,
+            height: 100,
+            padding: 20,
+            ...(clipped && { textOverflow: "clip" }),
+          }}
+        >
+          <div
+            style={{
+              ...text,
+              fontSize: 80,
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            BLEEDING WORD
+          </div>
+        </div>,
+      );
+      expect(texts[0]!.status).toBe(clipped ? "clean" : "problem");
+    }
+  });
+
+  it("lets text styled text-overflow: clip run through a clip's padding", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div
+          style={{
+            display: "flex",
+            width: 120,
+            padding: 10,
+            overflow: "hidden",
+            textOverflow: "clip",
+          }}
+        >
+          <div style={{ ...text, flexShrink: 0, whiteSpace: "nowrap" }}>
+            A ticker running past its mask
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]!.status).toBe("clean");
+  });
+
+  it("doesn't take text styled text-overflow: clip past a clip by a pixel or less as cut off", async () => {
+    const { width } = new Paragraph("Spills out", {
+      fontFamily: BUNDLED_SANS,
+      fontSize: 20,
+      engine: "shaper",
+    }).layout(1000).lines[0]!;
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div
+          style={{
+            display: "flex",
+            width: width - 0.5,
+            overflow: "hidden",
+            textOverflow: "clip",
+          }}
+        >
+          <div style={{ display: "flex", width: 40 }}>
+            <div style={{ ...text, flexShrink: 0, whiteSpace: "nowrap" }}>
+              Spills out
+            </div>
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]).toMatchObject({
+      status: "problem",
+      problems: [{ kind: "overflow", edge: "right" }],
+    });
+  });
+
   it("still reports text styled text-overflow: clip spilling out of its box", async () => {
     const texts = await check(
       <div style={{ display: "flex", width: 300, height: 100 }}>

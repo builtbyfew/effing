@@ -339,26 +339,25 @@ export function layoutTextNative(
           },
         ];
   const toTextIndex = content.toTextIndex ?? ((index: number) => index);
-  // A line cut short by the ellipsis ends in it: what's before it may be
-  // spaces that, kept in the line, show in its middle. Text that doesn't wrap
-  // cuts every line too long for the box; text that wraps, only the last
-  // line clamped. Ending on a line break, a line is only cut by a clamp, and
-  // only when more text follows it. Not caught: a line of blanks the
-  // ellipsis follows in a box narrower than them, and right-to-left lines.
-  const lineText = (line: ParagraphLine, i: number) => {
+  // Whether the paragraph cut a line short with the ellipsis. Text that
+  // doesn't wrap cuts every line too long for the box; text that wraps, only
+  // the last line clamped. Ending on a line break, a line is only cut by a
+  // clamp, and only when more text follows it. Not caught: a line of blanks
+  // the ellipsis follows in a box narrower than them, and right-to-left
+  // lines.
+  const isCut = (line: ParagraphLine, i: number) => {
     const end = toTextIndex(line.endIndex);
     const last = i === lines.length - 1;
-    const cut =
+    return (
       ellipsis !== undefined &&
       (text[end] === "\n"
         ? last && end + 1 < text.length
-        : end < text.length && (noWrap || last));
-    return (
-      text.slice(toTextIndex(line.startIndex), end) + (cut ? ellipsis : "")
+        : end < text.length && (noWrap || last))
     );
   };
   const segments: TextSegment[] = lines.map((line, i) => ({
-    text: lineText(line, i),
+    text: text.slice(toTextIndex(line.startIndex), toTextIndex(line.endIndex)),
+    ...(isCut(line, i) && { ellipsized: true }),
     x: line.left,
     y: line.baseline,
     width: line.width,

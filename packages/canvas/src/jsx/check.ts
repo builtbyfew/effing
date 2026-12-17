@@ -159,12 +159,14 @@ function overhang(
  * width; and the shaper adds letter spacing after every letter, the last one
  * too, on the right. Both are blank space, which counts only where a
  * decoration is drawn along it; with negative spacing, the last letter
- * reaches past the width by as much. Lines of cursive scripts such as Arabic
- * get no letter spacing, and an ellipsis none after it, so with positive
- * spacing such a line is taken a spacing short.
+ * reaches past the width by as much. A line cut short ends in its ellipsis,
+ * which gets no letter spacing. Lines of cursive scripts such as Arabic get
+ * none either, and a right-to-left line cut short isn't flagged as cut; with
+ * positive spacing such lines are taken a spacing short.
  */
 function inkWidth(segment: TextSegment): number {
   const { width, letterSpacing, textDecoration } = segment;
+  if (segment.ellipsized) return width;
   const decorated =
     textDecoration !== undefined &&
     /underline|overline|line-through/.test(textDecoration);
@@ -204,8 +206,8 @@ export function intersect(a: Rect, b: Rect): Rect {
  *
  * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
  * @param cutOnPurpose - Whether it's styled `text-overflow: clip`: then it may
- * be cut off by clips and the frame, and only spilling out of its box is a
- * problem; hidden, it isn't recorded.
+ * be cut off by clips and the frame, and only spilling out of its box on a
+ * side where it isn't cut off is a problem; hidden, it isn't recorded.
  */
 export function checkText(
   ctx: SKRSContext2D,
@@ -267,13 +269,26 @@ export function checkText(
 
   // One problem per text, the one closest to its cause: cut off by a clip,
   // else spilling out of its box, else past the frame edge. Overflow and the
-  // frame edge are measured on what the clips leave visible.
+  // frame edge are measured on what the clips leave visible. Text cut off on
+  // purpose may run through its boxes on a side where it's cut off.
   const visible = (r: Rect) => (clip ? intersect(r, clip) : r);
+  const view = clip ? intersect(clip, frame) : frame;
+  // Cut off on a side: past it by more than rounding, as overhang counts.
+  const cut = (px: number) =>
+    px / unit > TOLERANCE && Math.round(px / unit) > TOLERANCE;
+  const within: Rect = cutOnPurpose
+    ? {
+        x0: cut(view.x0 - drawn.x0) ? -Infinity : box.x0,
+        y0: cut(view.y0 - drawn.y0) ? -Infinity : box.y0,
+        x1: cut(drawn.x1 - view.x1) ? Infinity : box.x1,
+        y1: cut(drawn.y1 - view.y1) ? Infinity : box.y1,
+      }
+    : box;
   const found = [
     { kind: "clipped", at: clip ? overhang(drawn, clip, unit) : null },
     {
       kind: "overflow",
-      at: laid > left ? overhang(visible(rect(laid)), box, unit) : null,
+      at: laid > left ? overhang(visible(rect(laid)), within, unit) : null,
     },
     { kind: "off-frame", at: overhang(visible(drawn), frame, unit) },
   ] as const;

@@ -41,13 +41,15 @@ export function servingRequest<T>(url: string | undefined, handle: () => T): T {
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
 const runs = new AsyncLocalStorage<CheckedRender[]>();
 // Tween marks each frame's work (see `@effing/tween`), numbered in the order
-// it starts, which is the frames' order: what the work renders is that
-// frame's.
+// it starts, which is the frames' order within one tween: what the work
+// renders is that frame's, a tween's run inside it included.
 const FRAME_LISTENER = Symbol.for("effing.tween.frame");
 const frames = new AsyncLocalStorage<number>();
 let frameCount = 0;
 function drawFrame<T>(work: () => Promise<T>): Promise<T> {
-  return runs.getStore() ? frames.run(frameCount++, work) : work();
+  return runs.getStore() && frames.getStore() === undefined
+    ? frames.run(frameCount++, work)
+    : work();
 }
 
 // Canvases by number, so that a run's renders don't keep their pixels.
@@ -156,8 +158,13 @@ function reportingAnnie(
         let taken = false;
         try {
           for (;;) {
+            const drawn = renders.length;
             const next = await runs.run(renders, () => iterator.next());
-            if (next.done) break;
+            // What's rendered after the last frame is on none.
+            if (next.done) {
+              renders.length = drawn;
+              break;
+            }
             taken = true;
             formats.add(frameFormat(next.value));
             sameness.add(next.value);

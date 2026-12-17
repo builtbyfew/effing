@@ -379,6 +379,57 @@ describe("reportingFnLoader", () => {
     expect(reports[0]!.findings).toEqual([]);
   });
 
+  it("counts a tween's run inside a frame's work as that frame's", async () => {
+    const frame = Symbol.for("effing.tween.frame");
+    const { loader, reports } = reporting({
+      annie: {
+        runner: async function* () {
+          const work = (
+            globalThis as Record<
+              symbol,
+              (work: () => Promise<unknown>) => Promise<unknown>
+            >
+          )[frame]!;
+          // The last frame overflows, and runs a tween of its own.
+          yield await work(async () => QOI);
+          yield await work(async () => {
+            draw(overflowing);
+            await work(async () =>
+              draw({
+                ...overflowing,
+                status: "clean",
+                problems: [],
+                path: "x",
+              }),
+            );
+            return QOI2;
+          });
+        },
+      },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.findings.map((f) => f.message)).toEqual([
+      expect.stringMatching(/^text spills out/),
+    ]);
+  });
+
+  it("doesn't judge what's rendered after the last frame", async () => {
+    const { loader, reports } = reporting({
+      annie: {
+        runner: async function* () {
+          yield QOI;
+          draw(overflowing);
+        },
+      },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.findings).toEqual([]);
+  });
+
   it("doesn't report an annie run that fails midway", async () => {
     const { loader, reports } = reporting({
       annie: {

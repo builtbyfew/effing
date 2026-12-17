@@ -128,3 +128,19 @@ test("runs each frame's work through the frame listener, if any", async () => {
     delete (globalThis as Record<symbol, unknown>)[LISTENER];
   }
 });
+
+test("tweenToArray keeps the caller's async context for every frame", async () => {
+  const { AsyncLocalStorage } = await import("node:async_hooks");
+  const context = new AsyncLocalStorage<string>();
+  const seen = await context.run("caller", () =>
+    tweenToArray(
+      12,
+      async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+        return context.getStore();
+      },
+      { concurrency: 2 },
+    ),
+  );
+  expect(seen).toEqual(Array(12).fill("caller"));
+});

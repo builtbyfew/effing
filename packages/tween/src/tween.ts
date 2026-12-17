@@ -120,5 +120,9 @@ export async function tweenToArray<T>(
     concurrency: defaultConcurrency(),
   },
 ): Promise<T[]> {
-  return Array.fromAsync(tween(count, fn, options));
+  // Not Array.fromAsync, which leaves the caller's async context after the
+  // first frames.
+  const frames: T[] = [];
+  for await (const frame of tween(count, fn, options)) frames.push(frame);
+  return frames;
 }

@@ -37,9 +37,9 @@ export type CheckedRender = {
  *
  * An image is one frame. An annie often moves a text into or out of view on
  * purpose, so its texts are only judged on its last frame, which FFS holds
- * until the layer ends: the renders for the last frame `@effing/tween` drew,
- * or, for an annie that isn't drawing a tween frame as it renders last, those
- * onto the canvas of its last render (see lastOnCanvas). A text out of view
+ * until the layer ends: the renders for the last `@effing/tween` frame that
+ * renders anything, or, for an annie whose last render isn't for a tween
+ * frame, those onto the canvas of its last render (see lastOnCanvas). A text out of view
  * there is only reported when it's never in view at all. It's quoted as it's
  * drawn there.
  */
@@ -48,8 +48,7 @@ export function textFindings(
   frames: number,
 ): Finding[] {
   if (frames === 0) return [];
-  // Tween says which frame each render is for: the last one drawn is
-  // within a frame's work, so the last frame's are those for the last frame.
+  // Tween says which frame a render is for, if it's drawn in a frame's work.
   const last =
     renders.at(-1)?.frame === undefined
       ? lastOnCanvas(renders, frames)
@@ -137,8 +136,12 @@ function lastOnCanvas(
     : onCanvas;
 }
 
+/** The renders for the last tween frame that renders anything. */
 function lastFrame(renders: CheckedRender[]): CheckedRender[] {
-  const frame = Math.max(...renders.map((render) => render.frame ?? -Infinity));
+  const frame = renders.reduce(
+    (last, render) => Math.max(last, render.frame ?? -Infinity),
+    -Infinity,
+  );
   return renders.filter((render) => render.frame === frame);
 }
 

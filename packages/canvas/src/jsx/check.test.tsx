@@ -82,7 +82,6 @@ describe("check listener", () => {
         kind: "off-frame",
         edge: "right",
         px: expect.any(Number),
-        at: expect.any(Object),
       },
     ]);
     expect(texts[0]!.problems[0]!.px).toBeGreaterThan(10);
@@ -115,7 +114,6 @@ describe("check listener", () => {
         kind: "overflow",
         edge: "right",
         px: expect.any(Number),
-        at: expect.any(Object),
       },
     ]);
   });
@@ -145,7 +143,6 @@ describe("check listener", () => {
           kind: "overflow",
           edge: "bottom",
           px: expect.any(Number),
-          at: expect.any(Object),
         },
       ],
     ]);
@@ -251,7 +248,6 @@ describe("check listener", () => {
         kind: "overflow",
         edge: "right",
         px: 4,
-        at: expect.any(Object),
       },
     ]);
   });
@@ -310,17 +306,23 @@ describe("check listener", () => {
         </div>,
       )
     )[0]!.problems;
-    expect(clipped).toEqual([
-      { kind: "clipped", edge: "right", px: 8, at: expect.any(Object) },
-    ]);
+    expect(clipped).toEqual([{ kind: "clipped", edge: "right", px: 8 }]);
     // A decoration is drawn along the spacing after the last letter.
     for (const textDecoration of ["underline", "overline", "line-through"]) {
       expect(
         await inBox({ letterSpacing: 12, textDecoration }, line(12).width - 10),
-      ).toEqual([
-        { kind: "overflow", edge: "right", px: 10, at: expect.any(Object) },
-      ]);
+      ).toEqual([{ kind: "overflow", edge: "right", px: 10 }]);
     }
+  });
+
+  it("doesn't record a text scaled down to nothing", async () => {
+    expect(
+      await check(
+        <div style={{ display: "flex", width: 300, height: 100 }}>
+          <div style={{ ...text, transform: "scale(0)" }}>Pop</div>
+        </div>,
+      ),
+    ).toEqual([]);
   });
 
   it("takes a text of which a pixel or less shows as hidden", async () => {
@@ -385,38 +387,8 @@ describe("check listener", () => {
       )[0]!.problems;
     expect(await problems(1.4)).toEqual([]);
     expect(await problems(1.6)).toEqual([
-      { kind: "off-frame", edge: "right", px: 2, at: expect.any(Object) },
+      { kind: "off-frame", edge: "right", px: 2 },
     ]);
-  });
-
-  it("says where a cut off text is drawn, against its clip", async () => {
-    const rolled = async (y: number) =>
-      (
-        await check(
-          <div style={{ display: "flex", width: 300, height: 100 }}>
-            <div
-              style={{
-                display: "flex",
-                marginLeft: 20,
-                marginTop: 30,
-                height: 24,
-                overflow: "hidden",
-              }}
-            >
-              <div style={{ ...text, transform: `translateY(${y}px)` }}>
-                42 km
-              </div>
-            </div>
-          </div>,
-        )
-      )[0]!.problems[0]!;
-    const [a, b] = [await rolled(-6), await rolled(-14)];
-    expect(a).toMatchObject({ kind: "clipped", edge: "top" });
-    expect(b).toMatchObject({ kind: "clipped", edge: "top" });
-    expect(a.at.x).toBeCloseTo(b.at.x, 5);
-    expect(a.at.y - b.at.y).toBeCloseTo(8, 5);
-    expect(a.at.width).toBeCloseTo(b.at.width, 5);
-    expect(a.at.height).toBeCloseTo(b.at.height, 5);
   });
 
   it("reports text cut off by an overflow: hidden ancestor", async () => {
@@ -449,7 +421,6 @@ describe("check listener", () => {
         kind: "clipped",
         edge: "bottom",
         px: expect.any(Number),
-        at: expect.any(Object),
       },
     ]);
   });
@@ -467,7 +438,6 @@ describe("check listener", () => {
         kind: "clipped",
         edge: "right",
         px: expect.any(Number),
-        at: expect.any(Object),
       },
     ]);
   });
@@ -486,7 +456,6 @@ describe("check listener", () => {
         kind: "overflow",
         edge: "bottom",
         px: expect.any(Number),
-        at: expect.any(Object),
       },
     ]);
   });

@@ -91,12 +91,12 @@ function reportingImage(
         id,
         ...args.bounds,
         url: requests.getStore(),
-        // An image fn's renders (it can make more than one) are told apart.
-        findings: textFindings(
+        // One frame, of every render the fn makes, told apart.
+        findings: textFindings([
           renders.flatMap((texts, i) =>
             texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
           ),
-        ),
+        ]),
       });
       return image;
     },
@@ -145,11 +145,10 @@ function reportingAnnie(
           url,
           frames: sameness.frames,
           repeats: sameness.repeats,
-          // An annie's frames draw the same texts over and over.
           findings: [
             ...frameFindings(formats),
             ...sameness.findings(),
-            ...textFindings(renders.flat(), true),
+            ...textFindings(renders),
           ],
         });
       })();

@@ -39,13 +39,6 @@ export type TextProblem = {
    * out in (a `transform: scale()` scales them).
    */
   px: number;
-  /**
-   * Where the text is drawn, relative to the top-left corner of the box whose
-   * edge it runs past (the clip, the content box or the frame), in layout
-   * pixels: so a check can tell a text that moves through that edge, as an
-   * annie rolls it into or out of view, from one that stays past it.
-   */
-  at: { x: number; y: number; width: number; height: number };
 };
 
 export type CheckListener = (texts: CheckedText[]) => void;
@@ -146,16 +139,7 @@ function overhang(
   const worst = edges.reduce((a, b) => (b.px > a.px ? b : a));
   const px = worst.px / unit;
   if (px <= tolerance || Math.round(px) <= tolerance) return null;
-  return {
-    edge: worst.edge,
-    px: Math.round(px),
-    at: {
-      x: (inner.x0 - outer.x0) / unit,
-      y: (inner.y0 - outer.y0) / unit,
-      width: (inner.x1 - inner.x0) / unit,
-      height: (inner.y1 - inner.y0) / unit,
-    },
-  };
+  return { edge: worst.edge, px: Math.round(px) };
 }
 
 /**
@@ -200,7 +184,8 @@ export function intersect(a: Rect, b: Rect): Rect {
  * cut off. Against clips and the canvas, its width is where its letters reach
  * (see inkWidth); against its box, it's no more than the width it was laid
  * out at, which the box was sized to (tight letter spacing reaching past that
- * is no overflow). A text of which no more than the tolerance shows is hidden.
+ * is no overflow). A text of which no more than the tolerance shows is hidden,
+ * and one drawn no bigger than that isn't recorded.
  *
  * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
  */
@@ -235,6 +220,8 @@ export function checkText(
     );
   const drawn = rect(ink);
   const { unit } = state;
+  // Scaled down to nothing (as a pop-in starts): there's nothing to place.
+  if (thin(drawn, unit)) return;
   const frame = { x0: 0, y0: 0, x1: ctx.canvas.width, y1: ctx.canvas.height };
   const clip =
     state.clips.length > 0 ? state.clips.reduce(intersect) : undefined;

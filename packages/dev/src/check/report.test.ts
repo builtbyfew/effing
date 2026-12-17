@@ -22,7 +22,6 @@ const overflowing: CheckedText = {
       kind: "overflow",
       edge: "right",
       px: 12,
-      at: { x: 0, y: 0, width: 112, height: 20 },
     },
   ],
 };

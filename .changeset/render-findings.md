@@ -1,6 +1,7 @@
 ---
 "@effing/dev": minor
 "@effing/canvas": patch
+"@effing/tween": patch
 ---
 
 `effing render` reports layout and composition mistakes

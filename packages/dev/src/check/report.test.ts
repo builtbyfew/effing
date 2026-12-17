@@ -341,6 +341,44 @@ describe("reportingFnLoader", () => {
     ]);
   });
 
+  it("judges texts on the last frame tween drew", async () => {
+    // Tween's frames drawn side by side, the last one's work done first.
+    const frame = Symbol.for("effing.tween.frame");
+    const clean: CheckedText = {
+      ...overflowing,
+      status: "clean",
+      problems: [],
+    };
+    const { loader, reports } = reporting({
+      annie: {
+        runner: async function* () {
+          const work = (
+            globalThis as Record<
+              symbol,
+              (work: () => Promise<Buffer>) => Promise<Buffer>
+            >
+          )[frame]!;
+          const drawn = [
+            work(async () => {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              draw({ ...overflowing, text: "Early" });
+              return QOI;
+            }),
+            work(async () => {
+              draw(clean);
+              return QOI2;
+            }),
+          ];
+          for (const frame of drawn) yield await frame;
+        },
+      },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.findings).toEqual([]);
+  });
+
   it("doesn't report an annie run that fails midway", async () => {
     const { loader, reports } = reporting({
       annie: {

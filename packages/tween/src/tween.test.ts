@@ -108,3 +108,23 @@ test("tween max concurrency is bounded by count", async () => {
   expect(sink2.length).toBe(count);
   expect(observedMax).toBeLessThanOrEqual(count);
 });
+
+test("runs each frame's work through the frame listener, if any", async () => {
+  const LISTENER = Symbol.for("effing.tween.frame");
+  const started: number[] = [];
+  (globalThis as Record<symbol, unknown>)[LISTENER] = (
+    work: () => Promise<unknown>,
+  ) => {
+    started.push(started.length);
+    return work();
+  };
+  try {
+    const frames = await tweenToArray(3, async (_, index) => index, {
+      concurrency: 2,
+    });
+    expect(frames).toEqual([0, 1, 2]);
+    expect(started).toEqual([0, 1, 2]);
+  } finally {
+    delete (globalThis as Record<symbol, unknown>)[LISTENER];
+  }
+});

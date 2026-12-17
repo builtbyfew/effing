@@ -40,6 +40,16 @@ export function servingRequest<T>(url: string | undefined, handle: () => T): T {
 // `@effing/canvas`'s `jsx/check.ts`); renders outside one get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
 const runs = new AsyncLocalStorage<CheckedRender[]>();
+// Tween marks each frame's work (see `@effing/tween`), numbered in the order
+// it starts, which is the frames' order: what the work renders is that
+// frame's.
+const FRAME_LISTENER = Symbol.for("effing.tween.frame");
+const frames = new AsyncLocalStorage<number>();
+let frameCount = 0;
+function drawFrame<T>(work: () => Promise<T>): Promise<T> {
+  return runs.getStore() ? frames.run(frameCount++, work) : work();
+}
+
 // Canvases by number, so that a run's renders don't keep their pixels.
 const canvasIds = new WeakMap<object, number>();
 let canvasCount = 0;
@@ -52,7 +62,7 @@ function checkListener() {
       id = canvasCount++;
       canvasIds.set(canvas, id);
     }
-    renders.push({ texts, canvas: id });
+    renders.push({ texts, canvas: id, frame: frames.getStore() });
   };
 }
 
@@ -70,6 +80,7 @@ export function reportingFnLoader(
   report: (report: FnReport) => void,
 ): FnModuleLoader {
   (globalThis as Record<symbol, unknown>)[CHECK_LISTENER] = checkListener;
+  (globalThis as Record<symbol, unknown>)[FRAME_LISTENER] = drawFrame;
   return {
     ...loader,
     async loadModule<K extends FnKind>(kind: K, id: string) {

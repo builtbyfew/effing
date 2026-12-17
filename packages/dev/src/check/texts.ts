@@ -19,10 +19,15 @@ export type CheckedText = {
 type Problem = CheckedText["problems"][number];
 
 /**
- * A render's texts, and which canvas it drew them on, if canvas says (any
- * value that's the same for the same canvas).
+ * A render's texts, which canvas it drew them on, if canvas says (any value
+ * that's the same for the same canvas), and which frame it's for, if tween
+ * says (frames' numbers grow in their order).
  */
-export type CheckedRender = { texts: CheckedText[]; canvas?: unknown };
+export type CheckedRender = {
+  texts: CheckedText[];
+  canvas?: unknown;
+  frame?: number;
+};
 
 /**
  * Findings for the texts the renders of a fn draw, in the order it drew them,
@@ -32,11 +37,9 @@ export type CheckedRender = { texts: CheckedText[]; canvas?: unknown };
  *
  * An image is one frame. An annie often moves a text into or out of view on
  * purpose, so its texts are only judged on its last frame, which FFS holds
- * until the layer ends: the renders onto the canvas of its last render (an
- * annie draws each frame on a canvas of its own, as `@effing/tween` draws
- * frames side by side). When there are fewer canvases than frames, so one
- * draws several, they're its last renders, as many as it makes per frame
- * (rounded down). A text out of view
+ * until the layer ends: the renders for the last frame `@effing/tween` drew,
+ * or, for an annie that isn't drawing a tween frame as it renders last, those
+ * onto the canvas of its last render (see lastOnCanvas). A text out of view
  * there is only reported when it's never in view at all. It's quoted as it's
  * drawn there.
  */
@@ -45,20 +48,19 @@ export function textFindings(
   frames: number,
 ): Finding[] {
   if (frames === 0) return [];
-  const canvas = renders.at(-1)?.canvas;
-  const onCanvas = renders.filter((render) => render.canvas === canvas);
-  // Fewer canvases than frames: some canvas draws several frames.
-  const canvases = new Set(renders.map((render) => render.canvas)).size;
+  // Tween says which frame each render is for: the last one drawn is
+  // within a frame's work, so the last frame's are those for the last frame.
   const last =
-    canvases < frames
-      ? onCanvas.slice(-Math.max(1, Math.floor(onCanvas.length / frames)))
-      : onCanvas;
+    renders.at(-1)?.frame === undefined
+      ? lastOnCanvas(renders, frames)
+      : lastFrame(renders);
   const byPath = new Map<string, CheckedText[]>();
   for (const text of last.flatMap((render) => render.texts)) {
     const seen = byPath.get(text.path);
     if (seen) seen.push(text);
     else byPath.set(text.path, [text]);
   }
+
   // Texts that show on some frame: out of view on the last, they've gone.
   const shown = new Set(
     renders
@@ -113,6 +115,31 @@ export function textFindings(
     }
   }
   return findings;
+}
+
+/**
+ * The renders of an annie's last frame, when tween doesn't say which frame
+ * each is for: those onto the canvas of its last render, as an annie draws
+ * each frame on a canvas of its own. With fewer canvases than frames, so one
+ * draws several, its last renders, as many as it makes per frame (rounded
+ * down).
+ */
+function lastOnCanvas(
+  renders: CheckedRender[],
+  frames: number,
+): CheckedRender[] {
+  const canvas = renders.at(-1)?.canvas;
+  const onCanvas = renders.filter((render) => render.canvas === canvas);
+  // Fewer canvases than frames: some canvas draws several frames.
+  const canvases = new Set(renders.map((render) => render.canvas)).size;
+  return canvases < frames
+    ? onCanvas.slice(-Math.max(1, Math.floor(onCanvas.length / frames)))
+    : onCanvas;
+}
+
+function lastFrame(renders: CheckedRender[]): CheckedRender[] {
+  const frame = Math.max(...renders.map((render) => render.frame ?? -Infinity));
+  return renders.filter((render) => render.frame === frame);
 }
 
 function quote(text: string): string {

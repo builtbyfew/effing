@@ -158,6 +158,24 @@ describe("textFindings", () => {
       ).toEqual([]);
     });
 
+    it("takes the renders for the last frame tween drew as its last", () => {
+      // The last frame's work finished first, on a canvas used again later.
+      expect(
+        textFindings(
+          [
+            { texts: [drawn("problem", [offRight(5)])], canvas: 1, frame: 1 },
+            { texts: [drawn("problem", [offRight(20)])], canvas: 1, frame: 0 },
+          ],
+          2,
+        ),
+      ).toEqual([
+        {
+          severity: "error",
+          message: 'text runs 5px past the right edge of the frame: "Hello"',
+        },
+      ]);
+    });
+
     it("takes every render onto the last frame's canvas as its last", () => {
       // A background with a problem, then an overlay, on each frame's
       // canvas, drawn side by side: the last frame's background is drawn

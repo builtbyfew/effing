@@ -20,48 +20,42 @@ type Problem = CheckedText["problems"][number];
 
 /**
  * Findings for the texts the renders of a fn draw, in the order it drew them,
- * over its `frames`: one per text and kind of problem. A text is told apart
+ * for `frames` frames: one per text and kind of problem. A text is told apart
  * by where it is in the element tree, not by what it says, which can change
  * from frame to frame (a counter, a typewriter).
  *
  * An image is one frame. An annie often moves a text into or out of view on
- * purpose, so a text is only judged on its last frame, the last render drawn
- * (FFS holds it until the layer ends), or, when it isn't drawn there, on
- * every frame: drawn on as many as the annie has, always with a problem, or
- * always out of view. It's quoted as it's drawn on the last frame, or the
- * last one that draws it.
+ * purpose, so its texts are only judged on its last frame, which FFS holds
+ * until the layer ends: its last renders, as many as it makes per frame
+ * (rounded down), so a render made once before the frames doesn't count. A
+ * text out of view there is only reported when it's never in view at all.
+ * It's quoted as it's drawn there.
  */
 export function textFindings(
   renders: CheckedText[][],
   frames: number,
 ): Finding[] {
+  const perFrame =
+    frames > 0 ? Math.max(1, Math.floor(renders.length / frames)) : 1;
   const byPath = new Map<string, CheckedText[]>();
-  for (const text of renders.flat()) {
+  for (const text of renders.slice(-perFrame).flat()) {
     const seen = byPath.get(text.path);
     if (seen) seen.push(text);
     else byPath.set(text.path, [text]);
   }
-  const last = new Set(renders.at(-1));
+  // Texts that show on some frame: out of view on the last, they've gone.
+  const shown = new Set(
+    renders
+      .flat()
+      .filter((text) => text.status !== "hidden")
+      .map((text) => text.path),
+  );
   const findings: Finding[] = [];
-  for (const drawn of byPath.values()) {
-    const onLast = drawn.filter((text) => last.has(text));
-    const judged =
-      onLast.length > 0
-        ? onLast
-        : drawn.length >= frames &&
-            (drawn.every((t) => t.status === "problem") ||
-              drawn.every((t) => t.status === "hidden"))
-          ? [drawn.at(-1)!]
-          : [];
-    if (
-      judged.length > 0 &&
-      judged.every((text) => text.status === "hidden") &&
-      drawn.every((text) => text.status === "hidden")
-    ) {
+  for (const [path, judged] of byPath) {
+    if (judged.every((text) => text.status === "hidden")) {
+      if (shown.has(path)) continue;
       // Never visible at all: drawn entirely outside the frame or a clip.
-      const text = drawn.reduce((a, b) =>
-        b.text.length > a.text.length ? b : a,
-      );
+      const text = judged.at(-1)!;
       const { kind, edge } = text.problems[0] ?? {
         kind: "off-frame",
         edge: "bottom",

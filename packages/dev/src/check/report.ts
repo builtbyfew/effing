@@ -125,6 +125,9 @@ function reportingAnnie(
       return (async function* () {
         const formats = new Set<string>();
         const sameness = frameSameness();
+        // Frames drawn for the occasion, not yielded again as they were.
+        let fresh = 0;
+        let previous: Uint8Array | undefined;
         // Set while a frame is out with the consumer: if the consumer stops
         // there (the client went away), stop the fn's frames too.
         let taken = false;
@@ -135,6 +138,8 @@ function reportingAnnie(
             taken = true;
             formats.add(frameFormat(next.value));
             sameness.add(next.value);
+            if (next.value !== previous) fresh++;
+            previous = next.value;
             yield next.value;
             taken = false;
           }
@@ -151,7 +156,7 @@ function reportingAnnie(
           findings: [
             ...frameFindings(formats),
             ...sameness.findings(),
-            ...textFindings(renders, sameness.frames),
+            ...textFindings(renders, fresh),
           ],
         });
       })();

@@ -67,7 +67,8 @@ export async function drawNode(
   const clips = renderContext.check?.clips.length ?? 0;
   const box = renderContext.check?.box;
   const shown = renderContext.check?.opacity ?? 1;
-  if (renderContext.check) renderContext.check.opacity = shown * opacity;
+  if (renderContext.check)
+    renderContext.check.opacity = shown * Math.min(1, opacity);
   ctx.save();
   try {
     await paintNode(ctx, node, x, y, opacity, renderContext, emojiStyle, group);

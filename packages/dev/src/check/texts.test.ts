@@ -158,9 +158,8 @@ describe("textFindings", () => {
       ).toEqual([]);
     });
 
-    it("reports a problem on every frame, when not drawn last", () => {
-      // A background drawn with a problem on every frame, then an overlay:
-      // quoted as on its last frame.
+    it("takes as many renders as an annie makes per frame as its last", () => {
+      // A background with a problem, then an overlay, on every frame.
       const frame = (px: number) => [
         [drawn("problem", [offRight(px)])],
         [drawn("clean", [], "Overlay", "x")],
@@ -171,15 +170,12 @@ describe("textFindings", () => {
           message: 'text runs 5px past the right edge of the frame: "Hello"',
         },
       ]);
-      // Not when it's drawn on some frames only, even with a problem.
-      expect(textFindings([20, 5].flatMap(frame), 3)).toEqual([]);
-      // Nor when it's out of view on some.
+      // Gone from the background by the last frame.
       expect(
         textFindings(
           [
-            [drawn("problem", [offRight(20)])],
-            [drawn("clean", [], "Overlay", "x")],
-            [drawn("hidden", [offRight(60)])],
+            ...frame(20),
+            [drawn("clean", [], "Other", "y")],
             [drawn("clean", [], "Overlay", "x")],
           ],
           2,
@@ -203,12 +199,12 @@ describe("textFindings", () => {
       ]);
     });
 
-    it("reports the last frame when it's the last render drawn", () => {
-      // A background rendered once, ahead of the frames.
+    it("doesn't count a render made once, before the frames", () => {
+      // A backdrop with a problem, then a text that ends cut off.
       expect(
         textFindings(
           [
-            [drawn("clean", [], "Backdrop", "x")],
+            [drawn("problem", [offRight(9)], "Backdrop", "x")],
             [drawn("clean")],
             [drawn("problem", [cutTop(6)])],
           ],
@@ -223,16 +219,17 @@ describe("textFindings", () => {
       ]);
     });
 
-    it("judges a text that's never visible like any other", () => {
+    it("reports a text out of view on the last frame only if never in view", () => {
       // A strip item that never comes into view.
       expect(
         annie(drawn("hidden", [cutTop(20)]), drawn("hidden", [cutTop(40)])),
       ).toHaveLength(1);
-      // A text waiting out of view where another was, until that one goes
-      // (its place in the tree then changes).
-      expect(
-        annie(drawn("hidden", [offRight(40)]), drawn("hidden"), null),
-      ).toEqual([]);
+      // A title that flies off.
+      expect(annie(drawn("clean"), drawn("hidden", [offRight(40)]))).toEqual(
+        [],
+      );
+      // A text waiting out of view, unmounted by the last frame.
+      expect(annie(drawn("hidden", [offRight(40)]), null)).toEqual([]);
     });
   });
 });

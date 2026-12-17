@@ -18,8 +18,11 @@ export type CheckedText = {
 
 type Problem = CheckedText["problems"][number];
 
-/** A render's texts, and the canvas it drew them on, if canvas says. */
-export type CheckedRender = { texts: CheckedText[]; canvas?: object };
+/**
+ * A render's texts, and which canvas it drew them on, if canvas says (any
+ * value that's the same for the same canvas).
+ */
+export type CheckedRender = { texts: CheckedText[]; canvas?: unknown };
 
 /**
  * Findings for the texts the renders of a fn draw, in the order it drew them,

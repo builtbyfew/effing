@@ -40,11 +40,20 @@ export function servingRequest<T>(url: string | undefined, handle: () => T): T {
 // `@effing/canvas`'s `jsx/check.ts`); renders outside one get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
 const runs = new AsyncLocalStorage<CheckedRender[]>();
+// Canvases by number, so that a run's renders don't keep their pixels.
+const canvasIds = new WeakMap<object, number>();
+let canvasCount = 0;
 function checkListener() {
   const renders = runs.getStore();
   if (!renders) return undefined;
-  return (texts: CheckedText[], canvas?: object) =>
-    renders.push({ texts, canvas });
+  return (texts: CheckedText[], canvas?: object) => {
+    let id = canvas && canvasIds.get(canvas);
+    if (canvas && id === undefined) {
+      id = canvasCount++;
+      canvasIds.set(canvas, id);
+    }
+    renders.push({ texts, canvas: id });
+  };
 }
 
 /**

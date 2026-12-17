@@ -15,12 +15,15 @@ function drawn(
 
 /** Findings for an image whose one render draws these texts. */
 function image(...texts: CheckedText[]) {
-  return textFindings([texts]);
+  return textFindings([texts], 1);
 }
 
 /** Findings for an annie whose frames draw these texts (null: none). */
 function annie(...frames: (CheckedText | null)[]) {
-  return textFindings(frames.map((text) => (text ? [text] : [])));
+  return textFindings(
+    frames.map((text) => (text ? [text] : [])),
+    frames.length,
+  );
 }
 
 const offRight = (px: number) =>
@@ -155,36 +158,62 @@ describe("textFindings", () => {
       ).toEqual([]);
     });
 
-    it("reports a problem on every frame", () => {
-      // Drifting past the edge, out of view on none, drawn whole on none:
-      // reported at its worst, though the last frame isn't drawn last.
-      const drift = [34, 20, 5].map((px) => [drawn("problem", [offRight(px)])]);
-      expect(
-        textFindings([...drift, [drawn("clean", [], "Other", "x")]]),
-      ).toEqual([
+    it("reports a problem on every frame, when not drawn last", () => {
+      // A background drawn with a problem on every frame, then an overlay:
+      // quoted as on its last frame.
+      const frame = (px: number) => [
+        [drawn("problem", [offRight(px)])],
+        [drawn("clean", [], "Overlay", "x")],
+      ];
+      expect(textFindings([34, 20, 5].flatMap(frame), 3)).toEqual([
         {
           severity: "error",
-          message: 'text runs 34px past the right edge of the frame: "Hello"',
+          message: 'text runs 5px past the right edge of the frame: "Hello"',
         },
       ]);
       // Not when it's drawn on some frames only, even with a problem.
+      expect(textFindings([20, 5].flatMap(frame), 3)).toEqual([]);
+      // Nor when it's out of view on some.
       expect(
-        textFindings([
-          [drawn("problem", [cutTop(8)]), drawn("clean", [], "Other", "x")],
-          [drawn("clean", [], "Other", "x")],
-          [drawn("clean", [], "Other", "x")],
-        ]),
+        textFindings(
+          [
+            [drawn("problem", [offRight(20)])],
+            [drawn("clean", [], "Overlay", "x")],
+            [drawn("hidden", [offRight(60)])],
+            [drawn("clean", [], "Overlay", "x")],
+          ],
+          2,
+        ),
       ).toEqual([]);
+    });
+
+    it("quotes a text as it's drawn on the last frame", () => {
+      // Rolls up into its slot, resting cut off.
+      expect(
+        annie(
+          drawn("problem", [{ kind: "clipped", edge: "bottom", px: 16 }]),
+          drawn("problem", [{ kind: "clipped", edge: "bottom", px: 6 }]),
+        ),
+      ).toEqual([
+        {
+          severity: "error",
+          message:
+            'text is cut off 6px at the bottom by overflow: hidden: "Hello"',
+        },
+      ]);
     });
 
     it("reports the last frame when it's the last render drawn", () => {
       // A background rendered once, ahead of the frames.
       expect(
-        textFindings([
-          [drawn("clean", [], "Backdrop", "x")],
-          [drawn("clean")],
-          [drawn("problem", [cutTop(6)])],
-        ]),
+        textFindings(
+          [
+            [drawn("clean", [], "Backdrop", "x")],
+            [drawn("clean")],
+            [drawn("problem", [cutTop(6)])],
+          ],
+          2,
+        ),
       ).toEqual([
         {
           severity: "error",
@@ -192,6 +221,18 @@ describe("textFindings", () => {
             'text is cut off 6px at the top by overflow: hidden: "Hello"',
         },
       ]);
+    });
+
+    it("judges a text that's never visible like any other", () => {
+      // A strip item that never comes into view.
+      expect(
+        annie(drawn("hidden", [cutTop(20)]), drawn("hidden", [cutTop(40)])),
+      ).toHaveLength(1);
+      // A text waiting out of view where another was, until that one goes
+      // (its place in the tree then changes).
+      expect(
+        annie(drawn("hidden", [offRight(40)]), drawn("hidden"), null),
+      ).toEqual([]);
     });
   });
 });

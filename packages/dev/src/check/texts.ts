@@ -19,31 +19,45 @@ export type CheckedText = {
 type Problem = CheckedText["problems"][number];
 
 /**
- * Findings for the texts the renders of a fn draw, in the order it drew them:
- * one per text and kind of problem. A text is told apart by where it is in
- * the element tree, not by what it says, which can change from frame to
- * frame (a counter, a typewriter).
+ * Findings for the texts the renders of a fn draw, in the order it drew them,
+ * over its `frames`: one per text and kind of problem. A text is told apart
+ * by where it is in the element tree, not by what it says, which can change
+ * from frame to frame (a counter, a typewriter).
  *
  * An image is one frame. An annie often moves a text into or out of view on
- * purpose, so only two things are judged: a problem on its last frame, the
- * last render drawn (FFS holds it until the layer ends), and one on every
- * frame (drawn with a problem as often as any text is drawn at all). What
- * happens in between isn't. A text never drawn in view at all is reported
- * too. The worst of a text's reported problems of each kind is quoted, with
- * what it said then.
+ * purpose, so a text is only judged on its last frame, the last render drawn
+ * (FFS holds it until the layer ends), or, when it isn't drawn there, on
+ * every frame: drawn on as many as the annie has, always with a problem, or
+ * always out of view. It's quoted as it's drawn on the last frame, or the
+ * last one that draws it.
  */
-export function textFindings(renders: CheckedText[][]): Finding[] {
+export function textFindings(
+  renders: CheckedText[][],
+  frames: number,
+): Finding[] {
   const byPath = new Map<string, CheckedText[]>();
   for (const text of renders.flat()) {
     const seen = byPath.get(text.path);
     if (seen) seen.push(text);
     else byPath.set(text.path, [text]);
   }
-  const frames = Math.max(0, ...[...byPath.values()].map((t) => t.length));
   const last = new Set(renders.at(-1));
   const findings: Finding[] = [];
   for (const drawn of byPath.values()) {
-    if (drawn.every((text) => text.status === "hidden")) {
+    const onLast = drawn.filter((text) => last.has(text));
+    const judged =
+      onLast.length > 0
+        ? onLast
+        : drawn.length >= frames &&
+            (drawn.every((t) => t.status === "problem") ||
+              drawn.every((t) => t.status === "hidden"))
+          ? [drawn.at(-1)!]
+          : [];
+    if (
+      judged.length > 0 &&
+      judged.every((text) => text.status === "hidden") &&
+      drawn.every((text) => text.status === "hidden")
+    ) {
       // Never visible at all: drawn entirely outside the frame or a clip.
       const text = drawn.reduce((a, b) =>
         b.text.length > a.text.length ? b : a,
@@ -61,16 +75,12 @@ export function textFindings(renders: CheckedText[][]): Finding[] {
       );
       continue;
     }
-    const everyFrame =
-      drawn.length >= frames && drawn.every((t) => t.status === "problem");
-    const reported = drawn.filter(
-      (text) => text.status === "problem" && (everyFrame || last.has(text)),
-    );
     const worst = new Map<
       Problem["kind"],
       { problem: Problem; text: string }
     >();
-    for (const { problems, text } of reported) {
+    for (const { status, problems, text } of judged) {
+      if (status !== "problem") continue;
       for (const problem of problems) {
         const seen = worst.get(problem.kind);
         if (!seen || problem.px > seen.problem.px) {

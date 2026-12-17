@@ -66,6 +66,8 @@ export async function drawNode(
   const group = { open: false };
   const clips = renderContext.check?.clips.length ?? 0;
   const box = renderContext.check?.box;
+  const shown = renderContext.check?.opacity ?? 1;
+  if (renderContext.check) renderContext.check.opacity = shown * opacity;
   ctx.save();
   try {
     await paintNode(ctx, node, x, y, opacity, renderContext, emojiStyle, group);
@@ -75,6 +77,7 @@ export async function drawNode(
     if (renderContext.check) {
       renderContext.check.clips.length = clips;
       renderContext.check.box = box;
+      renderContext.check.opacity = shown;
     }
   }
 }

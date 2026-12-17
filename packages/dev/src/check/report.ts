@@ -92,11 +92,14 @@ function reportingImage(
         ...args.bounds,
         url: requests.getStore(),
         // One frame, of every render the fn makes, told apart.
-        findings: textFindings([
-          renders.flatMap((texts, i) =>
-            texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
-          ),
-        ]),
+        findings: textFindings(
+          [
+            renders.flatMap((texts, i) =>
+              texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
+            ),
+          ],
+          1,
+        ),
       });
       return image;
     },
@@ -148,7 +151,7 @@ function reportingAnnie(
           findings: [
             ...frameFindings(formats),
             ...sameness.findings(),
-            ...textFindings(renders),
+            ...textFindings(renders, sameness.frames),
           ],
         });
       })();

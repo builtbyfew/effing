@@ -325,6 +325,19 @@ describe("check listener", () => {
     ).toEqual([]);
   });
 
+  it("doesn't record a text faded out to nothing", async () => {
+    const past = (opacity: number) =>
+      check(
+        <div style={{ display: "flex", width: 300, height: 100, opacity }}>
+          <div style={{ ...text, marginLeft: 280, whiteSpace: "nowrap" }}>
+            Gone
+          </div>
+        </div>,
+      );
+    expect(await past(Math.cos(Math.PI / 2))).toEqual([]);
+    expect(await past(0.01)).toHaveLength(1);
+  });
+
   it("takes a text of which a pixel or less shows as hidden", async () => {
     const line = new Paragraph("LABEL", {
       fontFamily: BUNDLED_SANS,

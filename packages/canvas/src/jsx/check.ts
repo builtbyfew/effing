@@ -57,6 +57,8 @@ export type CheckState = {
   box: Rect | undefined;
   /** The path of the node being drawn. */
   path: string[];
+  /** The opacity it's drawn at, its ancestors' included. */
+  opacity: number;
   /** Canvas pixels per layout pixel, as the render started (HiDPI scale). */
   unit: number;
 };
@@ -68,6 +70,9 @@ export type Rect = { x0: number; y0: number; x1: number; y1: number };
  * pixels) are rounding, not bugs.
  */
 const TOLERANCE = 1;
+
+/** Opacity below this rounds to nothing in 8-bit colour. */
+const INVISIBLE = 0.5 / 255;
 
 /** The listener of the check this render runs in, if any. */
 export function checkListener(): CheckListener | undefined {
@@ -88,6 +93,7 @@ export function checkState(ctx: SKRSContext2D): CheckState {
     clips: [],
     box: undefined,
     path: [],
+    opacity: 1,
     unit: unit > 0 && Number.isFinite(unit) ? unit : 1,
   };
 }
@@ -185,7 +191,7 @@ export function intersect(a: Rect, b: Rect): Rect {
  * (see inkWidth); against its box, it's no more than the width it was laid
  * out at, which the box was sized to (tight letter spacing reaching past that
  * is no overflow). A text of which no more than the tolerance shows is hidden,
- * and one drawn no bigger than that isn't recorded.
+ * and one drawn no bigger than that, or faded to nothing, isn't recorded.
  *
  * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
  */
@@ -199,6 +205,8 @@ export function checkText(
 ): void {
   const { segments } = layout;
   if (segments.length === 0 || layout.height <= 0) return;
+  // Faded out to nothing (as a fade computed with a cosine ends).
+  if (state.opacity < INVISIBLE) return;
   const left = Math.min(...segments.map((s) => s.x));
   const ink = Math.max(...segments.map((s) => s.x + inkWidth(s)));
   const laid = Math.max(

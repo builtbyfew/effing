@@ -39,9 +39,9 @@ export type CheckedRender = {
  * purpose, so its texts are only judged on its last frame, which FFS holds
  * until the layer ends: the renders for the last `@effing/tween` frame that
  * renders anything, or, for an annie whose last render isn't for a tween
- * frame, those onto the canvas of its last render (see lastOnCanvas). A text out of view
- * there is only reported when it's never in view at all. It's quoted as it's
- * drawn there.
+ * frame, those onto the canvas of its last render (see lastOnCanvas). A
+ * text out of view there is only reported when it's never in view at all.
+ * It's quoted as it's drawn there.
  */
 export function textFindings(
   renders: CheckedRender[],

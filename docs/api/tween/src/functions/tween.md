@@ -8,7 +8,7 @@
 
 > **tween**\<`T`\>(`count`, `fn`, `options?`): `AsyncGenerator`\<`T`\>
 
-Defined in: [tween/src/tween.ts:36](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L36)
+Defined in: [tween/src/tween.ts:53](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L53)
 
 Tween frames with concurrency control
 

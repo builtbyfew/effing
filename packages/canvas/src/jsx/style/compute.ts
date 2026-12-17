@@ -159,7 +159,8 @@ const ROOT_FONT_SIZE = 16;
 export const DEFAULT_FONT_FAMILY = "Helvetica, Arial, sans-serif";
 
 /**
- * Default styles for the root element.
+ * Default styles for the root element. `textOverflow` has none, so that text
+ * styled `clip` tells `effing render` it's cut off on purpose.
  */
 export const DEFAULT_STYLE: ComputedStyle = {
   display: "flex",
@@ -179,7 +180,6 @@ export const DEFAULT_STYLE: ComputedStyle = {
   textAlign: "left",
   whiteSpace: "normal",
   wordBreak: "normal",
-  textOverflow: "clip",
   opacity: 1,
   overflow: "visible",
 };

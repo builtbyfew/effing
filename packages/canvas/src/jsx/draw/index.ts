@@ -337,6 +337,7 @@ async function paintNode(
         textLayout,
         { x: contentX, y: contentY },
         check.box,
+        style.textOverflow === "clip",
       );
     }
     await drawText(

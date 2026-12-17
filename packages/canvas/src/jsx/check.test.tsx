@@ -504,6 +504,161 @@ describe("check listener", () => {
     expect(texts[0]!.status).toBe("clean");
   });
 
+  it("lets text styled text-overflow: clip be cut off, by clips and the frame", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div
+          style={{
+            display: "flex",
+            width: 60,
+            overflow: "hidden",
+            textOverflow: "clip",
+          }}
+        >
+          <div style={{ ...text, flexShrink: 0 }}>Marquee text</div>
+          <div style={{ ...text, flexShrink: 0 }}>Never shown</div>
+        </div>
+        <div
+          style={{
+            ...text,
+            position: "absolute",
+            left: 260,
+            textOverflow: "clip",
+          }}
+        >
+          Bleeds
+        </div>
+      </div>,
+    );
+    expect(texts.map((t) => [t.text, t.status])).toEqual([
+      ["Marquee text", "clean"],
+      ["Bleeds", "clean"],
+    ]);
+  });
+
+  it("still reports text styled text-overflow: clip spilling out of its box", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div
+          style={{
+            display: "flex",
+            width: 300,
+            overflow: "hidden",
+            textOverflow: "clip",
+          }}
+        >
+          <div style={{ ...text, width: 40, whiteSpace: "nowrap" }}>
+            Too long for its box
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]).toMatchObject({
+      status: "problem",
+      problems: [{ kind: "overflow", edge: "right" }],
+    });
+  });
+
+  it("doesn't count the spaces a pre line keeps at its end", async () => {
+    for (const whiteSpace of ["pre", "pre-wrap"] as const) {
+      const texts = await check(
+        <div style={{ display: "flex", width: 300, height: 100 }}>
+          <div style={{ display: "flex", width: 52, overflow: "hidden" }}>
+            <div style={{ ...text, whiteSpace }}>{"Hello \t  "}</div>
+          </div>
+        </div>,
+      );
+      expect(texts[0]!.status).toBe("clean");
+    }
+  });
+
+  it("counts the spaces before an ellipsis a pre line is cut short with", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ display: "flex", width: 76, overflow: "hidden" }}>
+          <div
+            style={{
+              ...text,
+              width: 85,
+              flexShrink: 0,
+              whiteSpace: "pre",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {"Hello      world"}
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]).toMatchObject({
+      status: "problem",
+      problems: [{ kind: "clipped", edge: "right" }],
+    });
+  });
+
+  it("counts the spaces before an ellipsis on any line of pre text", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ display: "flex", width: 76, overflow: "hidden" }}>
+          <div
+            style={{
+              ...text,
+              width: 85,
+              flexShrink: 0,
+              whiteSpace: "pre",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {"Hello      world\nok"}
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]).toMatchObject({
+      status: "problem",
+      problems: [{ kind: "clipped", edge: "right" }],
+    });
+  });
+
+  it("doesn't take a clamped line that ends the text as cut short", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ display: "flex", width: 52, overflow: "hidden" }}>
+          <div
+            style={{
+              ...text,
+              width: 100,
+              flexShrink: 0,
+              whiteSpace: "pre",
+              lineClamp: 1,
+            }}
+          >
+            {"Hello    \n\n"}
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]!.status).toBe("clean");
+  });
+
+  it("counts the spaces a pre line ends with where a decoration draws along them", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 300, height: 100 }}>
+        <div style={{ display: "flex", width: 52, overflow: "hidden" }}>
+          <div
+            style={{ ...text, whiteSpace: "pre", textDecoration: "underline" }}
+          >
+            {"Hello    "}
+          </div>
+        </div>
+      </div>,
+    );
+    expect(texts[0]).toMatchObject({
+      status: "problem",
+      problems: [{ kind: "clipped", edge: "right" }],
+    });
+  });
+
   it("reports text entirely outside the canvas as hidden", async () => {
     const texts = await check(
       <div style={{ display: "flex", width: 300, height: 100 }}>

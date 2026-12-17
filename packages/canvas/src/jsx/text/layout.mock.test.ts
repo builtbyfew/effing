@@ -67,8 +67,8 @@ describe("layoutText", () => {
       56,
     );
     expect(result.segments).toHaveLength(2);
-    // The ellipsis is part of the line's width, not of its text.
-    expect(result.segments[1]!.text).toBe("ccc dd");
+    // The line ends in its ellipsis, its width included.
+    expect(result.segments[1]!.text).toBe("ccc dd…");
     expect(result.segments[1]!.width).toBe(56);
   });
 

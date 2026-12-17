@@ -10,6 +10,7 @@ import { collapseWhiteSpace } from "./white-space.ts";
 import type { TextContent } from "./white-space.ts";
 
 export type TextSegment = {
+  /** The line's text, with the ellipsis it ends in, if any. */
   text: string;
   x: number;
   y: number;

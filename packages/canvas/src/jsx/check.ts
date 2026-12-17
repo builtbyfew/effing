@@ -1,5 +1,6 @@
 import type { SKRSContext2D } from "@effing/skia";
 import type { TextLayoutResult, TextSegment } from "./text/index.ts";
+import { whiteSpaceWidth } from "./text/native.ts";
 
 /**
  * Where `effing render` listens for the text a render draws: a function on
@@ -153,20 +154,24 @@ function overhang(
 }
 
 /**
- * How far a line's letters reach from its left edge. The shaper adds letter
- * spacing after every letter, the last one too, on the right: positive, it's
- * blank space the line's width counts (unless a decoration is drawn along
- * it); negative, the last letter reaches past the width by as much. Lines of
- * cursive scripts such as Arabic get no letter spacing, and an ellipsis none
- * after it, so with positive spacing such a line is taken a spacing short.
+ * How far a line's letters reach from its left edge. A line that keeps its
+ * trailing spaces and tabs (under `pre` and `pre-wrap`) counts them in its
+ * width; and the shaper adds letter spacing after every letter, the last one
+ * too, on the right. Both are blank space, which counts only where a
+ * decoration is drawn along it; with negative spacing, the last letter
+ * reaches past the width by as much. Lines of cursive scripts such as Arabic
+ * get no letter spacing, and an ellipsis none after it, so with positive
+ * spacing such a line is taken a spacing short.
  */
 function inkWidth(segment: TextSegment): number {
   const { width, letterSpacing, textDecoration } = segment;
   const decorated =
     textDecoration !== undefined &&
     /underline|overline|line-through/.test(textDecoration);
-  if (letterSpacing > 0 && decorated) return width;
-  return Math.max(0, width - letterSpacing);
+  if (decorated) return Math.max(width, width - letterSpacing);
+  const blank = /[ \t]+$/.exec(segment.text)?.[0];
+  const trailing = blank ? whiteSpaceWidth(segment, blank) : 0;
+  return Math.max(0, width - trailing - letterSpacing);
 }
 
 /** Whether a rectangle is no more than the tolerance wide or high. */
@@ -198,6 +203,9 @@ export function intersect(a: Rect, b: Rect): Rect {
  * and one drawn no bigger than that, or faded to nothing, isn't recorded.
  *
  * @param box - Where the text must stay (see `CheckState.box`), in canvas pixels
+ * @param cutOnPurpose - Whether it's styled `text-overflow: clip`: then it may
+ * be cut off by clips and the frame, and only spilling out of its box is a
+ * problem; hidden, it isn't recorded.
  */
 export function checkText(
   ctx: SKRSContext2D,
@@ -206,15 +214,17 @@ export function checkText(
   layout: TextLayoutResult,
   content: { x: number; y: number },
   box: Rect,
+  cutOnPurpose: boolean,
 ): void {
   const { segments } = layout;
   if (segments.length === 0 || layout.height <= 0) return;
   // Faded out to nothing (as a fade computed with a cosine ends).
   if (state.opacity < INVISIBLE) return;
   const left = Math.min(...segments.map((s) => s.x));
-  const ink = Math.max(...segments.map((s) => s.x + inkWidth(s)));
+  const inks = segments.map(inkWidth);
+  const ink = Math.max(...segments.map((s, i) => s.x + inks[i]!));
   const laid = Math.max(
-    ...segments.map((s) => s.x + Math.min(s.width, inkWidth(s))),
+    ...segments.map((s, i) => s.x + Math.min(s.width, inks[i]!)),
   );
   const first = segments[0]!;
   const last = segments.at(-1)!;
@@ -243,6 +253,7 @@ export function checkText(
   const inFrame = intersect(drawn, frame);
   const offFrame = thin(inFrame, unit);
   if (offFrame || (clip && thin(intersect(inFrame, clip), unit))) {
+    if (cutOnPurpose) return;
     // Entirely out of view, so some edge is past: no tolerance needed.
     const at = overhang(drawn, offFrame ? frame : clip!, unit, -Infinity);
     state.texts.push({
@@ -267,7 +278,9 @@ export function checkText(
     { kind: "off-frame", at: overhang(visible(drawn), frame, unit) },
   ] as const;
   const problems: TextProblem[] = [];
-  const cause = found.find(({ at }) => at);
+  const cause = found.find(
+    ({ kind, at }) => at && !(cutOnPurpose && kind !== "overflow"),
+  );
   if (cause?.at) problems.push({ kind: cause.kind, ...cause.at });
   state.texts.push({
     path,

@@ -41,7 +41,11 @@ export type TextProblem = {
   px: number;
 };
 
-export type CheckListener = (texts: CheckedText[]) => void;
+/**
+ * Hears the texts of a render, and the canvas it drew them on: an annie draws
+ * each frame on a canvas of its own, which tells its renders apart by frame.
+ */
+export type CheckListener = (texts: CheckedText[], canvas: object) => void;
 
 /** Per-render state of a check: what the draw phase found, and where. */
 export type CheckState = {

@@ -9,7 +9,7 @@ import type {
 import { error, warning } from "./findings";
 import type { Finding } from "./findings";
 import { textFindings } from "./texts";
-import type { CheckedText } from "./texts";
+import type { CheckedRender, CheckedText } from "./texts";
 
 /** What one run of an image or annie fn got wrong. */
 export type FnReport = {
@@ -39,11 +39,12 @@ export function servingRequest<T>(url: string | undefined, handle: () => T): T {
 // Canvas asks for the listener of the run its render is part of (see
 // `@effing/canvas`'s `jsx/check.ts`); renders outside one get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
-const runs = new AsyncLocalStorage<CheckedText[][]>();
+const runs = new AsyncLocalStorage<CheckedRender[]>();
 function checkListener() {
   const renders = runs.getStore();
   if (!renders) return undefined;
-  return (texts: CheckedText[]) => renders.push(texts);
+  return (texts: CheckedText[], canvas?: object) =>
+    renders.push({ texts, canvas });
 }
 
 /**
@@ -84,7 +85,7 @@ function reportingImage(
   return {
     ...mod,
     runner: async (args) => {
-      const renders: CheckedText[][] = [];
+      const renders: CheckedRender[] = [];
       const image = await runs.run(renders, () => runner(args));
       report({
         kind: "image",
@@ -94,9 +95,11 @@ function reportingImage(
         // One frame, of every render the fn makes, told apart.
         findings: textFindings(
           [
-            renders.flatMap((texts, i) =>
-              texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
-            ),
+            {
+              texts: renders.flatMap(({ texts }, i) =>
+                texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
+              ),
+            },
           ],
           1,
         ),
@@ -115,7 +118,7 @@ function reportingAnnie(
   return {
     ...mod,
     runner: (args) => {
-      const renders: CheckedText[][] = [];
+      const renders: CheckedRender[] = [];
       // Each frame is drawn when it's asked for, so it's asked for in the
       // run's context.
       const iterator = runs.run(renders, () =>

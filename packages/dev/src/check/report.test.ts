@@ -6,11 +6,19 @@ import type { CheckedText } from "./texts";
 
 const LISTENER = Symbol.for("effing.canvas.check");
 
-/** What canvas does as a render ends: hand its texts to the run's listener. */
+/**
+ * What canvas does as a render ends: hand its texts, and the canvas it drew
+ * on, to the run's listener.
+ */
 function draw(...texts: CheckedText[]): void {
+  drawOn({}, ...texts);
+}
+
+function drawOn(canvas: object, ...texts: CheckedText[]): void {
   const current = (globalThis as Record<symbol, unknown>)[LISTENER] as
-    (() => ((texts: CheckedText[]) => void) | undefined) | undefined;
-  current?.()?.(texts);
+    | (() => ((texts: CheckedText[], canvas: object) => void) | undefined)
+    | undefined;
+  current?.()?.(texts, canvas);
 }
 
 const overflowing: CheckedText = {
@@ -299,6 +307,38 @@ describe("reportingFnLoader", () => {
     for await (const frame of mod.runner({ props: {}, bounds })) void frame;
 
     expect(reports[0]!.findings).toHaveLength(1);
+  });
+
+  it("judges texts on the canvas of the last frame", async () => {
+    // Two frames drawn side by side, a background then an overlay on each:
+    // the last frame's background overflows, the frame before's overlay is
+    // drawn last but one, and frames held again aren't drawn.
+    const clean: CheckedText = {
+      ...overflowing,
+      status: "clean",
+      problems: [],
+    };
+    const { loader, reports } = reporting({
+      annie: {
+        runner: async function* () {
+          const [first, last] = [{}, {}];
+          drawOn(first, clean);
+          drawOn(last, overflowing);
+          drawOn(first, { ...overflowing, path: "x" });
+          drawOn(last, { ...clean, path: "x" });
+          yield QOI;
+          yield QOI2;
+          yield QOI2;
+        },
+      },
+    });
+    const mod = await loader.loadModule("annie", "title");
+    for await (const frame of mod.runner({ props: {}, bounds })) void frame;
+
+    expect(reports[0]!.findings.map((f) => f.message)).toEqual([
+      expect.stringMatching(/^the last frame is a copy/),
+      expect.stringMatching(/^text spills out/),
+    ]);
   });
 
   it("doesn't report an annie run that fails midway", async () => {

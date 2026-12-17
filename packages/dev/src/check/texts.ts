@@ -18,6 +18,9 @@ export type CheckedText = {
 
 type Problem = CheckedText["problems"][number];
 
+/** A render's texts, and the canvas it drew them on, if canvas says. */
+export type CheckedRender = { texts: CheckedText[]; canvas?: object };
+
 /**
  * Findings for the texts the renders of a fn draw, in the order it drew them,
  * for `frames` frames: one per text and kind of problem. A text is told apart
@@ -26,19 +29,29 @@ type Problem = CheckedText["problems"][number];
  *
  * An image is one frame. An annie often moves a text into or out of view on
  * purpose, so its texts are only judged on its last frame, which FFS holds
- * until the layer ends: its last renders, as many as it makes per frame
- * (rounded down), so a render made once before the frames doesn't count. A
- * text out of view there is only reported when it's never in view at all.
- * It's quoted as it's drawn there.
+ * until the layer ends: the renders onto the canvas of its last render (an
+ * annie draws each frame on a canvas of its own, as `@effing/tween` draws
+ * frames side by side). When there are fewer canvases than frames, so one
+ * draws several, they're its last renders, as many as it makes per frame
+ * (rounded down). A text out of view
+ * there is only reported when it's never in view at all. It's quoted as it's
+ * drawn there.
  */
 export function textFindings(
-  renders: CheckedText[][],
+  renders: CheckedRender[],
   frames: number,
 ): Finding[] {
-  const perFrame =
-    frames > 0 ? Math.max(1, Math.floor(renders.length / frames)) : 1;
+  if (frames === 0) return [];
+  const canvas = renders.at(-1)?.canvas;
+  const onCanvas = renders.filter((render) => render.canvas === canvas);
+  // Fewer canvases than frames: some canvas draws several frames.
+  const canvases = new Set(renders.map((render) => render.canvas)).size;
+  const last =
+    canvases < frames
+      ? onCanvas.slice(-Math.max(1, Math.floor(onCanvas.length / frames)))
+      : onCanvas;
   const byPath = new Map<string, CheckedText[]>();
-  for (const text of renders.slice(-perFrame).flat()) {
+  for (const text of last.flatMap((render) => render.texts)) {
     const seen = byPath.get(text.path);
     if (seen) seen.push(text);
     else byPath.set(text.path, [text]);
@@ -46,7 +59,7 @@ export function textFindings(
   // Texts that show on some frame: out of view on the last, they've gone.
   const shown = new Set(
     renders
-      .flat()
+      .flatMap((render) => render.texts)
       .filter((text) => text.status !== "hidden")
       .map((text) => text.path),
   );

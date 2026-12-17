@@ -15,13 +15,13 @@ function drawn(
 
 /** Findings for an image whose one render draws these texts. */
 function image(...texts: CheckedText[]) {
-  return textFindings([texts], 1);
+  return textFindings([{ texts }], 1);
 }
 
 /** Findings for an annie whose frames draw these texts (null: none). */
 function annie(...frames: (CheckedText | null)[]) {
   return textFindings(
-    frames.map((text) => (text ? [text] : [])),
+    frames.map((text) => ({ texts: text ? [text] : [], canvas: {} })),
     frames.length,
   );
 }
@@ -158,11 +158,66 @@ describe("textFindings", () => {
       ).toEqual([]);
     });
 
-    it("takes as many renders as an annie makes per frame as its last", () => {
-      // A background with a problem, then an overlay, on every frame.
+    it("takes every render onto the last frame's canvas as its last", () => {
+      // A background with a problem, then an overlay, on each frame's
+      // canvas, drawn side by side: the last frame's background is drawn
+      // before the frame before's overlay.
+      const canvases = [{}, {}];
+      const background = (i: number, px: number) => ({
+        texts: [drawn("problem", [offRight(px)])],
+        canvas: canvases[i],
+      });
+      const overlay = (i: number, px: number) => ({
+        texts: [
+          px > 0
+            ? drawn("problem", [cutTop(px)], "Overlay", "x")
+            : drawn("clean", [], "Overlay", "x"),
+        ],
+        canvas: canvases[i],
+      });
+      expect(
+        textFindings(
+          [background(0, 20), background(1, 5), overlay(0, 9), overlay(1, 0)],
+          2,
+        ),
+      ).toEqual([
+        {
+          severity: "error",
+          message: 'text runs 5px past the right edge of the frame: "Hello"',
+        },
+      ]);
+    });
+
+    it("doesn't judge texts drawn on another canvas", () => {
+      // A sprite drawn once, before the frames, and copied onto them.
+      const frame = {};
+      expect(
+        textFindings(
+          [
+            {
+              texts: [drawn("problem", [offRight(9)], "Sprite", "x")],
+              canvas: {},
+            },
+            { texts: [drawn("clean")], canvas: {} },
+            { texts: [drawn("problem", [cutTop(6)])], canvas: frame },
+          ],
+          2,
+        ),
+      ).toEqual([
+        {
+          severity: "error",
+          message:
+            'text is cut off 6px at the top by overflow: hidden: "Hello"',
+        },
+      ]);
+    });
+
+    it("takes the last renders as the last frame when one canvas draws all", () => {
+      // A background and an overlay on every frame.
+      const canvas = {};
       const frame = (px: number) => [
-        [drawn("problem", [offRight(px)])],
-        [drawn("clean", [], "Overlay", "x")],
+        { texts: [drawn("problem", [offRight(px)])], canvas },
+        { texts: [drawn("clean", [], "Overlay", "x")], canvas },
       ];
       expect(textFindings([34, 20, 5].flatMap(frame), 3)).toEqual([
         {
@@ -170,16 +225,17 @@ describe("textFindings", () => {
           message: 'text runs 5px past the right edge of the frame: "Hello"',
         },
       ]);
-      // Gone from the background by the last frame.
+      expect(textFindings([34, 20].flatMap(frame), 2)).toEqual([
+        {
+          severity: "error",
+          message: 'text runs 20px past the right edge of the frame: "Hello"',
+        },
+      ]);
+    });
+
+    it("judges nothing in an annie without frames", () => {
       expect(
-        textFindings(
-          [
-            ...frame(20),
-            [drawn("clean", [], "Other", "y")],
-            [drawn("clean", [], "Overlay", "x")],
-          ],
-          2,
-        ),
+        textFindings([{ texts: [drawn("problem", [offRight(9)])] }], 0),
       ).toEqual([]);
     });
 
@@ -195,26 +251,6 @@ describe("textFindings", () => {
           severity: "error",
           message:
             'text is cut off 6px at the bottom by overflow: hidden: "Hello"',
-        },
-      ]);
-    });
-
-    it("doesn't count a render made once, before the frames", () => {
-      // A backdrop with a problem, then a text that ends cut off.
-      expect(
-        textFindings(
-          [
-            [drawn("problem", [offRight(9)], "Backdrop", "x")],
-            [drawn("clean")],
-            [drawn("problem", [cutTop(6)])],
-          ],
-          2,
-        ),
-      ).toEqual([
-        {
-          severity: "error",
-          message:
-            'text is cut off 6px at the top by overflow: hidden: "Hello"',
         },
       ]);
     });

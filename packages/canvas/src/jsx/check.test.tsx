@@ -35,6 +35,18 @@ async function check(
 const text = { fontFamily: BUNDLED_SANS, fontSize: 20 } as const;
 
 describe("check listener", () => {
+  it("hands over the canvas a render drew on", async () => {
+    const heard: object[] = [];
+    (globalThis as Record<symbol, unknown>)[LISTENER] =
+      () => (_texts: CheckedText[], canvas: object) =>
+        heard.push(canvas);
+    const canvas = createCanvas(300, 100);
+    await renderReactElement(canvas.getContext("2d"), <div>Hi</div>, {
+      fonts: await loadFonts(BUNDLED_SANS),
+    });
+    expect(heard).toEqual([canvas]);
+  });
+
   it("reports nothing when the render runs outside a check", async () => {
     let asked = 0;
     (globalThis as Record<symbol, unknown>)[LISTENER] = () => {

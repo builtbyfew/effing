@@ -101,7 +101,8 @@ export async function renderReactElement(
 
   // Draw to canvas
   await drawNode(ctx, layoutTree, 0, 0, renderContext, emojiStyle);
-  if (listener && renderContext.check) listener(renderContext.check.texts);
+  if (listener && renderContext.check)
+    listener(renderContext.check.texts, ctx.canvas);
 
   // Text is laid out as native paragraphs, whose memory Node releases only on
   // a turn of the event loop: take one when a caller's loop hasn't.

@@ -120,8 +120,9 @@ export async function tweenToArray<T>(
     concurrency: defaultConcurrency(),
   },
 ): Promise<T[]> {
-  // Not Array.fromAsync, which leaves the caller's async context after the
-  // first frames.
+  // A for-await loop, not Array.fromAsync: Array.fromAsync runs later frames
+  // outside the caller's AsyncLocalStorage context, which `effing render`
+  // needs to hear each frame's texts.
   const frames: T[] = [];
   for await (const frame of tween(count, fn, options)) frames.push(frame);
   return frames;

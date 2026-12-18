@@ -15,7 +15,7 @@ export const propsSchema = z.object({
   fontSize: z.number().int().min(1),
   fontFamily: z.enum(["Inter", "Roboto", "Open Sans"]).optional(),
   fontColor: z.string().optional(),
-  typingFrameCount: z.number().int().min(10).optional(),
+  typingFrameCount: z.number().int().min(1).optional(),
   blinkingFrameCount: z.number().int().min(0).optional(),
   horizontalAlignment: z.enum(["left", "center", "right"]).optional(),
   verticalAlignment: z.enum(["top", "center", "bottom"]).optional(),
@@ -85,9 +85,21 @@ export async function* runner({
     return canvas.encode("qoi");
   });
 
-  // Blinking cursor phase
-  yield* tween(blinkingFrameCount, async ({ lower: p }) => {
-    const cursorShown = Math.floor(p * 5) % 2 === 1;
+  // Blinking cursor phase, up to blinkingFrameCount frames: the cursor turns
+  // on and off every fifth of them. It stops on the cursor's last turn: FFS
+  // holds an annie's last frame until its layer ends, so frames after it
+  // would only repeat it.
+  const cursorShownAt = (frame: number) =>
+    Math.floor((frame * 5) / blinkingFrameCount) % 2 === 1;
+  let frameCount = blinkingFrameCount;
+  while (
+    frameCount > 1 &&
+    cursorShownAt(frameCount - 1) === cursorShownAt(frameCount - 2)
+  ) {
+    frameCount--;
+  }
+  yield* tween(frameCount, async (_, frame) => {
+    const cursorShown = cursorShownAt(frame);
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext("2d");
     await renderReactElement(

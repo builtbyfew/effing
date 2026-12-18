@@ -11,7 +11,8 @@ export const propsSchema = z.object({
     z.object({
       text: z.string(),
       imageUrl: z.url(),
-      duration: z.number().positive(),
+      // Long enough for the text, which shows after 1s, to fade out.
+      duration: z.number().min(2),
     }),
   ),
 });
@@ -63,6 +64,17 @@ export async function runner({
     segments: await Promise.all(
       slides.map(async (slide, i) => {
         const direction = (["left", "right"] as const)[i % 2];
+        // The text types, then its cursor blinks until the slide ends: it
+        // shows from its `delay` (1s), so for all but the first second.
+        const shownFrameCount = Math.round((slide.duration - 1) * 30);
+        const typingFrameCount = Math.max(
+          1,
+          Math.min(slide.text.length * 3, 60, shownFrameCount),
+        );
+        const blinkingFrameCount = Math.max(
+          0,
+          shownFrameCount - typingFrameCount,
+        );
 
         return effieSegment({
           duration: slide.duration,
@@ -82,7 +94,7 @@ export async function runner({
                 "photo-zoom",
                 {
                   imageUrl: slide.imageUrl,
-                  frameCount: slide.duration * 30,
+                  frameCount: Math.round(slide.duration * 30),
                   zoomLevel: 0.2,
                 } satisfies PhotoZoomProps,
                 { width: width * 1.2, height },
@@ -105,8 +117,8 @@ export async function runner({
                   text: slide.text,
                   fontSize: Math.round(width * 0.06),
                   fontColor: "#ffffff",
-                  typingFrameCount: Math.min(slide.text.length * 3, 60),
-                  blinkingFrameCount: Math.round((slide.duration - 2) * 30),
+                  typingFrameCount,
+                  blinkingFrameCount,
                   horizontalAlignment: "center",
                   verticalAlignment: "center",
                 } satisfies TextTypewriterProps,
@@ -119,7 +131,9 @@ export async function runner({
                       {
                         type: "fade-out",
                         duration: 0.5,
-                        start: slide.duration - 0.5,
+                        // Effect times count from the content's start,
+                        // `delay` (1s) into the segment.
+                        start: slide.duration - 1 - 0.5,
                       },
                     ]
                   : undefined,

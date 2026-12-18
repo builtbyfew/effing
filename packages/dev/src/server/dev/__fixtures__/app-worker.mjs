@@ -18,6 +18,8 @@ parentPort.on("message", (msg) => {
     invalidated.push(msg.file);
   } else if (msg.type === "fns") {
     fns = msg.fns;
+  } else if (msg.type === "reported" && !workerData.ignoreReported) {
+    parentPort.postMessage({ type: "reported", id: msg.id });
   }
 });
 
@@ -79,6 +81,14 @@ const server = http.createServer(async (req, res) => {
       setTimeout(() => {
         throw new Error("fn blew up midway");
       }, 50);
+      return;
+    case "/report":
+      // As a run does: reports, then its response ends.
+      parentPort.postMessage({
+        type: "report",
+        report: { id: url.searchParams.get("id"), thread: threadId },
+      });
+      json(res, {});
       return;
     case "/invoke":
       json(res, await invoke(url.searchParams.get("payload")));

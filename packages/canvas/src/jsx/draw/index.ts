@@ -5,6 +5,7 @@ import { cachedLoadImage } from "../../image.ts";
 import type { LayoutNode } from "../layout.ts";
 import type { RenderContext } from "../context.ts";
 import { layoutText } from "../text/index.ts";
+import { checkText, deviceRect, intersect } from "../check.ts";
 import { applyClip, hasRadius, roundedRect } from "./clip.ts";
 import { applyClipPath } from "./clip-path.ts";
 import { createGradientFromCSS, splitGradientArgs } from "./gradient.ts";
@@ -63,12 +64,22 @@ export async function drawNode(
   // closed either way, so a caller that catches the error and draws the next
   // frame on this context doesn't paint into a layer left open.
   const group = { open: false };
+  const clips = renderContext.check?.clips.length ?? 0;
+  const box = renderContext.check?.box;
+  const shown = renderContext.check?.opacity ?? 1;
+  if (renderContext.check)
+    renderContext.check.opacity = shown * Math.min(1, opacity);
   ctx.save();
   try {
     await paintNode(ctx, node, x, y, opacity, renderContext, emojiStyle, group);
   } finally {
     if (group.open) endElementGroup(ctx);
     ctx.restore();
+    if (renderContext.check) {
+      renderContext.check.clips.length = clips;
+      renderContext.check.box = box;
+      renderContext.check.opacity = shown;
+    }
   }
 }
 
@@ -143,6 +154,21 @@ async function paintNode(
 
   if (isClipped) {
     applyClip(ctx, x, y, width, height, borderRadius);
+    renderContext.check?.clips.push(deviceRect(ctx, x, y, width, height));
+  }
+
+  // For a check: where this node's text and children must stay. An anonymous
+  // text node is sized to its text, so its text must stay where the element
+  // it's in must; an element adds its content box, unless it's moved out of
+  // its place on purpose: positioned absolutely, offset, pulled by a negative
+  // margin or transformed.
+  const check = renderContext.check;
+  if (check && node.type !== "text") {
+    const own = contentBoxOf(ctx, style, x, y, width, height);
+    check.box =
+      check.box && !movedOnPurpose(style, width)
+        ? intersect(check.box, own)
+        : own;
   }
 
   // Draw background and borders
@@ -301,6 +327,19 @@ async function paintNode(
       node.textLayout && contentWidth === node.width
         ? node.textLayout
         : layoutText(node.textContent, style, contentWidth, !!emojiStyle);
+    if (check?.box) {
+      checkText(
+        ctx,
+        check,
+        typeof node.textContent === "string"
+          ? node.textContent
+          : node.textContent.join("\n"),
+        textLayout,
+        { x: contentX, y: contentY },
+        check.box,
+        style.textOverflow === "clip",
+      );
+    }
     await drawText(
       ctx,
       textLayout,
@@ -354,10 +393,63 @@ async function paintNode(
   if (node.type === "svg") {
     drawSvgContainer(ctx, node, x, y, width, height);
   } else {
-    for (const child of node.children) {
-      await drawNode(ctx, child, x, y, renderContext, emojiStyle);
+    for (const [i, child] of node.children.entries()) {
+      renderContext.check?.path.push(`${child.type}[${i}]`);
+      try {
+        await drawNode(ctx, child, x, y, renderContext, emojiStyle);
+      } finally {
+        renderContext.check?.path.pop();
+      }
     }
   }
+}
+
+/** Whether an element is moved out of its place in its parent on purpose. */
+function movedOnPurpose(style: LayoutNode["style"], width: number): boolean {
+  if (style.position === "absolute") return true;
+  if (style.transform && style.transform !== "none") return true;
+  // Only whether an inset is zero matters, so the element's own width will
+  // do as the reference for a percentage.
+  const offset = [style.top, style.right, style.bottom, style.left].some(
+    (inset) => inset !== undefined && resolveBoxValue(inset, width) !== 0,
+  );
+  const pulled = [
+    style.marginTop,
+    style.marginRight,
+    style.marginBottom,
+    style.marginLeft,
+  ].some((margin) => resolveBoxValue(margin, width) < 0);
+  return offset || pulled;
+}
+
+/** A node's content box (inside its padding and border), in canvas pixels. */
+function contentBoxOf(
+  ctx: SKRSContext2D,
+  style: LayoutNode["style"],
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
+  const top =
+    resolveBoxValue(style.paddingTop, width) +
+    resolveBoxValue(style.borderTopWidth, width);
+  const right =
+    resolveBoxValue(style.paddingRight, width) +
+    resolveBoxValue(style.borderRightWidth, width);
+  const bottom =
+    resolveBoxValue(style.paddingBottom, width) +
+    resolveBoxValue(style.borderBottomWidth, width);
+  const left =
+    resolveBoxValue(style.paddingLeft, width) +
+    resolveBoxValue(style.borderLeftWidth, width);
+  return deviceRect(
+    ctx,
+    x + left,
+    y + top,
+    width - left - right,
+    height - top - bottom,
+  );
 }
 
 function applyTransform(

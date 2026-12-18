@@ -245,6 +245,39 @@ describe("createAppWorkers", () => {
     expect((await state()).thread).toBe(first.thread);
   });
 
+  test("passes on what runs report, and confirms all are in", async () => {
+    const reports: unknown[] = [];
+    const { app, base } = await start({ report: (r) => reports.push(r) });
+    await Promise.all([
+      fetch(`${base}/report?id=one`),
+      fetch(`${base}/report?id=two`),
+    ]);
+    await app.reported();
+    expect(reports.map((r) => (r as { id: string }).id).sort()).toEqual([
+      "one",
+      "two",
+    ]);
+  });
+
+  test("stops waiting for reports from a worker that stops", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { app, base } = await start({
+      size: 1,
+      data: () =>
+        ({
+          buildDir: "",
+          fns: FNS,
+          resolutions: [],
+          project: "test",
+          ignoreReported: true,
+        }) as AppWorkerData,
+    });
+    await fetch(`${base}/state`);
+    const reported = app.reported();
+    await fetch(`${base}/crash`).catch(() => {});
+    await reported;
+  });
+
   test("refuses requests once closed", async () => {
     const { app, base } = await start();
     await app.close();

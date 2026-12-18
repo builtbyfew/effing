@@ -15,6 +15,23 @@ const defaultConcurrency = (): number =>
   Math.min(os.availableParallelism(), MAX_DEFAULT_CONCURRENCY);
 
 /**
+ * Where `effing render` hears of the frames tween draws: a function on
+ * `globalThis` under this symbol that runs a frame's work, so that it can
+ * tell what the work draws apart by frame (frames are drawn side by side). A
+ * symbol from the global registry, so that every copy of this package uses
+ * the same one. A private protocol between `@effing/tween` and `@effing/dev`,
+ * not public API.
+ */
+const FRAME_LISTENER = Symbol.for("effing.tween.frame");
+
+function drawFrame<T>(work: () => Promise<T>): Promise<T> {
+  const listener = (globalThis as Record<symbol, unknown>)[FRAME_LISTENER];
+  return typeof listener === "function"
+    ? (listener as (work: () => Promise<T>) => Promise<T>)(work)
+    : work();
+}
+
+/**
  * Tween interval representing a frame's position in the animation
  */
 export type TweenInterval = {
@@ -57,7 +74,7 @@ export async function* tween<T>(
   const startTask = (index: number): void => {
     const lower = range[index];
     const upper = range[index + 1] ?? 1;
-    const promise = fn({ lower, upper }, index);
+    const promise = drawFrame(() => fn({ lower, upper }, index));
     activeTasks.set(index, promise);
   };
 
@@ -103,5 +120,10 @@ export async function tweenToArray<T>(
     concurrency: defaultConcurrency(),
   },
 ): Promise<T[]> {
-  return Array.fromAsync(tween(count, fn, options));
+  // A for-await loop, not Array.fromAsync: Array.fromAsync runs later frames
+  // outside the caller's AsyncLocalStorage context, which `effing render`
+  // needs to hear each frame's texts.
+  const frames: T[] = [];
+  for await (const frame of tween(count, fn, options)) frames.push(frame);
+  return frames;
 }

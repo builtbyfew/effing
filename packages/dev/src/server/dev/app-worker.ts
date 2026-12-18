@@ -25,6 +25,7 @@ import type {
   InvokeResult,
   ToAppWorker,
 } from "./app-workers";
+import { reportingFnLoader } from "../../check/report";
 import { createFnLoader } from "./fn-loader";
 import { invalidateFile } from "./invalidate";
 
@@ -66,10 +67,18 @@ parent.on("message", (msg: ToAppWorker) => {
     case "fns":
       fns = msg.fns;
       break;
+    case "reported":
+      // Messages to the parent arrive in order, so every report sent before
+      // this one is in.
+      send({ type: "reported", id: msg.id });
+      break;
   }
 });
 
-globalThis.__effingDevFnModuleLoader = createFnLoader(runner, () => fns);
+const loader = createFnLoader(runner, () => fns);
+globalThis.__effingDevFnModuleLoader = data.report
+  ? reportingFnLoader(loader, (report) => send({ type: "report", report }))
+  : loader;
 globalThis.__effingDevResolutions = data.resolutions;
 globalThis.__effingDevProjectName = data.project;
 

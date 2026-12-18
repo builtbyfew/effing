@@ -121,6 +121,34 @@ npx --no effing render effie my-video -o out.mp4
 
 Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies a TAR of frames, and effies an MP4 — the latter requires `@effing/ffs` to be installed, since the render delegates to the project-local `ffs` bin.
 
+It also reports what's wrong with what it renders, like a linter: an effie before FFS starts on it, and images and annies (rendered on their own, or shown by an effie) once they're drawn. One fn can serve several layers or backgrounds of an effie, so a finding that holds for only some of them starts with those (as does every finding when a layer failed to render).
+
+```
+wrote promo.mp4
+annie 'title' at 1080×1920:
+  error    segments[2].layers[1]: text runs 34px past the bottom edge of the frame (last frame): "Adjustable architect desk lamp"
+  warning  frames are PNG, which takes 8–20× longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster
+```
+
+**Images and annies.** Text that spills out of the elements it's in, is cut off by `overflow: hidden`, runs past the edge of the frame, or is never in view at all. This reads where `@effing/canvas` lays text out (in layout pixels), not the pixels drawn.
+
+- Text must fit inside the content box (inside the padding) of every element it's in. An element moved out of its place on purpose (positioned absolutely, offset with `top`, `right`, `bottom` or `left`, pulled by a negative margin, or transformed) may stick out of its parent, as a badge on a card's corner does; its text must then stay inside it, and inside the frame.
+- Vertically, a text is measured by its font's ascent and descent, not its letters, and never past its line boxes. So a `line-height` tighter than the font isn't reported, but a box shorter than the lines is, even when the letters fit. Set the `line-height` the design means, or trim the lines to the letters with `textBox: "trim-both cap alphabetic"`, rather than shorten the box. Letters that reach outside the line boxes (descenders below a trimmed baseline) aren't checked.
+- Text shortened or cut off on purpose is fine: shortened with `text-overflow: ellipsis` or `line-clamp`, or cut off by `overflow: hidden` or the edge of the frame when it, or an element it's in, is styled `text-overflow: clip` (a word bleeding off the frame; a ticker in an `overflow: hidden` box, items that never show included). It's still reported when it spills out of an element it's in on a side where it isn't cut off. Set `clip` on the text or on the box that cuts it rather than on a root, where it excuses every cut below. A `clip` set only to undo an inherited `ellipsis` counts too.
+- An annie often moves text in or out of view on purpose, so its texts are only judged on its last frame, which FFS holds until the layer ends, and quoted as they're drawn there; what a text does before isn't judged, so one that rests cut off for a while and then moves away isn't reported. Out of view on the last frame, a text is only reported if it's never in view at all. An annie's other text findings are marked `(last frame)`. The last frame is everything rendered in the work of the last `@effing/tween` frame that renders anything (on any canvas, tweens it runs included; this needs the `@effing/tween` of the same release). Tween frames are taken to be the annie's frames: a sprite rendered once, before or in an earlier frame, and copied onto the frames isn't judged; when tweens run side by side, the one whose last frame starts last counts; an annie that loops over its frames itself and runs a tween in each is judged on the last frame of the last such tween; and a tween stopped early is judged on the last frame it started. An annie whose last render isn't in a tween frame's work is judged on what's drawn onto the canvas of that render, as an annie draws each frame on a canvas of its own; when it has fewer canvases than frames, on that canvas's last renders, as many as it makes per frame (rounded down). Texts are told apart by where they are in the element tree of their render, not by what they say, so a counter or a typewriter is one text, and texts in the same place in two renders' trees count as one. A text moves in the tree when an element before it, or before an element it's in, mounts or unmounts, and counts as another text from then on: if it isn't in view again, it's reported as never in view. Keep such an element mounted and hide it with `display: none`, which keeps its place and takes no space.
+- The spaces and tabs a line keeps at its end (under `white-space: pre` and `pre-wrap`) count only where a decoration draws along them. The letter spacing after a line's last letter counts only where it draws (negative spacing, or a decoration along it), and negative spacing only against clips and the frame, not the box the text was laid out to fit. Measured in whole layout pixels, a pixel or less is rounding, a text of which a pixel or less shows is out of view, and one drawn no bigger than that (scaled to nothing) or faded to nothing isn't checked.
+- An image fn that renders more than once has each render checked on its own: a clean render doesn't excuse another.
+- Frames that mix PNG, JPEG and QOI in one annie are an error, since FFS needs every frame of an annie in one format. PNG frames get a warning: QOI encodes them much faster.
+- An annie's last frames that are copies of the one before them get a warning, since FFS holds an annie's last frame until its layer ends. So does an annie whose frames are all the same, which an image fn would draw once.
+- In an effie, an annie layer that ends before its annie's last new frame gets a warning once FFS is done: the frames after it are never seen. When several layers play one annie, the one that plays it furthest counts. Only the end is checked: frames that play before a layer shows (from its `from`) aren't flagged.
+
+**Effies.** Compositions FFS can't render or likely renders wrong, checked before FFS starts so a broken one fails in a moment rather than after the render.
+
+- Errors: an invalid effie, a negative `delay`, a `delay` at or past the segment's end, a layer that's never visible (including one whose fade-in starts on, after or within half a frame of its last frame, or whose fade-out is over before it shows), a fade or scroll without a duration, a fade time FFmpeg can't read (negative, or written like `1e-7`).
+- Warnings: a width or height that isn't even, a transition on the first segment, a transition shorter than a frame (FFS cuts instead), a segment squeezed between two transitions, a layer that only shows during a transition, an entry effect or motion that plays entirely under the incoming transition, an effect or motion that's cut off, never plays or is over before the layer shows, a slide that leaves a frame-sized layer off the frame (sliding in, it hasn't come onto the frame by the layer's last frame; sliding out, it's off it before the layer shows), a saturation or motion without a duration (it doesn't animate), a saturation, scroll or motion with a negative duration, a scroll that ends before its layer does (it keeps going), segment audio that never plays, audio fades longer than the audio plays, and unused sources.
+
+An effie with errors isn't rendered (`--skip-validation` renders it anyway). Any other error makes the command exit with code 1 once the file is written; warnings don't.
+
 | Option                     | Description                                                                             |
 | -------------------------- | --------------------------------------------------------------------------------------- |
 | `-c, --config <p>`         | Path to `effing.config.ts`.                                                             |
@@ -131,7 +159,7 @@ Images write PNG, JPEG or QOI (the extension follows the fn's encoding), annies 
 | `--height <n>`             | Height in pixels (default: first entry in `dev.resolutions`).                           |
 | `-r, --resolution <label>` | Pick bounds from a `dev.resolutions` preset by label (e.g. `"9:16"`).                   |
 | `--scale <n>`              | Output scale factor, effie only (default: 1).                                           |
-| `--skip-validation`        | Skip Effie schema validation, effie only.                                               |
+| `--skip-validation`        | Skip the effie check and FFS's schema validation, effie only.                           |
 | `--allow-local-files`      | Allow `file://` sources in the composition, effie only.                                 |
 
 ### `effing url`

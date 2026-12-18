@@ -1,6 +1,7 @@
 import type http from "node:http";
 import { createRequestListener } from "@react-router/node";
 import type { ServerBuild } from "react-router";
+import { servingRequest } from "../../check/report";
 
 /**
  * The dev app's request listener, on this thread or an app worker's.
@@ -19,8 +20,9 @@ export function createAppListener(build: ServerBuild): http.RequestListener {
   const listener = createRequestListener({ build, mode: "development" });
   return async (req, res) => {
     try {
-      // Typed as returning void, but it's an async function.
-      await listener(req, res);
+      // Typed as returning void, but it's an async function. Fn runs report
+      // the request they serve (see reportingFnLoader).
+      await servingRequest(req.url, () => listener(req, res));
     } catch (err) {
       console.error(`Failed to serve ${req.url}:`, err);
       if (res.closed) return;

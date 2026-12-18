@@ -1458,6 +1458,293 @@ describe("distributed rendering integration", () => {
       }
     },
   );
+
+  describe("an annie that ends before its layer", () => {
+    // FFS holds an annie's last frame until its layer ends, and effects play
+    // over the held frame as they would over copies of it. Each annie here
+    // has 5 frames at 10 fps in a 2 s segment, so it ends at 0.5 s after its
+    // content starts.
+    const fps = 10;
+    const duration = 2;
+
+    /**
+     * An annie of solid frames, one per colour (lavfi colour syntax), the
+     * size of a composition rendered at `scale`. JPEG frames make an opaque
+     * annie, which FFS draws as the segment's base layer when it's the
+     * first one.
+     */
+    async function solidAnnie(
+      tempDir: string,
+      colors: string[],
+      scale = 1,
+      format: "png" | "jpeg" = "png",
+    ) {
+      const frames: Buffer[] = [];
+      for (const [i, color] of colors.entries()) {
+        const filePath = path.join(tempDir, `frame${i}.${format}`);
+        await execFileP(renderFFmpegBin, [
+          "-y",
+          "-f",
+          "lavfi",
+          "-i",
+          `color=c=${color}:s=${smallWidth / scale}x${smallHeight / scale},format=rgb24`,
+          "-frames:v",
+          "1",
+          "-f",
+          "image2",
+          ...(format === "png"
+            ? ["-c:v", "png"]
+            : ["-c:v", "mjpeg", "-pix_fmt", "yuvj420p", "-q:v", "2"]),
+          filePath,
+        ]);
+        frames.push(await fs.readFile(filePath));
+      }
+      const anniePath = path.join(tempDir, "anim.tar");
+      await fs.writeFile(
+        anniePath,
+        await annieBuffer(
+          (async function* () {
+            yield* frames;
+          })(),
+        ),
+      );
+      return effieFileUrl(pathToFileURL(anniePath).toString());
+    }
+
+    async function render(
+      name: string,
+      colors: string[],
+      layer: Partial<
+        EffieData<EffieSources>["segments"][number]["layers"][number]
+      >,
+      scale = 1,
+      format: "png" | "jpeg" = "png",
+    ) {
+      const tempDir = await createTestOutputDir(name);
+      // The graph FFmpeg ran, to tell a base layer from an overlaid one.
+      const buildArgs = vi.spyOn(FFmpegCommand.prototype, "buildArgs");
+      try {
+        const frames = await renderSmallFrames(
+          tempDir,
+          {
+            width: smallWidth / scale,
+            height: smallHeight / scale,
+            fps,
+            cover: "https://example.com/cover.png",
+            background: { type: "color", color: "black" },
+            segments: [
+              {
+                duration,
+                layers: [
+                  {
+                    type: "animation",
+                    source: await solidAnnie(tempDir, colors, scale, format),
+                    ...layer,
+                  } as EffieData<
+                    EffieSources<EffieFileUrl>,
+                    EffieFileUrl
+                  >["segments"][number]["layers"][number],
+                ],
+              },
+            ],
+          },
+          scale,
+        );
+        expect(frames.length).toBe(fps * duration);
+        const args = buildArgs.mock.results[0]!.value as string[];
+        const graph = args[args.indexOf("-filter_complex") + 1]!;
+        const rgb = (n: number) => {
+          const i = (18 * smallWidth + 32) * 3;
+          return [frames[n][i], frames[n][i + 1], frames[n][i + 2]];
+        };
+        return Object.assign(rgb, { base: !graph.includes("overlay") });
+      } finally {
+        buildArgs.mockRestore();
+        await cleanupTestOutput(tempDir);
+      }
+    }
+
+    // Grey levels 40 to 200, each frame brighter than the one before.
+    const greys = [40, 80, 120, 160, 200].map(
+      (v) => `0x${v.toString(16).repeat(3)}`,
+    );
+
+    test.for([0, 0.5])(
+      "holds its very last frame, with delay %s",
+      { timeout: 30000 },
+      async (delay) => {
+        const rgb = await render(`annie-held-${delay}`, greys, { delay });
+        for (let n = delay * fps + 5; n < fps * duration; n++) {
+          expect(rgb(n)[0], `frame ${n}: the last frame, 200`).toBeGreaterThan(
+            185,
+          );
+        }
+      },
+    );
+
+    test.for<[number, number]>([
+      [0, 1],
+      [0.5, 1],
+      [0, 0.5],
+      [0.5, 0.5],
+    ])(
+      "plays a fade-out over the held frame, with delay %s at scale %s",
+      { timeout: 30000 },
+      async ([delay, scale]) => {
+        // The fade-out takes the layer's last second, well after the annie.
+        const rgb = await render(
+          `annie-held-fade-${delay}-${scale}`,
+          greys,
+          {
+            delay,
+            effects: [
+              { type: "fade-out", start: duration - delay - 1, duration: 1 },
+            ],
+          },
+          scale,
+        );
+        const last = fps * duration - 1;
+        for (let n = delay * fps + 5; n < fps * (duration - 1); n++) {
+          expect(rgb(n)[0], `frame ${n}: held`).toBeGreaterThan(185);
+        }
+        // Down a tenth of 200 a frame, to 20 on the layer's last frame.
+        for (let n = fps * (duration - 1); n < last; n++) {
+          expect(rgb(n)[0], `frame ${n}: fading`).toBeGreaterThan(
+            rgb(n + 1)[0],
+          );
+        }
+        expect(rgb(fps * (duration - 0.5))[0], "half way").toBeGreaterThan(85);
+        expect(rgb(fps * (duration - 0.5))[0], "half way").toBeLessThan(115);
+        expect(rgb(last)[0], "last frame").toBeLessThan(35);
+      },
+    );
+
+    test(
+      "plays a fade with no duration over FFmpeg's 25 frames",
+      {
+        timeout: 30000,
+      },
+      async () => {
+        // FFmpeg fades over its default of 25 frames when given no duration,
+        // longer than this one-frame annie and even its 2 s layer.
+        const rgb = await render("annie-held-fade-default", [greys[4]], {
+          effects: [{ type: "fade-in", start: 0, duration: 0 }],
+        });
+        // Up a 25th of 200 a frame, to 152 on the layer's last frame.
+        for (let n = 0; n < fps * duration - 1; n++) {
+          expect(rgb(n)[0], `frame ${n}: fading`).toBeLessThan(rgb(n + 1)[0]);
+        }
+        expect(rgb(fps * duration - 1)[0], "last frame").toBeGreaterThan(140);
+      },
+    );
+
+    test.for([1, 0.5])(
+      "plays a saturate-out over the held frame of a base layer at scale %s",
+      { timeout: 30000 },
+      async (scale) => {
+        // An opaque annie on its own is the segment's base layer, which holds
+        // its last frame after its effects as well as ahead of them.
+        const red = Array(5).fill("red");
+        const rgb = await render(
+          `annie-held-saturate-${scale}`,
+          red,
+          { effects: [{ type: "saturate-out", start: 1, duration: 1 }] },
+          scale,
+          "jpeg",
+        );
+        expect(rgb.base, "drawn as the base layer").toBe(true);
+        const [r, g] = rgb(fps);
+        expect(r - g, "held, still red").toBeGreaterThan(150);
+        const [r2, g2] = rgb(fps * duration - 1);
+        expect(r2 - g2, "nearly grey").toBeLessThan(40);
+      },
+    );
+
+    test.for<"png" | "jpeg">(["png", "jpeg"])(
+      "keeps scrolling the held frame of a %s annie",
+      { timeout: 30000 },
+      async (format) => {
+        // A scroll never ends: over a held frame it keeps moving, as it does
+        // over an image layer. Each frame is half red, half blue; JPEG makes
+        // it the base layer, PNG an overlaid one.
+        const tempDir = await createTestOutputDir(
+          `annie-held-scroll-${format}`,
+        );
+        const buildArgs = vi.spyOn(FFmpegCommand.prototype, "buildArgs");
+        try {
+          const halfPath = path.join(tempDir, `half.${format}`);
+          await execFileP(renderFFmpegBin, [
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            `color=c=red:s=${smallWidth}x${smallHeight},format=rgb24,drawbox=x=${smallWidth / 2}:y=0:w=${smallWidth / 2}:h=${smallHeight}:color=blue:t=fill`,
+            "-frames:v",
+            "1",
+            "-f",
+            "image2",
+            ...(format === "png"
+              ? ["-c:v", "png"]
+              : ["-c:v", "mjpeg", "-pix_fmt", "yuvj420p", "-q:v", "2"]),
+            halfPath,
+          ]);
+          const half = await fs.readFile(halfPath);
+          const anniePath = path.join(tempDir, "anim.tar");
+          await fs.writeFile(
+            anniePath,
+            await annieBuffer(
+              (async function* () {
+                for (let i = 0; i < 5; i++) yield half;
+              })(),
+            ),
+          );
+          const frames = await renderSmallFrames(tempDir, {
+            width: smallWidth,
+            height: smallHeight,
+            fps,
+            cover: "https://example.com/cover.png",
+            background: { type: "color", color: "black" },
+            segments: [
+              {
+                duration,
+                layers: [
+                  {
+                    type: "animation",
+                    source: effieFileUrl(pathToFileURL(anniePath).toString()),
+                    effects: [
+                      {
+                        type: "scroll",
+                        direction: "left",
+                        distance: 1,
+                        duration,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          });
+          const args = buildArgs.mock.results[0]!.value as string[];
+          const graph = args[args.indexOf("-filter_complex") + 1]!;
+          expect(graph.includes("overlay"), "overlaid").toBe(format === "png");
+          // The red/blue edge moves on after the annie's last frame (4).
+          const edge = (n: number) => {
+            const row = 18 * smallWidth * 3;
+            for (let x = 1; x < smallWidth; x++) {
+              const i = row + x * 3;
+              if (frames[n][i + 2] > frames[n][i]) return x;
+            }
+            return -1;
+          };
+          expect(edge(15)).not.toBe(edge(4));
+          expect(edge(10)).not.toBe(edge(15));
+        } finally {
+          buildArgs.mockRestore();
+          await cleanupTestOutput(tempDir);
+        }
+      },
+    );
+  });
 });
 
 describe("scaled renders", () => {

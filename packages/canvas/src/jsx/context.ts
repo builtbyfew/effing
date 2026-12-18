@@ -1,4 +1,5 @@
 import type { ImageCache } from "../image.ts";
+import type { CheckState } from "./check.ts";
 
 /**
  * Per-render configuration and shared state, created once per
@@ -15,4 +16,6 @@ export type RenderContext = {
   userAgent?: string;
   /** Emit diagnostics — currently warns when an image fails to load. */
   debug: boolean;
+  /** Set while `effing render` listens: where the drawn text ends up. */
+  check?: CheckState;
 };

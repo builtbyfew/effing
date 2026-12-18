@@ -20,6 +20,8 @@ import {
 import { createAppListener } from "./app-listener";
 import { createAppWorkers, type DevApp } from "./app-workers";
 import { createFnLoader } from "./fn-loader";
+import { reportingFnLoader } from "../../check/report";
+import type { FnReport } from "../../check/report";
 import { invalidateFile } from "./invalidate";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,6 +44,12 @@ export type StartDevServerOptions = {
    * as the server.
    */
   idleWorkerTimeout?: number;
+  /**
+   * Called with what each run of an image or annie fn got wrong (see
+   * `reportingFnLoader`), as `effing render` reports. Unset, fns run without
+   * being checked.
+   */
+  report?: (report: FnReport) => void;
 };
 
 export type DevServer = {
@@ -53,6 +61,12 @@ export type DevServer = {
    * once the environment the fns read (BASE_URL) is set.
    */
   prewarm: () => void;
+  /**
+   * Resolves once every run that has finished has been passed to `report`:
+   * a run reports from the thread it ran on, which can take a moment longer
+   * than its response.
+   */
+  reported: () => Promise<void>;
   close: () => Promise<void>;
 };
 
@@ -122,10 +136,12 @@ export async function startDevServer(
             fns: resolved,
             resolutions,
             project: options.config.project,
+            report: options.report !== undefined,
           }),
           invoke: (payload) =>
             vite.environments.ssr.hot.handleInvoke(payload as HotPayload),
           idleTimeout: options.idleWorkerTimeout,
+          report: options.report,
         })
       : await startInProcessApp(
           vite,
@@ -133,6 +149,7 @@ export async function startDevServer(
           buildDir,
           resolutions,
           options.config.project,
+          options.report,
         );
     started = app;
 
@@ -250,6 +267,7 @@ export async function startDevServer(
     return {
       port,
       prewarm: () => app.prewarm(),
+      reported: () => app.reported(),
       async close() {
         for (const c of sseClients) {
           try {
@@ -335,9 +353,11 @@ async function startInProcessApp(
   buildDir: string,
   resolutions: Resolution[],
   project: string,
+  report: ((report: FnReport) => void) | undefined,
 ): Promise<DevApp> {
   const runner = createServerModuleRunner(vite.environments.ssr);
-  const fnLoader = createFnLoader(runner, fns);
+  const loader = createFnLoader(runner, fns);
+  const fnLoader = report ? reportingFnLoader(loader, report) : loader;
 
   // Install runtime context on globalThis BEFORE importing the pre-built
   // handler. The preview's `fn.server.ts` / `resolutions.server.ts` read
@@ -368,6 +388,8 @@ async function startInProcessApp(
       invalidate: (file) => invalidateFile(runner.evaluatedModules, file),
       // The loader reads the current fns on every call.
       setFns: () => {},
+      // Runs on this thread report as they finish.
+      reported: async () => {},
       prewarm() {
         // Requests for an fn still loading wait for this same import; a
         // failing fn is left for its request to report. Effies go first, as

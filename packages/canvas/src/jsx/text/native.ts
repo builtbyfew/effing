@@ -103,6 +103,26 @@ function countParagraph(): void {
 }
 
 /**
+ * How wide a run of spaces and tabs is in a line's font, laid out alone: the
+ * room it takes at the end of a line that keeps it (under `pre` and
+ * `pre-wrap`). The shaper gives a tab a space's width wherever it is.
+ */
+export function whiteSpaceWidth(segment: TextSegment, run: string): number {
+  const paragraph = new Paragraph([run], {
+    fontFamily: quoteFontFamilies(segment.fontFamily),
+    fontSize: segment.fontSize,
+    fontWeight: toWeight(segment.fontWeight),
+    fontStyle: toFontStyle(segment.fontStyle),
+    letterSpacing: segment.letterSpacing,
+    noWrap: true,
+    keepTrailingWhitespace: true,
+    engine: "shaper",
+  });
+  countParagraph();
+  return paragraph.layout(MIN_WIDTH).lines[0]?.width ?? 0;
+}
+
+/**
  * Give Node a turn of the event loop to release the paragraphs built so far,
  * if enough have piled up since the last one.
  */
@@ -319,8 +339,25 @@ export function layoutTextNative(
           },
         ];
   const toTextIndex = content.toTextIndex ?? ((index: number) => index);
+  // Whether the paragraph cut a line short with the ellipsis. Text that
+  // doesn't wrap cuts every line too long for the box; text that wraps, only
+  // the last line clamped. Ending on a line break, a line is only cut by a
+  // clamp, and only when more text follows it. Not caught: a line of blanks
+  // the ellipsis follows in a box narrower than them, and right-to-left
+  // lines.
+  const isCut = (line: ParagraphLine, i: number) => {
+    const end = toTextIndex(line.endIndex);
+    const last = i === lines.length - 1;
+    return (
+      ellipsis !== undefined &&
+      (text[end] === "\n"
+        ? last && end + 1 < text.length
+        : end < text.length && (noWrap || last))
+    );
+  };
   const segments: TextSegment[] = lines.map((line, i) => ({
     text: text.slice(toTextIndex(line.startIndex), toTextIndex(line.endIndex)),
+    ...(isCut(line, i) && { ellipsized: true }),
     x: line.left,
     y: line.baseline,
     width: line.width,
@@ -331,6 +368,7 @@ export function layoutTextNative(
     fontStyle,
     color: style.color ?? "black",
     ascent: layout.ascent,
+    descent: layout.descent,
     textDecoration: style.textDecoration,
     letterSpacing,
     lineIndex: i,

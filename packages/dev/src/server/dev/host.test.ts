@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import type { FnReport } from "../../check/report";
 import { startDevServer, type DevServer } from "./host";
 
 // Starts real dev servers on throwaway projects, so it needs @effing/dev
@@ -98,8 +99,10 @@ function writeProject(files: Record<string, string>): string {
 /** A dev server with `workers` on a throwaway project, for one describe. */
 function useProject(workers: number) {
   let dir: string;
-  let server: { port: number; close: () => Promise<void> };
+  let server: DevServer;
   let base: string;
+  // What the runs report: every run does, as `effing render` asks for.
+  const reports: FnReport[] = [];
 
   beforeAll(async () => {
     dir = writeProject(FILES);
@@ -115,6 +118,7 @@ function useProject(workers: number) {
       },
       host: "127.0.0.1",
       port: 4987,
+      report: (report) => reports.push(report),
     });
     base = `http://127.0.0.1:${server.port}`;
     vi.stubEnv("BASE_URL", base);
@@ -170,7 +174,13 @@ function useProject(workers: number) {
     );
   };
 
-  return { base: () => base, annie, effie, image, both, editShared };
+  /** What the runs reported since the last call. */
+  const reported = async () => {
+    await server.reported();
+    return reports.splice(0);
+  };
+
+  return { base: () => base, annie, effie, image, both, editShared, reported };
 }
 
 // Longer than the polls below; the first render also spawns the workers and
@@ -189,6 +199,27 @@ describe.each([2, 0])(
         expect(e.thread).not.toBe(0);
       });
     }
+
+    test("reports each run with the request it served", async () => {
+      await project.reported();
+      await project.annie();
+      await project.image("props");
+      expect(await project.reported()).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            kind: "annie",
+            id: "color",
+            url: "/preview/annie/color.tar?w=10&h=10",
+            frames: 1,
+          }),
+          expect.objectContaining({
+            kind: "image",
+            id: "props",
+            url: "/preview/image/props.bytes?w=10&h=10",
+          }),
+        ]),
+      );
+    });
 
     test("renders previews with the parsed props", async () => {
       // As the signed URLs, and so the final video, render them.

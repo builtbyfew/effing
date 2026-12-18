@@ -527,6 +527,15 @@ describe("checkEffie", () => {
               // shows.
               slide({ start: 3.5, duration: 0 }),
               { ...slide({ reverse: true, duration: 0 }), from: 2 },
+              // Starts on the layer's last frame once snapped to a frame, as
+              // FFS snaps it.
+              slide({ start: 2.96, duration: 0.03 }),
+              // Snapped to the layer's first frame, it's over on the second, where
+              // the layer first shows.
+              {
+                ...slide({ reverse: true, start: 0.01, duration: 0.03 }),
+                from: 1 + 1 / 30,
+              },
             ],
           },
         ]),
@@ -542,6 +551,8 @@ describe("checkEffie", () => {
       "warning: segments[0].layers[6].motion hasn't slid onto the frame by the layer's last frame (2.967s): a layer no bigger than the frame never shows",
       "warning: segments[0].layers[7].motion has no duration, so it doesn't animate",
       "warning: segments[0].layers[7].motion has slid off the frame by the time the layer shows (1s): a layer no bigger than the frame never shows",
+      "warning: segments[0].layers[8].motion hasn't slid onto the frame by the layer's last frame (2.967s): a layer no bigger than the frame never shows",
+      "warning: segments[0].layers[9].motion has slid off the frame by the time the layer shows (0.033s): a layer no bigger than the frame never shows",
     ]);
   });
 

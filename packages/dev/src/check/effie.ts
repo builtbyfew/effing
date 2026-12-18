@@ -299,10 +299,10 @@ function checkLayer(
   const stuck = !slide
     ? undefined
     : slide.reverse
-      ? slideOffset(slide, shows / fps) >= 1
+      ? slideOffset(slide, shows / fps, fps) >= 1
         ? `has slid off the frame by the time the layer shows (${time(shows)}): a layer no bigger than the frame never shows`
         : undefined
-      : slideOffset(slide, (contentEnd - 1) / fps) >= 1
+      : slideOffset(slide, (contentEnd - 1) / fps, fps) >= 1
         ? `hasn't slid onto the frame by the layer's last frame (${time(contentEnd - 1)}): a layer no bigger than the frame never shows`
         : undefined;
   for (const {
@@ -431,14 +431,16 @@ function checkLayer(
 
 /**
  * How far a slide has moved its layer at a time on the layer's content clock,
- * in frame widths (or heights), as FFS moves it: by the eased share of its
- * distance, all at once at its start when it has no duration.
+ * in frame widths (or heights), as FFS moves it: from its start, snapped to a
+ * frame, by the eased share of its distance, all at once when it has no
+ * duration.
  */
 function slideOffset(
   motion: Extract<NonNullable<Layer["motion"]>, { type: "slide" }>,
   seconds: number,
+  fps: number,
 ): number {
-  const start = motion.start ?? 0;
+  const start = Math.round((motion.start ?? 0) * fps) / fps;
   const duration = motion.duration ?? 1;
   const t = (seconds - start) / duration;
   const progress =

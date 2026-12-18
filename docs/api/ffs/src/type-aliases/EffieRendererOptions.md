@@ -8,7 +8,7 @@
 
 > **EffieRendererOptions** = `object`
 
-Defined in: [ffs/src/renderer.ts:223](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L223)
+Defined in: [ffs/src/renderer.ts:226](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L226)
 
 ## Properties
 
@@ -16,7 +16,7 @@ Defined in: [ffs/src/renderer.ts:223](https://github.com/builtbyfew/effing/blob/
 
 > `optional` **allowLocalFiles?**: `boolean`
 
-Defined in: [ffs/src/renderer.ts:230](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L230)
+Defined in: [ffs/src/renderer.ts:233](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L233)
 
 Allow reading from local file paths.
 WARNING: Only enable this for trusted internal operations.
@@ -34,7 +34,7 @@ false
 
 > `optional` **httpProxy?**: `HttpProxy` \| `false`
 
-Defined in: [ffs/src/renderer.ts:248](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L248)
+Defined in: [ffs/src/renderer.ts:251](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L251)
 
 HTTP proxy for video/audio URLs.
 HTTP(S) URLs for video/audio inputs are routed through this proxy, so
@@ -53,7 +53,7 @@ to let FFmpeg open these URLs itself.
 
 > `optional` **transientStore?**: `TransientStore`
 
-Defined in: [ffs/src/renderer.ts:235](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L235)
+Defined in: [ffs/src/renderer.ts:238](https://github.com/builtbyfew/effing/blob/main/packages/ffs/src/renderer.ts#L238)
 
 Transient store instance for source lookups.
 If not provided, sources will be fetched directly from network.

@@ -1619,6 +1619,25 @@ describe("distributed rendering integration", () => {
       },
     );
 
+    test(
+      "plays a fade with no duration over FFmpeg's 25 frames",
+      {
+        timeout: 30000,
+      },
+      async () => {
+        // FFmpeg fades over its default of 25 frames when given no duration,
+        // longer than this one-frame annie and even its 2 s layer.
+        const rgb = await render("annie-held-fade-default", [greys[4]], {
+          effects: [{ type: "fade-in", start: 0, duration: 0 }],
+        });
+        // Up a 25th of 200 a frame, to 152 on the layer's last frame.
+        for (let n = 0; n < fps * duration - 1; n++) {
+          expect(rgb(n)[0], `frame ${n}: fading`).toBeLessThan(rgb(n + 1)[0]);
+        }
+        expect(rgb(fps * duration - 1)[0], "last frame").toBeGreaterThan(140);
+      },
+    );
+
     test.for([1, 0.5])(
       "plays a saturate-out over the held frame of a base layer at scale %s",
       { timeout: 30000 },

@@ -193,8 +193,11 @@ export function effectHoldFrames(
   let end = 0;
   for (const effect of effects) {
     if (effect.type === "scroll") return layerFrames;
+    // FFmpeg's fade takes no duration as its default of 25 frames.
+    const fade = effect.type === "fade-in" || effect.type === "fade-out";
+    const duration = fade && effect.duration === 0 ? 25 / fps : effect.duration;
     // A negative duration ends at the start (a saturation then jumps).
-    end = Math.max(end, effect.start, effect.start + effect.duration);
+    end = Math.max(end, effect.start, effect.start + duration);
   }
   return Math.min(Math.ceil(end * fps) + 1, layerFrames);
 }

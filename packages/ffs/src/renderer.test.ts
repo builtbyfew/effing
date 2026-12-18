@@ -206,6 +206,8 @@ describe("EffieRenderer overlay enable window", () => {
     const fadeIn = (start: number, duration: number) =>
       [{ type: "fade-in", start, duration }] as const;
     expect(effectHoldFrames([...fadeIn(0, 1)], 30, 300)).toBe(31);
+    // A fade with no duration takes FFmpeg's default of 25 frames.
+    expect(effectHoldFrames([...fadeIn(0, 0)], 30, 300)).toBe(26);
     expect(
       effectHoldFrames(
         [

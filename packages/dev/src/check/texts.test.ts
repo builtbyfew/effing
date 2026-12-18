@@ -90,6 +90,22 @@ describe("textFindings", () => {
     ]);
   });
 
+  it("reports a text never in view in an image, though the same words show", () => {
+    expect(
+      textFindings(
+        [
+          {
+            texts: [
+              drawn("clean", [], "€9.99", "div[0]>text[0]"),
+              drawn("hidden", [offRight(40)], "€9.99", "div[1]>text[0]"),
+            ],
+          },
+        ],
+        1,
+      ),
+    ).toHaveLength(1);
+  });
+
   it("shortens long texts", () => {
     const [finding] = image(
       drawn("problem", [offRight(5)], `${"word ".repeat(30)}\n end`),
@@ -109,7 +125,8 @@ describe("textFindings", () => {
       ).toEqual([
         {
           severity: "error",
-          message: 'text runs 12px past the right edge of the frame: "Hello"',
+          message:
+            'text runs 12px past the right edge of the frame (last frame): "Hello"',
         },
       ]);
       // A typewriter that types past the edge, quoting what it says then.
@@ -123,7 +140,7 @@ describe("textFindings", () => {
         {
           severity: "error",
           message:
-            'text runs 20px past the right edge of the frame: "Hello, world"',
+            'text runs 20px past the right edge of the frame (last frame): "Hello, world"',
         },
       ]);
     });
@@ -171,7 +188,8 @@ describe("textFindings", () => {
       ).toEqual([
         {
           severity: "error",
-          message: 'text runs 5px past the right edge of the frame: "Hello"',
+          message:
+            'text runs 5px past the right edge of the frame (last frame): "Hello"',
         },
       ]);
     });
@@ -201,7 +219,8 @@ describe("textFindings", () => {
       ).toEqual([
         {
           severity: "error",
-          message: 'text runs 5px past the right edge of the frame: "Hello"',
+          message:
+            'text runs 5px past the right edge of the frame (last frame): "Hello"',
         },
       ]);
     });
@@ -225,7 +244,7 @@ describe("textFindings", () => {
         {
           severity: "error",
           message:
-            'text is cut off 6px at the top by overflow: hidden: "Hello"',
+            'text is cut off 6px at the top by overflow: hidden (last frame): "Hello"',
         },
       ]);
     });
@@ -240,13 +259,15 @@ describe("textFindings", () => {
       expect(textFindings([34, 20, 5].flatMap(frame), 3)).toEqual([
         {
           severity: "error",
-          message: 'text runs 5px past the right edge of the frame: "Hello"',
+          message:
+            'text runs 5px past the right edge of the frame (last frame): "Hello"',
         },
       ]);
       expect(textFindings([34, 20].flatMap(frame), 2)).toEqual([
         {
           severity: "error",
-          message: 'text runs 20px past the right edge of the frame: "Hello"',
+          message:
+            'text runs 20px past the right edge of the frame (last frame): "Hello"',
         },
       ]);
     });
@@ -268,7 +289,7 @@ describe("textFindings", () => {
         {
           severity: "error",
           message:
-            'text is cut off 6px at the bottom by overflow: hidden: "Hello"',
+            'text is cut off 6px at the bottom by overflow: hidden (last frame): "Hello"',
         },
       ]);
     });
@@ -284,6 +305,25 @@ describe("textFindings", () => {
       );
       // A text waiting out of view, unmounted by the last frame.
       expect(annie(drawn("hidden", [offRight(40)]), null)).toEqual([]);
+      // A title that flies off as an element before it unmounts: it's
+      // somewhere else in the tree by then, so it's another text.
+      expect(
+        annie(
+          drawn("clean", [], "Bye", "div[0]>div[1]>text[0]"),
+          drawn("hidden", [offRight(40)], "Bye", "div[0]>div[0]>text[0]"),
+        ),
+      ).toHaveLength(1);
+      // The same words showing elsewhere don't excuse a text never in view.
+      const dash = (path: string, status: CheckedText["status"]) =>
+        drawn(status, status === "hidden" ? [offRight(40)] : [], "–", path);
+      const frame = () => ({
+        texts: [
+          dash("div[0]>text[0]", "clean"),
+          dash("div[1]>text[0]", "hidden"),
+        ],
+        canvas: {},
+      });
+      expect(textFindings([frame(), frame()], 2)).toHaveLength(1);
     });
   });
 });

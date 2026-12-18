@@ -124,7 +124,7 @@ describe("reportingFnLoader", () => {
       [
         {
           severity: "error",
-          message: `text spills out of the elements it's in by 12px at the right: "Too long"`,
+          message: `text spills out of the elements it's in by 12px at the right (last frame): "Too long"`,
         },
       ],
     ]);

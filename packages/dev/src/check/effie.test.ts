@@ -326,9 +326,15 @@ describe("checkEffie", () => {
     expect(fadeOut(63 / 64, 1 / 64)).toEqual([
       "warning: segments[0].layers[0].effects[0] never plays: it starts 1s into the layer, after the layer is gone (1s)",
     ]);
-    // Starts on frame 1 and takes 32 frames: it runs one frame past the end.
-    expect(fadeOut(1 / 64, 63 / 64)).toEqual([
+    // Starts on frame 1 and takes 32 frames: one frame past the end, but
+    // ending in time, is rounding; ending a frame late, or two frames past
+    // the end, is cut off.
+    expect(fadeOut(1 / 64, 63 / 64)).toEqual([]);
+    expect(fadeOut(1 / 32, 1)).toEqual([
       "warning: segments[0].layers[0].effects[0] is cut off: it runs until 1.031s into the layer, but the layer is gone after 1s",
+    ]);
+    expect(fadeOut(2 / 32, 1)).toEqual([
+      "warning: segments[0].layers[0].effects[0] is cut off: it runs until 1.063s into the layer, but the layer is gone after 1s",
     ]);
     // Starts on the last frame (31), where it changes nothing yet.
     expect(fadeOut(31 / 32, 1 / 32)).toEqual([

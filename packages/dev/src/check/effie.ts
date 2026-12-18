@@ -395,7 +395,14 @@ function checkLayer(
       );
       continue;
     }
-    if (fade ? endFrame > contentEnd : end > contentEnd + half) {
+    // A fade a frame over that ends in time is rounding: its start and its
+    // duration each round to a frame of their own.
+    if (
+      fade
+        ? endFrame > contentEnd + 1 ||
+          (endFrame > contentEnd && end > contentEnd + half)
+        : end > contentEnd + half
+    ) {
       findings.push(
         warning(
           `${where} is cut off: it runs until ${time(fade ? endFrame : end)} into the layer, but the layer is gone after ${time(contentEnd)}`,

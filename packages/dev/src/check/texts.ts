@@ -41,7 +41,8 @@ export type CheckedRender = {
  * renders anything, or, for an annie whose last render isn't for a tween
  * frame, those onto the canvas of its last render (see lastOnCanvas). A
  * text out of view there is only reported when it's never in view at all.
- * It's quoted as it's drawn there.
+ * It's quoted as it's drawn there, and the finding says it's on the last
+ * frame.
  */
 export function textFindings(
   renders: CheckedRender[],
@@ -67,6 +68,8 @@ export function textFindings(
       .filter((text) => text.status !== "hidden")
       .map((text) => text.path),
   );
+  // An annie's texts are judged on its last frame, which the finding says.
+  const held = frames > 1 ? " (last frame)" : "";
   const findings: Finding[] = [];
   for (const [path, judged] of byPath) {
     if (judged.every((text) => text.status === "hidden")) {
@@ -102,15 +105,13 @@ export function textFindings(
     for (const [kind, { problem, text }] of worst) {
       const { edge, px } = problem;
       const quoted = quote(text);
-      findings.push(
-        error(
-          kind === "overflow"
-            ? `text spills out of the elements it's in by ${px}px at the ${edge}: ${quoted}`
-            : kind === "clipped"
-              ? `text is cut off ${px}px at the ${edge} by overflow: hidden: ${quoted}`
-              : `text runs ${px}px past the ${edge} edge of the frame: ${quoted}`,
-        ),
-      );
+      const what =
+        kind === "overflow"
+          ? `text spills out of the elements it's in by ${px}px at the ${edge}`
+          : kind === "clipped"
+            ? `text is cut off ${px}px at the ${edge} by overflow: hidden`
+            : `text runs ${px}px past the ${edge} edge of the frame`;
+      findings.push(error(`${what}${held}: ${quoted}`));
     }
   }
   return findings;

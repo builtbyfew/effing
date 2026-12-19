@@ -1,6 +1,6 @@
 {
   "name": "@effing/annie",
-  "version": "0.50.1",
+  "version": "0.51.0",
   "description": "Annie animation frame generator utilities",
   "repository": {
     "type": "git",

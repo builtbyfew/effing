@@ -1,5 +1,37 @@
 # @effing/dev
 
+## 0.51.0
+
+### Minor Changes
+
+- 2bcab93: Add named preview variants to fn modules
+
+  Fn modules can export `previewVariants`: named overrides of `previewProps` for edge cases such as a long name or a missing optional field. Each variant sets only the props it changes (a shallow merge; a prop set to `undefined` is left out). The dev preview pages get a props picker (`default`, then each variant) and `?variant=<name>`, as do the raw preview endpoints, and `effing render --variant <name>` renders one. The merged props are checked against `propsSchema` when a variant is previewed or rendered, and a mismatch names the variant.
+
+- 6a93472: `effing render` reports layout and composition mistakes
+
+  `effing render` now reports what's wrong with what it renders, like a linter:
+
+  - **Images and annies**, rendered on their own or as the layers of an effie: text that spills out of the elements it's in, is cut off by `overflow: hidden`, runs past the edge of the frame or is drawn entirely out of view, judged by where `@effing/canvas` lays the text out. In an annie, a text is judged on the last frame (which FFS holds), not while it moves into or out of view. Text styled `text-overflow: clip` (on it or an element it's in) may be cut off or hidden by `overflow: hidden` or the frame.
+  - **Annies**: frames that mix PNG, JPEG and QOI (FFS needs one format per annie); PNG frames, which take 8–20× longer to encode than QOI; last frames that copy the one before them, which FFS would hold anyway; frames that never change, which an image fn would draw once; and, in an effie, frames its layer never shows.
+  - **Effies**, before FFS starts: compositions FFS can't render or likely renders wrong, such as a layer that never shows, an effect cut off at its layer's end, or an entry effect hidden under a transition. An effie with errors isn't rendered (`--skip-validation` renders it anyway).
+
+  In an effie, a finding that holds for only some of the layers or backgrounds showing a fn starts with those. Errors in images and annies make the command exit with code 1 once the file is written; warnings don't.
+
+### Patch Changes
+
+- 4de6717: Point to JSX for text and show textBox for pills and buttons
+
+  The `effing manual` now points to JSX for high-level things like labels and badges, keeping the Canvas API for low-level custom graphics, and shows `textBox: "trim-both cap alphabetic"` for text in pills and buttons. The `@effing/canvas` README shows it too.
+
+- Updated dependencies [2bcab93]
+- Updated dependencies [3b37f49]
+  - @effing/fn@0.51.0
+  - @effing/effie@0.51.0
+  - @effing/effie-preview@0.51.0
+  - @effing/serde@0.51.0
+  - @effing/annie-player@0.51.0
+
 ## 0.50.1
 
 ### Patch Changes

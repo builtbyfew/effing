@@ -229,9 +229,13 @@ void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect
   SkScalar scales[2] = {0, 0};
   matrix.getMinMaxScales(scales);
 
-  if (sampling == Sampling::Cubic && scales[0] <= 1) sampling = Sampling::Smooth;
+  // Larger than by a rounding error.
+  const bool larger = scales[0] > 1.001f;
+  if (sampling == Sampling::Cubic && !larger) sampling = Sampling::Smooth;
+
   SkSamplingOptions how = to_sk(sampling);
-  // A smaller version of a picture that is only squashed lacks detail in the other direction.
+  // Skia picks a smaller version by the direction in which the picture gets the smallest. When it
+  // keeps more than half of its size in the other, that would lack detail there.
   if (sampling == Sampling::Smooth && scales[1] > 0.5f) how = SkSamplingOptions(how.filter);
 
   // The strict constraint would keep Skia from reading smaller versions of the picture.

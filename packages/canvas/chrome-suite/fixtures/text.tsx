@@ -149,6 +149,7 @@ const group: FixtureGroup = {
       "hyphens, soft hyphens and slashes",
       "a well-known neigh\u00adbour\u00adhood and/or some-thing",
       { width: 90 },
+      [240, 160],
     ),
     text(
       "no-break space and zero-width space",

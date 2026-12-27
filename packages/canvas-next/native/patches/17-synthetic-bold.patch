@@ -106,7 +106,7 @@ index 988c5087..d91e1310 100644
              .glyphs
              .iter()
 diff --git a/takumi-core/src/svg/layout/text/paint.rs b/takumi-core/src/svg/layout/text/paint.rs
-index a9adcd77..801651c4 100644
+index a9adcd77..4bf1b46f 100644
 --- a/takumi-core/src/svg/layout/text/paint.rs
 +++ b/takumi-core/src/svg/layout/text/paint.rs
 @@ -10,17 +10,18 @@ use super::{
@@ -219,7 +219,7 @@ index a9adcd77..801651c4 100644
        stroke_first,
        path,
      );
-@@ -533,3 +529,51 @@ fn place(commands: &[PathCommand], transform: Affine) -> Vec<PathCommand> {
+@@ -533,3 +529,55 @@ fn place(commands: &[PathCommand], transform: Affine) -> Vec<PathCommand> {
      .map(|command| command.transformed(transform))
      .collect()
  }
@@ -227,6 +227,10 @@ index a9adcd77..801651c4 100644
 +/// `outline` with a stroke of `width` around it, as a Skia paint has it that fills and strokes, for
 +/// a drawing at `scale`. None for no width.
 +fn embolden(outline: &[PathCommand], width: f32, scale: f32) -> Option<Vec<PathCommand>> {
++  if width <= 0.0 {
++    return None;
++  }
++
 +  let stroke = path::Stroke {
 +    width,
 +    ..path::Stroke::default()

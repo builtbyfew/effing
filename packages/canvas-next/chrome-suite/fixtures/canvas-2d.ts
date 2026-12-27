@@ -226,13 +226,14 @@ const canvas2d: FixtureGroup = {
     ),
     drawing(
       "an image scaled down, whole and in part",
-      [260, 100],
+      [590, 100],
       async (ctx, { loadImage, images }) => {
         const wall = await loadImage(images.wall);
         ctx.drawImage(wall, 5, 5, 100, 75);
         ctx.drawImage(wall, 40, 30, 240, 180, 115, 5, 60, 45);
         ctx.imageSmoothingQuality = "high";
         ctx.drawImage(wall, 185, 5, 70, 52);
+        ctx.drawImage(wall, 265, 5, 320, 40);
         ctx.scale(0.1, 0.1);
         ctx.drawImage(wall, 1150, 600);
       },

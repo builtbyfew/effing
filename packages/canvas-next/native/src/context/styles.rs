@@ -162,6 +162,8 @@ impl CanvasPattern {
     }
 
     fn shader(&self, sampling: Sampling) -> Option<SharedPtr<Shader>> {
+        // It isn't known here how large it gets, and a cubic filter is only for what gets larger.
+        let sampling = if sampling == Sampling::Cubic { Sampling::Smooth } else { sampling };
         self.bitmap.shader(self.across, self.down, sampling, &self.matrix.borrow())
     }
 }

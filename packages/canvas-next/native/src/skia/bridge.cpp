@@ -224,12 +224,19 @@ void draw_paint(Canvas& canvas, const Paint& paint) { canvas.drawPaint(to_sk(pai
 void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect& to,
                 Sampling sampling, const Paint& paint) {
   const SkMatrix stretch = SkMatrix::RectToRectOrIdentity(to_sk(from), to_sk(to));
-  const bool smaller = SkMatrix::Concat(canvas.getLocalToDeviceAs3x3(), stretch).getMinScale() < 1;
-  if (smaller && sampling == Sampling::Cubic) sampling = Sampling::Smooth;
+  const SkMatrix matrix = SkMatrix::Concat(canvas.getLocalToDeviceAs3x3(), stretch);
+  // The least and the most that it is scaled by in any direction. They stay 0 in perspective.
+  SkScalar scales[2] = {0, 0};
+  matrix.getMinMaxScales(scales);
+
+  if (sampling == Sampling::Cubic && scales[0] <= 1) sampling = Sampling::Smooth;
+  SkSamplingOptions how = to_sk(sampling);
+  // A smaller version of a picture that is only squashed lacks detail in the other direction.
+  if (sampling == Sampling::Smooth && scales[1] > 0.5f) how = SkSamplingOptions(how.filter);
 
   // The strict constraint would keep Skia from reading smaller versions of the picture.
   const SkPaint sk_paint = to_sk(paint);
-  canvas.drawImageRect(image.sk, to_sk(from), to_sk(to), to_sk(sampling), &sk_paint,
+  canvas.drawImageRect(image.sk, to_sk(from), to_sk(to), how, &sk_paint,
                        SkCanvas::kFast_SrcRectConstraint);
 }
 

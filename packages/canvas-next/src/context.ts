@@ -182,10 +182,10 @@ export class CanvasRenderingContext2D extends Context {
 
 type MatrixArguments = [MatrixInit?] | number[];
 
-function toMatrix([given, ...more]: MatrixArguments): MatrixInit {
-  const first = given ?? {};
-  if (typeof first === "number") {
-    return new DOMMatrix([first, ...(more as number[])]);
+function toMatrix(args: MatrixArguments): MatrixInit {
+  const first = args[0] ?? {};
+  if (args.length > 1 || typeof first === "number") {
+    return new DOMMatrix(args as number[]);
   }
   // Else a list of numbers would be a matrix without any.
   const isMatrix = typeof first === "object" && !("length" in first);

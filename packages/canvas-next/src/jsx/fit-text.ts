@@ -30,8 +30,7 @@ export function findLargestUsableFontSize(options: FitTextOptions): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;
   let fits = Math.ceil(minFontSize);
   let tooLarge = Math.floor(maxFontSize) + 1;
-  const sizes = tooLarge - fits;
-  if (!(sizes > 0 && sizes < Infinity)) {
+  if (![fits, tooLarge].every(Number.isSafeInteger) || fits >= tooLarge) {
     throw new Error(
       `Can't pick a whole font size from ${minFontSize} to ${maxFontSize}`,
     );

@@ -67,10 +67,12 @@ impl Matrix {
         corners.map(|(x, y)| self.map(Point::new(x, y))).into_iter().fold(Rect::NOTHING, Rect::with)
     }
 
-    /// How much larger it makes things, roughly: the root of what it does to an area.
-    pub fn magnification(&self) -> f32 {
-        let [a, b, _, _, c, d, ..] = self.0;
-        (a * d - b * c).abs().sqrt()
+    /// How much larger it makes things around a point, roughly: the root of what it does to an area.
+    pub fn magnification(&self, at: Point) -> f32 {
+        let [a, b, _, g, c, d, _, h, _, _, _, _, e, f, _, i] = self.0;
+        let area = a * (d * i - f * h) - c * (b * i - f * g) + e * (b * h - d * g);
+        let distance = g * at.x + h * at.y + i;
+        (area / distance.powi(3)).abs().sqrt()
     }
 }
 

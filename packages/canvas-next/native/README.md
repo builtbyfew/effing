@@ -57,9 +57,9 @@ They are in `patches/`, applied in order when Takumi is fetched. Each is as smal
 | `17-synthetic-bold`     | A bold that the font lacks is part of the letters, not a stroke over them, which shows when they are see-through           |
 | `18-text-shadows`       | The stroke of a text has no shadow, as in Chrome                                                                           |
 | `19-white-space`        | White space alone between the boxes of a flex box or grid is not a box of its own, also where `white-space` keeps it       |
-| `20-line-breaks`        | U+2028 and U+2029 are spaces, and a line can also break after a hyphen between Hebrew letters                              |
+| `20-line-breaks`        | U+2028 and U+2029 are spaces, and a line can also break after the hyphens in Hebrew                                        |
 | `21-inline-svg-size`    | The `width` and `height` of an `<svg>` can be 0 or in any unit                                                             |
-| `22-clip-path`          | The rest of `clip-path` for a box: `shape()`, `rect()`, `xywh()`, and `content-box` and the like                           |
+| `22-clip-path`          | `shape()`, `rect()`, `xywh()` and boxes as a `clip-path`. Lets us say that a `url()` can't be one                          |
 | `23-emoji-by-selector`  | ❤️ is an emoji, also when a font has ❤                                                                                     |
 
 To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

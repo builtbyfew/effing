@@ -339,18 +339,6 @@
   ],
   "lines": []
  },
- "a clip path in the style of the SVG that it is in": {
-  "boxes": [
-   {
-    "name": "<svg> 1",
-    "x": 0,
-    "y": 0,
-    "width": 120,
-    "height": 80
-   }
-  ],
-  "lines": []
- },
  "sizes in attributes, also in units of the page": {
   "boxes": [
    {

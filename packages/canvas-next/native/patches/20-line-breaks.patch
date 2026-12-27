@@ -41,10 +41,10 @@ index 93f0f23d..9e30d6d7 100644
  
    fn variation_glyph(&self, font: &ShaperFont, codepoint: u32, selector: u32) -> Option<GlyphId> {
 diff --git a/takumi-core/src/text/line_break_iterator.rs b/takumi-core/src/text/line_break_iterator.rs
-index 8ca29ea2..b2c03b3b 100644
+index 8ca29ea2..9782f26a 100644
 --- a/takumi-core/src/text/line_break_iterator.rs
 +++ b/takumi-core/src/text/line_break_iterator.rs
-@@ -3,16 +3,32 @@
+@@ -3,16 +3,34 @@
  
  use std::{ops::RangeInclusive, rc::Rc};
  
@@ -56,16 +56,18 @@ index 8ca29ea2..b2c03b3b 100644
  
  use crate::text::{
 -  character::{SOFT_HYPHEN, is_mandatory_break},
-+  character::{NO_BREAK_SPACE, SOFT_HYPHEN, is_mandatory_break, is_separator, script},
++  character::{SOFT_HYPHEN, is_mandatory_break, is_separator, script},
    segmenter::grapheme_boundaries,
  };
  
-+/// Whether a line can break after a Hebrew letter and this hyphen: between Hebrew letters it can, by
++/// Whether a line can break after a Hebrew letter and this hyphen. Between Hebrew letters it can, by
 +/// LB21a of UAX #14 since Unicode 16, which the segmenter does not have yet. After a soft hyphen it
-+/// can before any word.
-+fn breaks_after_hyphen(hyphen: char, next: char) -> bool {
++/// can wherever it could after any other letter.
++fn breaks_after_hyphen(hyphen: char, next: char, options: LineBreakOptions) -> bool {
 +  match hyphen {
-+    SOFT_HYPHEN => next.is_alphanumeric() || next == NO_BREAK_SPACE,
++    SOFT_HYPHEN => LineSegmenter::new_for_non_complex_scripts(options)
++      .segment_str(&String::from_iter([hyphen, next]))
++      .any(|boundary| boundary == hyphen.len_utf8()),
 +    '-' | '\u{5BE}' | '\u{2010}' => is_hebrew(next),
 +    _ => false,
 +  }
@@ -78,7 +80,7 @@ index 8ca29ea2..b2c03b3b 100644
  /// Whether a line breaks between two ASCII characters where a table overrides UAX #14.
  struct AsciiLineBreakTable {
    /// For each `before` character, a bit for each `after` character the table overrides.
-@@ -253,10 +269,16 @@ impl<'a> LineBreakIterator<'a> {
+@@ -253,10 +271,16 @@ impl<'a> LineBreakIterator<'a> {
            && previous.is_some_and(|(previous, _)| matches!(previous, ' ' | '\t' | '\u{3000}'));
  
          // UAX #14 LB4-LB6: no soft wrap opportunity next to a mandatory break, which breaks on its
@@ -89,7 +91,7 @@ index 8ca29ea2..b2c03b3b 100644
            Some((before, _)) if is_mandatory_break(before) || is_mandatory_break(character) => false,
            Some((SOFT_HYPHEN, _)) if disable_soft_hyphen => false,
 +          Some((before, Some(before_before)))
-+            if is_hebrew(before_before) && breaks_after_hyphen(before, character) =>
++            if is_hebrew(before_before) && breaks_after_hyphen(before, character, options) =>
 +          {
 +            true
 +          }

@@ -59,18 +59,10 @@ index 4fbac6ee..f4d6087e 100644
          // path() coordinates are CSS px; scale them like the to_px shapes.
          let scale = sizing.to_device(1.0);
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
-index c793fe3d..94662ea1 100644
+index c793fe3d..2f1256de 100644
 --- a/takumi-core/src/layout/needs.rs
 +++ b/takumi-core/src/layout/needs.rs
-@@ -19,14 +19,17 @@ use crate::{
-   },
-   layout::{
-     inline::{image_glyph::held_clusters, inline_item::InlineItemType, inline_node::InlineNode},
--    node::{ImageSourceInput, NodeKind, is_image_reference, resolve_image},
-+    node::{ImageSourceInput, Node, NodeKind, is_image_reference, resolve_image},
-     tree::RenderNode,
-   },
-   resources::{
+@@ -26,7 +26,10 @@ use crate::{
      font::Fonts,
      image::{ImageSource, is_svg_like},
    },
@@ -86,21 +78,19 @@ index c793fe3d..94662ea1 100644
      // `walked`: an ancestor's inline walk already read this node's text.
      while let Some((node, walked)) = stack.pop() {
        needs.add_style(&node.context);
-+      needs.add_clip_path(node);
++      needs.add_clip_path(&node.context);
        needs.add_primary_face(&node.context);
  
        if let Some(NodeKind::Image(image)) = node.node.as_ref().map(|node| &node.kind) {
-@@ -290,6 +294,26 @@ impl RenderNode {
+@@ -290,6 +294,24 @@ impl RenderNode {
  }
  
  impl NeedsCollector {
-+  /// Reports a `clip-path` that a box can't have: only an SVG finds the `clipPath` of a `url()`, in
-+  /// itself.
-+  fn add_clip_path(&mut self, node: &RenderNode) {
-+    let clip_path = node.context.style.misc1_data.clip_path.as_ref();
-+    let is_svg = node.node.as_ref().and_then(Node::tag_name) == Some("svg");
++  /// Reports a `clip-path: url()`, as a box can't be clipped to the `clipPath` of an SVG.
++  fn add_clip_path(&mut self, context: &RenderContext) {
++    let clip_path = context.style.misc1_data.clip_path.as_ref();
 +
-+    if !is_svg && let Some(url) = clip_path.and_then(ClipPath::url) {
++    if let Some(url) = clip_path.and_then(ClipPath::url) {
 +      let ignored = IgnoredDeclaration::new(
 +        "clip-path",
 +        &url.to_css_string(),
@@ -640,7 +630,7 @@ index 87a882fb..4491ede7 100644
  pub use space_pair::*;
 diff --git a/takumi-core/src/style/properties/shape_function.rs b/takumi-core/src/style/properties/shape_function.rs
 new file mode 100644
-index 00000000..0610f0b3
+index 00000000..c0445624
 --- /dev/null
 +++ b/takumi-core/src/style/properties/shape_function.rs
 @@ -0,0 +1,550 @@
@@ -1017,7 +1007,7 @@ index 00000000..0610f0b3
 +}
 +
 +impl ControlPoint {
-+  /// One for a command that goes `reach`.
++  /// The control point of a command that goes `to` or `by`.
 +  fn parse<'i>(input: &mut Parser<'i>, mode: ParseMode, reach: Reach) -> ParseResult<'i, Self> {
 +    let at = match input.try_parse(|input| parse_lengths(input, mode)) {
 +      Ok(at) => at,
@@ -1304,22 +1294,3 @@ index 49e360c5..b23e7950 100644
        && let Some(link) = self.reference(resource)
        && !self.active.contains(&link)
      {
-diff --git a/takumi-core/src/svg/style.rs b/takumi-core/src/svg/style.rs
-index c839968e..5bcddc5b 100644
---- a/takumi-core/src/svg/style.rs
-+++ b/takumi-core/src/svg/style.rs
-@@ -170,9 +170,13 @@ impl<'a> StyleResolver<'a> {
- 
-     if self.inline && index == 0 {
-       let host = &self.root_context.style;
-+      // The box finds no `clipPath`: what its `url()` refers to is in the document.
-+      let refers = (host.misc1_data.clip_path.as_ref()).is_some_and(|clip| clip.url().is_some());
- 
-       for property in ROOT_BOX_EFFECTS {
--        if !host.is_initial_longhand(property) {
-+        let is_own = refers && property == LonghandId::ClipPath;
-+
-+        if !host.is_initial_longhand(property) && !is_own {
-           Rc::make_mut(&mut style).reset_longhand(property);
-         }
-       }

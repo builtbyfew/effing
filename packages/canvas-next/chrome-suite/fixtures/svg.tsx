@@ -500,16 +500,6 @@ const svg: FixtureGroup = {
       { fonts: [REGULAR] },
     ),
     page(
-      "a clip path in the style of the SVG that it is in",
-      [120, 80],
-      <svg width={120} height={80} style={{ clipPath: "url(#star)" }}>
-        <clipPath id="star">
-          <path d="M60 5 82 70 27 30H93L38 70Z" />
-        </clipPath>
-        <rect width={120} height={80} fill="#e63946" />
-      </svg>,
-    ),
-    page(
       "sizes in attributes, also in units of the page",
       [200, 100],
       <div style={{ display: "flex", gap: 10, padding: 10 }}>

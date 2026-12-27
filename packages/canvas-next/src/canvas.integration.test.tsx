@@ -240,12 +240,12 @@ describe("JSX", () => {
     expect(colorAt(ctx, 25, 25)).toEqual([0, 0, 0, 0]);
   });
 
-  it("fails on a clip path of an SVG on a box outside of it", async () => {
-    const drawing = renderReactElement(
-      newContext(),
-      <div style={{ clipPath: "url(#star)" }} />,
-    );
-    await expect(drawing).rejects.toThrow("#star");
+  it("fails on a clip path of an SVG in the style of a box", async () => {
+    const style = { clipPath: "url(#star)" };
+    for (const Box of ["div", "svg"] as const) {
+      const drawing = renderReactElement(newContext(), <Box style={style} />);
+      await expect(drawing).rejects.toThrow("#star");
+    }
   });
 
   it("fails on a size that isn't one", async () => {
@@ -279,7 +279,25 @@ describe("JSX", () => {
     expect(fetchEmoji.mock.calls[0]![0]).toContain("a9.svg");
     await draw("1\u{20E3}");
     expect(fetchEmoji.mock.calls[1]![0]).toContain("31-20e3.svg");
-    await expect(draw("A\u{20E3}")).rejects.toThrow("U+20E3");
+  });
+
+  it("takes no letter for a keycap", async () => {
+    const drawing = renderReactElement(newContext(), <p>{"A\u{20E3}"}</p>);
+    await expect(drawing).rejects.toThrow("U+20E3");
+  });
+
+  it("blurs what is behind a box as much as the box is far away", async () => {
+    const draw = async (matrix: DOMMatrix) => {
+      const ctx = newContext();
+      for (let x = 0; x < 100; x += 10) ctx.fillRect(x, 0, 5, 100);
+      ctx.transform(matrix.rotate(20));
+      const style = { height: 80, backdropFilter: "blur(4px)" };
+      await renderReactElement(ctx, <div style={style} />);
+      return ctx.getImageData(0, 0, 100, 100).data;
+    };
+    const far = new DOMMatrix();
+    far.m44 = 2;
+    expect(await draw(far)).toEqual(await draw(new DOMMatrix().scale(0.5)));
   });
 
   it("fails on an emoji when it may not draw it as a picture", async () => {

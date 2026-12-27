@@ -421,9 +421,9 @@ const group: FixtureGroup = {
     ),
     text(
       "Hebrew, wrapped after its hyphens",
-      "בית\u05beספר\nתל-גבעה\nמרכז\u00adהעיר\nבית\u00adabcd",
+      "בית\u05beספר\nתל-גבעה\nמרכז\u00adהעיר\nבית\u00adabcd\nמרכז\u00ad(עיר)",
       { direction: "rtl", fontSize: 22, width: 70, whiteSpace: "pre-line" },
-      [240, 290],
+      [240, 350],
       [HEBREW, ...SANS_FACES],
     ),
     text(

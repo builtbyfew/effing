@@ -56,6 +56,13 @@ const photo = (
   />
 );
 
+const smallPictures = (
+  <div style={{ display: "flex", gap: 20, padding: "60px 45px" }}>
+    <img src={IMAGES.wall} width={75} />
+    <img src={IMAGES.wall} width={75} style={{ borderRadius: 14 }} />
+  </div>
+);
+
 const threeD: FixtureGroup = {
   name: "3d",
   fixtures: [
@@ -99,6 +106,7 @@ const threeD: FixtureGroup = {
       </div>,
       rotateY(35),
     ),
+    turned("pictures much smaller than they are", smallPictures, rotateY(35)),
     turned(
       "blur and opacity inside",
       <div style={{ position: "absolute", inset: 30, background: "#ffe3a3" }}>

@@ -69,6 +69,24 @@ SkSamplingOptions to_sk(Sampling sampling) {
   }
 }
 
+// How large a pixel at `point` gets.
+float scale_at(const SkMatrix& matrix, SkPoint point) {
+  SkPoint points[] = {point, point + SkPoint(1, 0), point + SkPoint(0, 1)};
+  matrix.mapPoints(points);
+  return std::max(SkPoint::Distance(points[0], points[1]), SkPoint::Distance(points[0], points[2]));
+}
+
+// A picture of half the size, or a quarter and so on, when it isn't drawn larger than that. Skia
+// takes care of that itself, but not in perspective.
+sk_sp<SkImage> smaller_version(const sk_sp<SkImage>& image, float scale) {
+  SkISize size = image->dimensions();
+  for (; scale <= 0.5f && size.width() > 1 && size.height() > 1; scale *= 2) {
+    size = {size.width() / 2, size.height() / 2};
+  }
+  if (size == image->dimensions()) return image;
+  return image->makeScaled(image->imageInfo().makeDimensions(size), to_sk(Sampling::Smooth));
+}
+
 SkM44 to_sk44(const Matrix& matrix) { return SkM44::ColMajor(matrix.data()); }
 
 // What the matrix does to a flat picture: everything drawn has z = 0.
@@ -238,10 +256,18 @@ void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect
   // keeps more than half of its size in the other, that would lack detail there.
   if (sampling == Sampling::Smooth && scales[1] > 0.5f) how = SkSamplingOptions(how.filter);
 
+  sk_sp<SkImage> picture = image.sk;
+  SkRect part = to_sk(from);
+  if (sampling == Sampling::Smooth && matrix.hasPerspective()) {
+    picture = smaller_version(picture, scale_at(matrix, part.center()));
+    part = SkMatrix::RectToRectOrIdentity(SkRect::Make(image.sk->bounds()),
+                                          SkRect::Make(picture->bounds()))
+               .mapRect(part);
+  }
+
   // The strict constraint would keep Skia from reading smaller versions of the picture.
   const SkPaint sk_paint = to_sk(paint);
-  canvas.drawImageRect(image.sk, to_sk(from), to_sk(to), how, &sk_paint,
-                       SkCanvas::kFast_SrcRectConstraint);
+  canvas.drawImageRect(picture, part, to_sk(to), how, &sk_paint, SkCanvas::kFast_SrcRectConstraint);
 }
 
 bool invert(const Matrix& matrix, Matrix& inverse) {

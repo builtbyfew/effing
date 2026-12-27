@@ -52,7 +52,10 @@ impl<'a> Painter<'a, '_> {
         to: &Rect,
         sampling: CssSampling,
     ) {
-        if to.contains(&path.bounds())
+        // In perspective only `draw_picture` takes care of a picture that gets much smaller.
+        let flat = self.canvas.matrix().is_affine();
+        if flat
+            && to.contains(&path.bounds())
             && let Some(shader) = self.shader(image, to, sampling, Spread::Pad)
         {
             self.canvas.draw(path, &Some(shader).into());

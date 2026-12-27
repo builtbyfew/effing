@@ -79,7 +79,7 @@ function squaresOf({ width, height, data }: Picture) {
   return { sums, pixels };
 }
 
-/** How far off the mean of each square of `a` is from that of `b`: its worst channel. */
+/** How far apart the means of each square of `a` and `b` are: the worst channel. */
 function squareDifferences(a: Picture, b: Picture): number[] {
   const { sums: sumsA, pixels } = squaresOf(a);
   const { sums: sumsB } = squaresOf(b);
@@ -88,7 +88,7 @@ function squareDifferences(a: Picture, b: Picture): number[] {
     for (let i = square * 4; i < square * 4 + 4; i++) {
       worst = Math.max(worst, Math.abs(sumsA[i]! - sumsB[i]!));
     }
-    // Divided last, so that a whole number of levels stays one.
+    // Divided last, so that a whole number of levels stays exact.
     return worst / count;
   });
 }

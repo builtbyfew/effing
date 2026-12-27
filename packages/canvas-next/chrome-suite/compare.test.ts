@@ -72,14 +72,14 @@ describe("pictureDifference", () => {
 
   it("takes the mean of a square that is cut off over the pixels it has", () => {
     // The last squares of 11 pixels are 3 wide, or high, or both.
-    const black = picture(() => grey(0), 11);
+    const base = picture(() => grey(1), 11);
     for (const last of [
       (x: number) => x > 7,
       (_: number, y: number) => y > 7,
       (x: number, y: number) => x > 7 && y > 7,
     ]) {
-      const other = picture((x, y) => grey(last(x, y) ? 24 : 0), 11);
-      expect(pictureDifference(black, other).worst).toBe(24);
+      const other = picture((x, y) => grey(last(x, y) ? 25 : 1), 11);
+      expect(pictureDifference(base, other).worst).toBe(24);
     }
   });
 

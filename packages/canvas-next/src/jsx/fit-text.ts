@@ -23,16 +23,17 @@ export interface FitTextOptions {
 
 /**
  * The largest font size, in whole pixels, at which a text fits in a box. Gives
- * `minFontSize` when it doesn't fit at that size either. It loads no pictures,
- * so every character has to be in the fonts, emoji too.
+ * the smallest one allowed when it doesn't fit at that size either. It loads no
+ * pictures, so every character has to be in the fonts, emoji too.
  */
 export function findLargestUsableFontSize(options: FitTextOptions): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;
   let fits = Math.ceil(minFontSize);
   let tooLarge = Math.floor(maxFontSize) + 1;
-  if (!(fits < tooLarge)) {
+  const sizes = tooLarge - fits;
+  if (!(sizes > 0 && sizes < Infinity)) {
     throw new Error(
-      `There is no whole font size from ${minFontSize} to ${maxFontSize}`,
+      `Can't pick a whole font size from ${minFontSize} to ${maxFontSize}`,
     );
   }
 

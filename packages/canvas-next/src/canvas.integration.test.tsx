@@ -499,6 +499,8 @@ describe("findLargestUsableFontSize", () => {
     expect(() => findLargestUsableFontSize(none)).toThrow("NaN");
     const between = { ...box, fonts, minFontSize: 8.2, maxFontSize: 8.8 };
     expect(() => findLargestUsableFontSize(between)).toThrow("8.2 to 8.8");
+    const endless = { ...box, fonts, maxFontSize: Infinity };
+    expect(() => findLargestUsableFontSize(endless)).toThrow("Infinity");
     const large = { ...box, fonts, maxFontSize: 12.5 };
     expect(findLargestUsableFontSize(large)).toBe(12);
   });

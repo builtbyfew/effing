@@ -4,4 +4,4 @@ docs/api/**
 pnpm-lock.yaml
 
 # Written by chrome:references
-packages/canvas/chrome-suite/references/**
+packages/canvas-next/chrome-suite/references/**

@@ -83,17 +83,17 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install the pinned Chrome
-        run: pnpm --filter @effing/canvas chrome:install
+        run: pnpm --filter @effing/canvas-next chrome:install
 
       - name: Check the references are what Chrome makes of the fixtures
         run: |
-          pnpm --filter @effing/canvas chrome:references
-          git add --all packages/canvas/chrome-suite/references
-          git diff --cached --stat --exit-code || (echo "They aren't. Run chrome:references and commit the result, see packages/canvas/chrome-suite/README.md" && exit 1)
+          pnpm --filter @effing/canvas-next chrome:references
+          git add --all packages/canvas-next/chrome-suite/references
+          git diff --cached --stat --exit-code || (echo "They aren't. Run chrome:references and commit the result, see packages/canvas-next/chrome-suite/README.md" && exit 1)
 
       - name: Upload what Chrome makes of them here
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: chrome-references
-          path: packages/canvas/chrome-suite/references
+          path: packages/canvas-next/chrome-suite/references

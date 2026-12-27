@@ -23,10 +23,7 @@
     "test": "vitest run",
     "test:comparison": "vitest run comparison/",
     "bench": "tsx benchmark/bench.tsx",
-    "comparison:chrome": "tsx comparison/chrome/generate.tsx",
-    "chrome:install": "pnpm dlx @puppeteer/browsers@3.3.3 install chrome-headless-shell@156.0.8078.4 --path node_modules/.cache/chrome",
-    "chrome:references": "tsx chrome-suite/references.ts",
-    "chrome:score": "tsx chrome-suite/score.ts --report=chrome-suite/report"
+    "comparison:chrome": "tsx comparison/chrome/generate.tsx"
   },
   "dependencies": {
     "@effing/skia": "1.2.1-effing.3",

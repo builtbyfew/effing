@@ -7,4 +7,4 @@ packages/create/template/
 test-output/
 .DS_Store
 .pnpm-store/
-packages/canvas/chrome-suite/report/
+packages/canvas-next/chrome-suite/report/

@@ -4,5 +4,5 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx"
   },
-  "include": ["src", "comparison", "chrome-suite", "benchmark"]
+  "include": ["src", "comparison", "benchmark"]
 }

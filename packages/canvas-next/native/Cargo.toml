@@ -1,0 +1,47 @@
+[package]
+name = "effing-canvas"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+description = "The native part of @effing/canvas"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+cxx = "1.0.206"
+napi = { version = "3.18", default-features = false, features = ["napi8"] }
+napi-derive = "3.7"
+qoi = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The version that Takumi has.
+skrifa = { version = "0.48", default-features = false, features = ["std"] }
+# Fetched and patched by `compile.mts`, which also gets Skia: see README.md.
+takumi-core = { path = "third-party/takumi/takumi-core", default-features = false, features = [
+    "html-svg-nodes",
+    "svg-raster",
+    "paint-tree",
+    "woff",
+    "woff2",
+] }
+
+[build-dependencies]
+cxx-build = "1.0.206"
+napi-build = "2"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+panic = "abort"
+strip = "symbols"
+
+# While working on it: a minute less to link, and about as fast.
+[profile.dev]
+opt-level = 2
+debug = "line-tables-only"
+
+[workspace]
+exclude = ["third-party"]

@@ -1,0 +1,101 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Paint a render tree that is already styled, and hand out
+ glyph outlines as they are
+
+
+diff --git a/takumi-core/src/paint_tree/mod.rs b/takumi-core/src/paint_tree/mod.rs
+index 7fc6cee1..6a233c05 100644
+--- a/takumi-core/src/paint_tree/mod.rs
++++ b/takumi-core/src/paint_tree/mod.rs
+@@ -20,7 +20,7 @@ use crate::{
+   Fonts,
+   context::RenderContext,
+   error::Result,
+-  geometry::Size,
++  geometry::{PathCommand, Point, Size},
+   layout::{
+     inline::GraphemeImages, needs::RenderNeeds, node::Node, omissions::Omissions, tree::RenderNode,
+   },
+@@ -76,6 +76,15 @@ impl PaintTree {
+     self.fonts.get(index).map(FontBlob::data)
+   }
+ 
++  /// The outlines the colour of run `run` fills, each with its origin from the run's baseline start.
++  pub fn glyphs(
++    &self,
++    node: usize,
++    run: usize,
++  ) -> impl Iterator<Item = (&[PathCommand], Point<f32>)> {
++    self.outlines.glyphs(node, run)
++  }
++
+   /// Each glyph outline of run `run` as SVG path data, `None` for one the run's colour does not fill.
+   pub fn run_outlines(&self, node: usize, run: usize) -> Option<Vec<Option<String>>> {
+     self.outlines.path_data(node, run)
+@@ -83,8 +92,8 @@ impl PaintTree {
+ }
+ 
+ impl PaintTreeOptions<'_> {
+-  /// The styled render tree of `node`.
+-  fn into_render_tree(self) -> RenderNode {
++  /// The styled render tree of `node`, which [`RenderNode::needs`] and [`paint_render_tree`] take.
++  pub fn into_render_tree(self) -> RenderNode {
+     let context = RenderContext::builder()
+       .fonts(
+         self
+@@ -112,8 +121,12 @@ pub fn paint_tree_needs(options: PaintTreeOptions<'_>) -> RenderNeeds {
+ /// Lays out `options.node` and records what painting it would draw.
+ pub fn paint_tree(options: PaintTreeOptions<'_>) -> Result<PaintTree> {
+   let viewport = options.viewport;
+-  let root = options.into_render_tree();
+ 
++  paint_render_tree(options.into_render_tree(), viewport)
++}
++
++/// [`paint_tree`] for a tree that is already styled.
++pub fn paint_render_tree(root: RenderNode, viewport: Viewport) -> Result<PaintTree> {
+   Omissions::default().report(&root);
+ 
+   let scene = Scene::lay_out(root, viewport, false)?;
+diff --git a/takumi-core/src/paint_tree/outlines.rs b/takumi-core/src/paint_tree/outlines.rs
+index fb09affe..babf5ac3 100644
+--- a/takumi-core/src/paint_tree/outlines.rs
++++ b/takumi-core/src/paint_tree/outlines.rs
+@@ -5,7 +5,10 @@ use std::sync::Arc;
+ use rustc_hash::FxHashMap;
+ 
+ use crate::{
+-  geometry::Point, path_data::path_data, resources::glyph::ResolvedGlyph, style::Affine,
++  geometry::{PathCommand, Point},
++  path_data::path_data,
++  resources::glyph::ResolvedGlyph,
++  style::Affine,
+ };
+ 
+ /// A glyph a run's colour fills, and its origin from the run's baseline start.
+@@ -57,6 +60,23 @@ impl Outlines {
+     self.0.insert(node, runs);
+   }
+ 
++  /// The outline and the origin of each glyph of run `run` of text node `node` that has them.
++  pub(super) fn glyphs(
++    &self,
++    node: usize,
++    run: usize,
++  ) -> impl Iterator<Item = (&[PathCommand], Point<f32>)> {
++    let glyphs = self.0.get(&node).and_then(|runs| runs.get(run));
++
++    glyphs
++      .into_iter()
++      .flat_map(|run| run.0.iter().flatten())
++      .filter_map(|glyph| match glyph.glyph.as_ref() {
++        ResolvedGlyph::Outline(outline) => Some((outline.paths(), glyph.offset)),
++        ResolvedGlyph::Bitmap(_) => None,
++      })
++  }
++
+   /// The path data of each glyph of run `run` of text node `node`.
+   pub(super) fn path_data(&self, node: usize, run: usize) -> Option<Vec<Option<String>>> {
+     Some(self.0.get(&node)?.get(run)?.path_data())

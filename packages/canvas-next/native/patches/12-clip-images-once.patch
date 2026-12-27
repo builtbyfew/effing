@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:55:26 +0000
+Subject: [PATCH] Clip an image once: a smooth edge that is clipped twice gets
+ thin
+
+
+diff --git a/takumi-core/src/layout/tree.rs b/takumi-core/src/layout/tree.rs
+index 0388ae9a..f6c901af 100644
+--- a/takumi-core/src/layout/tree.rs
++++ b/takumi-core/src/layout/tree.rs
+@@ -1891,7 +1891,7 @@ impl RenderNode {
+     style
+   }
+ 
+-  fn is_replaced(&self) -> bool {
++  pub(crate) fn is_replaced(&self) -> bool {
+     self.node.as_ref().is_some_and(Node::is_replaced_element)
+   }
+ 
+diff --git a/takumi-core/src/scene.rs b/takumi-core/src/scene.rs
+index 26b71d5f..613a7f1b 100644
+--- a/takumi-core/src/scene.rs
++++ b/takumi-core/src/scene.rs
+@@ -609,12 +609,14 @@ fn build_layers(
+       Some(_) => StitchedFragment::unbroken(layout),
+       None => layout_results.stitched_fragment(visit.node_id, visit.fragment_index)?,
+     };
++    // An image is clipped as it is drawn. Clipping it here as well would thin its smooth edges.
++    let clips_overflow = layer.is_none() && !current.is_replaced();
+     let node_properties = NodeProperties::build(
+       &mut properties,
+       state,
+       &visit.path,
+       &current.context,
+-      (fragment, layer.is_none()),
++      (fragment, clips_overflow),
+       current_transform,
+       child_base.paint_offset,
+     );

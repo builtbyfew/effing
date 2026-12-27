@@ -266,5 +266,41 @@
    }
   ],
   "lines": []
+ },
+ "filters: noise, and what it moves": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "filters: an outline, a glow and a duotone": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "filters: relief, sharpening and tiles": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
  }
 }

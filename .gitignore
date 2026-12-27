@@ -8,3 +8,6 @@ test-output/
 .DS_Store
 .pnpm-store/
 packages/canvas-next/chrome-suite/report/
+packages/canvas-next/native/third-party
+packages/canvas-next/native/target/
+packages/canvas-next/native/*.node

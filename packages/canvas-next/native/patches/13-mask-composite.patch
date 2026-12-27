@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:55:27 +0000
+Subject: [PATCH] Say in the paint tree how the layers of a mask are composed
+
+
+diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
+index 2b471803..c4ce081c 100644
+--- a/takumi-core/src/paint_tree/document.rs
++++ b/takumi-core/src/paint_tree/document.rs
+@@ -107,8 +107,7 @@ pub struct ImageSource {
+   pub width: f32,
+   /// The intrinsic height.
+   pub height: f32,
+-  /// An SVG laid out at the size it is drawn at. It clips itself to that, unless its `overflow`
+-  /// is visible.
++  /// An SVG laid out at the size it is drawn at.
+   #[cfg(feature = "svg")]
+   #[serde(skip)]
+   pub picture: Option<Arc<SvgPicture>>,
+@@ -294,7 +293,8 @@ pub enum Drawable {
+     shape: Shape,
+     /// What fills it.
+     paint: Paint,
+-    /// How it blends with what the enclosing group already holds.
++    /// How it blends with what the enclosing group already holds: a `background-blend-mode`, or the
++    /// `mask-composite` of a mask's layer.
+     #[serde(skip_serializing_if = "Option::is_none")]
+     blend_mode: Option<String>,
+     /// Shapes it is clipped to, all of them at once.
+diff --git a/takumi-core/src/paint_tree/paints.rs b/takumi-core/src/paint_tree/paints.rs
+index 33582b45..e9d24b00 100644
+--- a/takumi-core/src/paint_tree/paints.rs
++++ b/takumi-core/src/paint_tree/paints.rs
+@@ -20,9 +20,9 @@ use crate::{
+   resources::image::ImageSource as DecodedImage,
+   shadow::SizedShadow,
+   style::{
+-    Affine, BackgroundImage, BlendMode, ColorInterpolationMethod, ConicGradient, FillRule, Filter,
+-    ImageScalingAlgorithm, LinearGradient, RadialGradient, ResolvedGradientStop, ToCss,
+-    properties::gradient_utils::LutAxis,
++    Affine, BackgroundImage, BlendMode, ColorInterpolationMethod, CompositeOperator, ConicGradient,
++    FillRule, Filter, ImageScalingAlgorithm, LinearGradient, RadialGradient, ResolvedGradientStop,
++    ToCss, properties::gradient_utils::LutAxis,
+   },
+ };
+ 
+@@ -412,7 +412,7 @@ impl Paint {
+     }
+   }
+ 
+-  /// Background or mask `layers`, each with its `background-blend-mode`.
++  /// Background or mask `layers`, each with its `background-blend-mode` or `mask-composite`.
+   pub(super) fn layers(
+     layers: &[BackgroundLayer<'_>],
+     context: &RenderContext,
+@@ -423,8 +423,11 @@ impl Paint {
+         let tiling = layer.tiling;
+         let tile = Self::tile(layer.image, tiling.tile.width, tiling.tile.height, context)?;
+         let (x, y) = tiling.origins();
+-        let blend_mode =
+-          (layer.blend_mode != BlendMode::Normal).then(|| layer.blend_mode.to_css_string());
++        let blend_mode = match (layer.blend_mode, layer.composite) {
++          (BlendMode::Normal, CompositeOperator::SourceOver) => None,
++          (BlendMode::Normal, composite) => Some(composite.to_css_string()),
++          (blend_mode, _) => Some(blend_mode.to_css_string()),
++        };
+ 
+         Some((
+           Self::Pattern {

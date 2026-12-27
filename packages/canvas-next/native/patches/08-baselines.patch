@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:13:23 +0000
+Subject: [PATCH] Put baselines on whole pixels
+
+
+diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
+index 6a0d8ab9..988c5087 100644
+--- a/takumi-core/src/paint_tree/walk.rs
++++ b/takumi-core/src/paint_tree/walk.rs
+@@ -596,6 +596,10 @@ impl Walker {
+     let text = painted.text();
+     let context = &block.context;
+     let runs = lines.runs();
++    // Blink draws text with its baseline on a whole pixel of the space it lays out in. Transforms
++    // come after that, so that what they move keeps moving by less than a pixel.
++    let top = context.box_paint_offset(layout).y;
++    let whole = |y: f32| (top + y).round() - top;
+     let mut recorder = Recorder::text(transform, runs.iter().map(|run| run.index).collect());
+ 
+     lines.paint_glyphs(spans, font_style, frame, &mut recorder);
+@@ -618,7 +622,7 @@ impl Walker {
+           text: run.text(text, spans),
+           element: ElementInfo::authored(block, run.element(spans), block_path),
+           x: origin.x,
+-          y: origin.y,
++          y: whole(origin.y),
+           width: shaped.advance,
+           line: baselines
+             .iter()

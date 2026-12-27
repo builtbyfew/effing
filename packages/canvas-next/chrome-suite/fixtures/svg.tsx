@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Fragment } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { IMAGES, page } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
 import { SANS } from "../fonts.ts";
@@ -15,6 +16,21 @@ const shapes = (name: string, children: ReactNode, viewBox = "0 0 100 60") =>
     >
       {children}
     </svg>,
+  );
+
+/** Each filter on a shape of its own, next to each other. */
+const filters = (name: string, ...primitives: ReactElement[]) =>
+  shapes(
+    name,
+    primitives.map((filter, i) => (
+      <Fragment key={i}>
+        <filter id={`filter-${i}`}>{filter}</filter>
+        <g filter={`url(#filter-${i})`}>
+          <rect x={4 + i * 33} y={14} width={25} height={25} fill="#e63946" />
+          <circle cx={22 + i * 33} cy={34} r={8} fill="#457b9d" />
+        </g>
+      </Fragment>
+    )),
   );
 
 const svg: FixtureGroup = {
@@ -334,6 +350,64 @@ const svg: FixtureGroup = {
           fill="#457b9d"
           filter="url(#j)"
         />
+      </>,
+    ),
+    filters(
+      "filters: noise, and what it moves",
+      <feTurbulence type="fractalNoise" baseFrequency={0.08} numOctaves={2} />,
+      <>
+        <feTurbulence type="turbulence" baseFrequency="0.05 0.1" seed={3} />
+        <feComposite operator="in" in2="SourceGraphic" />
+      </>,
+      <>
+        <feTurbulence type="turbulence" baseFrequency={0.05} result="noise" />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="noise"
+          scale={12}
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </>,
+    ),
+    filters(
+      "filters: an outline, a glow and a duotone",
+      <>
+        <feMorphology in="SourceAlpha" operator="dilate" radius={2} />
+        <feComposite operator="out" in2="SourceAlpha" />
+      </>,
+      <>
+        <feFlood floodColor="#2a9d8f" floodOpacity={0.8} />
+        <feComposite operator="in" in2="SourceGraphic" />
+        <feGaussianBlur stdDeviation={3} result="glow" />
+        <feMerge>
+          <feMergeNode in="glow" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </>,
+      <>
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer colorInterpolationFilters="sRGB">
+          <feFuncR type="table" tableValues="0.1 1" />
+          <feFuncG type="table" tableValues="0.2 0.7" />
+          <feFuncB type="table" tableValues="0.4 0.1" />
+        </feComponentTransfer>
+      </>,
+    ),
+    filters(
+      "filters: relief, sharpening and tiles",
+      <>
+        <feGaussianBlur in="SourceAlpha" stdDeviation={3} />
+        <feDiffuseLighting surfaceScale={4} lightingColor="#ffb703">
+          <feDistantLight azimuth={225} elevation={50} />
+        </feDiffuseLighting>
+        <feComposite operator="in" in2="SourceGraphic" />
+      </>,
+      <feConvolveMatrix kernelMatrix="0 -1 0 -1 5 -1 0 -1 0" />,
+      <>
+        <feOffset dx={0} dy={0} x={84} y={25} width={7} height={7} />
+        <feTile />
+        <feBlend mode="multiply" in2="SourceGraphic" />
       </>,
     ),
   ],

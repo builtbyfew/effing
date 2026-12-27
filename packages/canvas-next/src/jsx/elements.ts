@@ -1,0 +1,136 @@
+import { isValidElement } from "react";
+import type { ReactElement, ReactNode } from "react";
+
+/** An element as the addon reads it, with its components run. */
+export interface PlainElement {
+  tag: string;
+  style?: Record<string, string | number>;
+  attrs?: Record<string, string>;
+  children?: (string | PlainElement)[];
+}
+
+/** What `node` draws, in a list since a component can give several elements. */
+export function flatten(
+  node: ReactNode,
+): NonNullable<PlainElement["children"]> {
+  const children: NonNullable<PlainElement["children"]> = [];
+  add(node, children, false);
+  return children;
+}
+
+function add(
+  node: ReactNode,
+  to: NonNullable<PlainElement["children"]>,
+  inSvg: boolean,
+): void {
+  if (node == null || typeof node === "boolean" || node === "") return;
+
+  if (typeof node === "string" || typeof node === "number") {
+    // Texts next to each other are one text, that can wrap anywhere.
+    const last = to.length - 1;
+    if (typeof to[last] === "string") to[last] += String(node);
+    else to.push(String(node));
+  } else if (isValidElement(node)) {
+    const { type, props } = node as ReactElement<Props>;
+    if (typeof type === "string") to.push(plain(type, props, inSvg));
+    else if (type === FRAGMENT) add(props.children, to, inSvg);
+    else add(componentOf(type)(props), to, inSvg);
+  } else if (typeof node === "object" && Symbol.iterator in node) {
+    for (const child of node) add(child, to, inSvg);
+  } else {
+    throw new Error(
+      `Can't draw this in JSX: ${Object.prototype.toString.call(node)}`,
+    );
+  }
+}
+
+type Props = Record<string, unknown> & { children?: ReactNode };
+type Component = (props: Props) => ReactNode;
+
+const FRAGMENT: unknown = Symbol.for("react.fragment");
+
+/** The function in what React's `memo` and `forwardRef` make of one. */
+function componentOf(type: unknown): Component {
+  if (typeof type === "function" && !type.prototype?.isReactComponent) {
+    return type as Component;
+  }
+  const { $$typeof: kind, ...wrapper } = Object(type);
+  if (kind === Symbol.for("react.memo")) return componentOf(wrapper.type);
+  if (kind === Symbol.for("react.forward_ref")) {
+    return (props) => wrapper.render(props, props.ref ?? null);
+  }
+  throw new Error("Only elements and function components can be drawn");
+}
+
+function plain(tag: string, props: Props, inSvg: boolean): PlainElement {
+  const isSvg = inSvg || tag === "svg";
+  const { children, style, ...rest } = props;
+  const element: PlainElement = { tag };
+
+  const attrs = Object.entries(rest)
+    .filter(([, value]) => isAttribute(value))
+    .map(([name, value]) => [
+      isSvg ? svgAttribute(name) : (RENAMED[name] ?? name),
+      value === true ? "" : String(value),
+    ]);
+  const styles = Object.entries(style ?? {}).filter(
+    ([, value]) => value != null && typeof value !== "boolean" && value !== "",
+  );
+  if (styles.length > 0) {
+    if (!inSvg) element.style = Object.fromEntries(styles);
+    // The drawing in an SVG has its styles in an attribute.
+    if (isSvg) {
+      const css = styles.map(
+        ([name, value]) => `${kebab(name)}:${withUnit(name, value)}`,
+      );
+      attrs.push(["style", css.join(";")]);
+    }
+  }
+  if (attrs.length > 0) element.attrs = Object.fromEntries(attrs);
+
+  const inside: NonNullable<PlainElement["children"]> = [];
+  add(children, inside, isSvg && tag !== "foreignObject");
+  if (inside.length > 0) element.children = inside;
+  return element;
+}
+
+function isAttribute(value: unknown): boolean {
+  return value != null && value !== false && typeof value !== "function";
+}
+
+/** The numbers in the style of an SVG that aren't pixels. */
+const UNITLESS = new Set(
+  `fillOpacity floodOpacity fontWeight lineHeight opacity stopOpacity
+  strokeDasharray strokeDashoffset strokeMiterlimit strokeOpacity
+  strokeWidth`.split(/\s+/),
+);
+
+function withUnit(name: string, value: unknown): string {
+  const isLength =
+    typeof value === "number" && !UNITLESS.has(name) && !name.startsWith("--");
+  return isLength ? `${value}px` : String(value);
+}
+
+const RENAMED: Record<string, string> = { className: "class", htmlFor: "for" };
+
+/** The attributes of SVG that aren't kebab-case. */
+const CAMEL_CASE = new Set(
+  `baseFrequency clipPathUnits diffuseConstant edgeMode filterUnits
+  gradientTransform gradientUnits kernelMatrix lengthAdjust markerHeight
+  markerUnits markerWidth maskContentUnits maskUnits numOctaves pathLength
+  patternContentUnits patternTransform patternUnits preserveAspectRatio
+  primitiveUnits refX refY specularConstant specularExponent spreadMethod
+  startOffset stdDeviation stitchTiles surfaceScale tableValues textLength
+  viewBox xChannelSelector yChannelSelector`.split(/\s+/),
+);
+
+function svgAttribute(name: string): string {
+  if (CAMEL_CASE.has(name)) return name;
+  if (name === "xlinkHref") return "xlink:href";
+  return RENAMED[name] ?? kebab(name);
+}
+
+function kebab(name: string): string {
+  if (name.startsWith("--")) return name;
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}

@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Look every image up, `data:` URLs too, and let one be known
+ by its size only
+
+
+diff --git a/takumi-core/src/layout/node/image.rs b/takumi-core/src/layout/node/image.rs
+index de36b2da..f9a1bcdf 100644
+--- a/takumi-core/src/layout/node/image.rs
++++ b/takumi-core/src/layout/node/image.rs
+@@ -7,13 +7,13 @@ use crate::{
+     node::{ImageData, ImageSourceInput, Node, NodeKind, html_dimension::parse_dimension_value},
+   },
+   layout_unit::LayoutUnit,
+-  resources::image::{ImageCacheMode, ImageError, ImageResult, decode_data_uri, is_svg_like},
++  resources::image::{ImageError, ImageResult},
+   style::{FromCssStr, Length, NonNegative, Style, StyleDeclaration},
+ };
+ 
+ /// Whether `src` names an image the render looks up in its `images`.
+ pub(crate) fn is_image_reference(src: &str) -> bool {
+-  !src.is_empty() && !src.starts_with(DATA_URI_PREFIX) && !is_svg_like(src)
++  !src.is_empty()
+ }
+ 
+ impl ImageData {
+@@ -118,27 +118,8 @@ pub(crate) fn size_attribute(tag: &str, value: &str) -> Option<Length> {
+   }
+ }
+ 
+-const DATA_URI_PREFIX: &str = "data:";
+-
+-/// Resolve an image source string (data URI, SVG, or registered URL) to its bytes.
++/// The image the render was given for `src`, whatever kind of URL that is.
+ pub fn resolve_image(src: &str, context: &RenderContext) -> ImageResult {
+-  if src.starts_with(DATA_URI_PREFIX) {
+-    let decoded = decode_data_uri(src).map_err(|_| ImageError::InvalidDataUriFormat)?;
+-
+-    return context
+-      .cache()
+-      .decode_image(&decoded.bytes, ImageCacheMode::Auto);
+-  }
+-
+-  if is_svg_like(src) {
+-    #[cfg(feature = "svg-sizing")]
+-    return context
+-      .cache()
+-      .decode_image(src.as_bytes(), ImageCacheMode::Auto);
+-    #[cfg(not(feature = "svg-sizing"))]
+-    return Err(ImageError::SvgParseNotSupported);
+-  }
+-
+   if let Some(img) = context.images().get(src) {
+     return Ok(img.clone());
+   }
+diff --git a/takumi-core/src/resources/image.rs b/takumi-core/src/resources/image.rs
+index 82cc9930..22a4bee4 100644
+--- a/takumi-core/src/resources/image.rs
++++ b/takumi-core/src/resources/image.rs
+@@ -513,6 +513,16 @@ pub struct EncodedBitmap {
+ }
+ 
+ impl EncodedBitmap {
++  /// A bitmap that only its size is known of here, for a backend that draws it by its `src`.
++  pub fn sized(width: u32, height: u32) -> Self {
++    Self {
++      bytes: Box::default(),
++      width,
++      height,
++      key: None,
++    }
++  }
++
+   /// The bitmap dimensions in pixels, from the format header.
+   pub fn dimensions(&self) -> (u32, u32) {
+     (self.width, self.height)

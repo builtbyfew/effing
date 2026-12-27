@@ -1,0 +1,53 @@
+# The native part of `@effing/canvas`
+
+A small Rust addon that stands between two others: [Takumi](https://github.com/kane50613/takumi) lays out text and JSX as Chrome does, and [Skia](https://skia.org), which is what paints in Chrome, paints it. The addon puts a canvas's 2D context on top.
+
+What it has no code for is as much a part of it. Skia never sees a font: Takumi shapes all text, for `fillText` and JSX alike, and Skia only gets the outlines of its letters. Takumi never sees a pixel: its paint tree says what to draw where, and it is drawn here.
+
+## Where things are
+
+| In `src/`  | What it does                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `context/` | The 2D context, `Path2D`, gradients and patterns                                                                    |
+| `jsx/`     | JSX, from the elements that JavaScript sends to a document that is ready to paint                                   |
+| `paint/`   | Paints such a document, and SVGs                                                                                    |
+| `skia/`    | Skia as the rest sees it, without any `unsafe`; `bridge.*` is the only C++, [checked](https://cxx.rs) to match Rust |
+| `fonts.rs` | The fonts of a canvas: those it was given and no others                                                             |
+| `text.rs`  | A line of text for the context                                                                                      |
+| `image.rs` | Images                                                                                                              |
+
+`index.js` and `index.d.ts` are written by the compile step, from what is marked `#[napi]`.
+
+## Compiling it
+
+```sh
+pip install ziglang==0.17.1 cargo-zigbuild==0.25.1   # on Linux
+pnpm compile                                         # for this machine
+pnpm compile --release --target=aarch64-unknown-linux-musl
+```
+
+It takes [Rust](https://rustup.rs) and, on Linux, Zig, whose C++ compiler can compile for any Linux from any other. The first time, [`compile.mts`](./compile.mts) fetches Takumi's source and a compiled Skia into `third-party/`, each pinned there: Skia takes hours to compile, and the one that `@napi-rs/canvas` publishes suits us as it is.
+
+There are builds for Linux on x64 and arm64, with glibc 2.28 or later and with musl (Alpine), and for macOS on arm64.
+
+## The changes to Takumi
+
+They are in `patches/`, applied in order when Takumi is fetched. Each is as small as it can be and does one thing:
+
+| Patch                   | Why                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `01-text-box`           | CSS `text-box`, which trims the space above and below text and which Takumi lacks             |
+| `02-style-presets`      | The default styles of HTML elements, for who builds elements without HTML                     |
+| `03-image-lookup`       | Every image comes from us, so that Skia decodes it, and Takumi only has to know its size      |
+| `04-svg-pictures`       | An SVG image as a list of things to draw, where Takumi leaves it to the painter to lay it out |
+| `05-styled-trees`       | Styles the elements once, to see which images are missing and then to lay them out            |
+| `06-font-weight-ranges` | `font-weight: 100 900` in the description of a font                                           |
+| `07-missing-families`   | A family that isn't there is only an error if no other in the list is                         |
+| `08-baselines`          | Lines of text on whole pixels, as Chrome has them                                             |
+| `09-content-box`        | `box-sizing` starts as `content-box`, as in CSS                                               |
+| `10-unknown-properties` | Tells which style doesn't exist, to make that an error                                        |
+| `11-filters`            | Lets us say that a `filter: url()` isn't there, rather than skip it                           |
+| `12-clip-images-once`   | The edge of an image with round corners isn't clipped twice, which makes it thin              |
+| `13-mask-composite`     | CSS `mask-composite`                                                                          |
+
+To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

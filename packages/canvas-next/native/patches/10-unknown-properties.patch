@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:15:57 +0000
+Subject: [PATCH] Only record an unknown property that a render lacks
+
+
+diff --git a/takumi-core/src/style/stylesheets.rs b/takumi-core/src/style/stylesheets.rs
+index 0783fc78..ab07f492 100644
+--- a/takumi-core/src/style/stylesheets.rs
++++ b/takumi-core/src/style/stylesheets.rs
+@@ -389,6 +389,19 @@ macro_rules! push_four_side_declarations {
+   }};
+ }
+ 
++/// The CSS name of the property a style object calls `name`: `WebkitFilter` is `-webkit-filter`.
++fn kebab_case(name: &str) -> String {
++  let mut kebab = String::with_capacity(name.len() + 4);
++
++  for letter in name.chars() {
++    if letter.is_ascii_uppercase() {
++      kebab.push('-');
++    }
++    kebab.push(letter.to_ascii_lowercase());
++  }
++  kebab
++}
++
+ /// Whether an unsupported property changes nothing in a render, which has no pointer, scrolling, or elapsed time.
+ fn is_inert_property(name: &str) -> bool {
+   let name = name.to_ascii_lowercase();
+@@ -3277,6 +3290,14 @@ impl StyleDeclarationBlock {
+     let property = PropertyId::from_camel_case(&key);
+ 
+     if property == PropertyId::Ignored {
++      let name = kebab_case(&key);
++
++      // Neither says that a render lacks something: a property for another engine, and one for who
++      // uses a page.
++      if name.starts_with('-') || is_inert_property(&name) {
++        return None;
++      }
++
+       self.ignored.push(IgnoredDeclaration::new(
+         key,
+         &css_input.to_string(),

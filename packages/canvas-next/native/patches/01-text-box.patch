@@ -1,0 +1,312 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:10:59 +0000
+Subject: [PATCH] Trim text boxes: `text-box`
+
+
+diff --git a/takumi-core/src/layout/inline/inline_layout_algorithm.rs b/takumi-core/src/layout/inline/inline_layout_algorithm.rs
+index 234f9594..44f56c24 100644
+--- a/takumi-core/src/layout/inline/inline_layout_algorithm.rs
++++ b/takumi-core/src/layout/inline/inline_layout_algorithm.rs
+@@ -44,7 +44,10 @@ use crate::{
+     tree::{NodeOrigin, RenderNode},
+   },
+   layout_unit::LayoutUnit,
+-  style::{BlockEllipsis, Direction as TextDirection, TextAlign, TextOverflow, TextWrapStyle},
++  style::{
++    BlockEllipsis, Direction as TextDirection, TextAlign, TextOverEdge, TextOverflow,
++    TextUnderEdge, TextWrapStyle,
++  },
+ };
+ 
+ /// Blink's `LineBoxFragmentBuilder` and the line's `LogicalLineContainer`: a line box, as
+@@ -733,7 +736,34 @@ impl<'s, 'a, 'c> InlineLayoutAlgorithm<'s, 'a, 'c> {
+       box_states.line_box_state().ensure_text_metrics(None);
+     }
+ 
+-    let line_box_metrics = box_states.line_box_state().metrics;
++    let mut line_box_metrics = box_states.line_box_state().metrics;
++    let style = &self.node.block.context.style;
++    let (trim, edge) = (
++      style.misc4_data.text_box_trim,
++      style.inherited_data.text_box_edge,
++    );
++
++    if !line_box_metrics.is_empty() && !line_info.is_block_in_inline {
++      let font = box_states.line_box_state().font.primary_font_metrics();
++
++      if let Some(font) = font.filter(|_| trim.start())
++        && self.break_token.is_none()
++      {
++        line_box_metrics.ascent = LayoutUnit::from_float_round(match edge.over {
++          TextOverEdge::Text => font.ascent,
++          TextOverEdge::Cap => font.cap_height,
++          TextOverEdge::Ex => font.x_height.unwrap_or(font.ascent / 2.0),
++        });
++      }
++      if let Some(font) = font.filter(|_| trim.end())
++        && line_info.break_token.is_none()
++      {
++        line_box_metrics.descent = LayoutUnit::from_float_round(match edge.under {
++          TextUnderEdge::Text => font.descent,
++          TextUnderEdge::Alphabetic => 0.0,
++        });
++      }
++    }
+ 
+     let line_clamp_state = self.line_clamp_state(line_info);
+ 
+diff --git a/takumi-core/src/style/animation.rs b/takumi-core/src/style/animation.rs
+index 3d505cd5..73004046 100644
+--- a/takumi-core/src/style/animation.rs
++++ b/takumi-core/src/style/animation.rs
+@@ -734,6 +734,7 @@ impl_passthrough_animatable!(
+   GridAutoFlow,
+   GridLine,
+   GridTemplateAreas,
++  TextBoxEdge,
+   TextOverflow,
+   FontStyle,
+   FontFamily,
+diff --git a/takumi-core/src/style/properties/mod.rs b/takumi-core/src/style/properties/mod.rs
+index 5dcced81..22b7efc5 100644
+--- a/takumi-core/src/style/properties/mod.rs
++++ b/takumi-core/src/style/properties/mod.rs
+@@ -69,6 +69,7 @@ mod space_pair;
+ mod svg;
+ mod tab_size;
+ mod text_align_last;
++mod text_box;
+ mod text_decoration;
+ mod text_fit;
+ mod text_indent;
+@@ -166,6 +167,7 @@ pub use space_pair::*;
+ pub use svg::*;
+ pub use tab_size::*;
+ pub use text_align_last::*;
++pub use text_box::*;
+ pub use text_decoration::*;
+ pub use text_fit::*;
+ pub use text_indent::*;
+diff --git a/takumi-core/src/style/properties/text_box.rs b/takumi-core/src/style/properties/text_box.rs
+new file mode 100644
+index 00000000..2719b1b9
+--- /dev/null
++++ b/takumi-core/src/style/properties/text_box.rs
+@@ -0,0 +1,188 @@
++//! Trimming what a font keeps free above and below its letters:
++//! <https://drafts.csswg.org/css-inline-3/#text-box-trim>.
++
++use std::fmt;
++
++use cssparser::Parser;
++
++use crate::style::{FromCss, MakeComputed, ParseMode, ParseResult, ToCss, impl_css_enum};
++
++/// Which of a block's first and last line `text-box-trim` trims.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum TextBoxTrim {
++  /// Neither.
++  #[default]
++  None,
++  /// The top of the first.
++  Start,
++  /// The bottom of the last.
++  End,
++  /// Both.
++  Both,
++}
++
++impl_css_enum!(
++  TextBoxTrim,
++  "none" => TextBoxTrim::None,
++  "trim-start" => TextBoxTrim::Start,
++  "trim-end" => TextBoxTrim::End,
++  "trim-both" => TextBoxTrim::Both
++);
++
++impl TextBoxTrim {
++  /// Whether it trims the first line.
++  pub fn start(self) -> bool {
++    matches!(self, Self::Start | Self::Both)
++  }
++
++  /// Whether it trims the last line.
++  pub fn end(self) -> bool {
++    matches!(self, Self::End | Self::Both)
++  }
++}
++
++/// Up to where `text-box-edge` has a line trimmed. `auto` is the same as `text`.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub struct TextBoxEdge {
++  /// Above the baseline.
++  pub over: TextOverEdge,
++  /// Below it.
++  pub under: TextUnderEdge,
++}
++
++/// What a line's top is trimmed to.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum TextOverEdge {
++  /// The font's ascent.
++  #[default]
++  Text,
++  /// The top of its capitals.
++  Cap,
++  /// The top of its small letters.
++  Ex,
++}
++
++impl_css_enum!(
++  TextOverEdge,
++  "text" => TextOverEdge::Text,
++  "cap" => TextOverEdge::Cap,
++  "ex" => TextOverEdge::Ex
++);
++
++/// What a line's bottom is trimmed to.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum TextUnderEdge {
++  /// The font's descent.
++  #[default]
++  Text,
++  /// The baseline itself.
++  Alphabetic,
++}
++
++impl_css_enum!(
++  TextUnderEdge,
++  "text" => TextUnderEdge::Text,
++  "alphabetic" => TextUnderEdge::Alphabetic
++);
++
++impl MakeComputed for TextBoxEdge {}
++
++impl<'i> FromCss<'i> for TextBoxEdge {
++  fn from_css_in(input: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
++    if input
++      .try_parse(|input| input.expect_ident_matching("auto"))
++      .is_ok()
++    {
++      return Ok(Self::default());
++    }
++    Ok(Self {
++      over: TextOverEdge::from_css_in(input, mode)?,
++      under: input
++        .try_parse(|input| TextUnderEdge::from_css_in(input, mode))
++        .unwrap_or_default(),
++    })
++  }
++
++  const VALID_TOKENS: &'static [&'static str] = &["auto", "text", "cap", "ex", "alphabetic"];
++}
++
++impl ToCss for TextBoxEdge {
++  fn to_css<W: fmt::Write>(&self, dest: &mut W) -> fmt::Result {
++    self.over.to_css(dest)?;
++    dest.write_char(' ')?;
++    self.under.to_css(dest)
++  }
++}
++
++/// The `text-box` shorthand.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub struct TextBox {
++  /// `text-box-trim`: both when only an edge is given.
++  pub trim: TextBoxTrim,
++  /// `text-box-edge`.
++  pub edge: TextBoxEdge,
++}
++
++impl<'i> FromCss<'i> for TextBox {
++  fn from_css_in(input: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
++    if input
++      .try_parse(|input| input.expect_ident_matching("normal"))
++      .is_ok()
++    {
++      return Ok(Self::default());
++    }
++
++    let (mut trim, mut edge) = (None, None);
++    while !input.is_exhausted() {
++      if trim.is_none()
++        && let Ok(value) = input.try_parse(|input| TextBoxTrim::from_css_in(input, mode))
++      {
++        trim = Some(value);
++      } else if edge.is_none() {
++        edge = Some(TextBoxEdge::from_css_in(input, mode)?);
++      } else {
++        return Err(input.new_error_for_next_token());
++      }
++    }
++
++    Ok(Self {
++      trim: trim.unwrap_or(TextBoxTrim::Both),
++      edge: edge.unwrap_or_default(),
++    })
++  }
++
++  const VALID_TOKENS: &'static [&'static str] = &["normal", "trim-start", "trim-end", "trim-both"];
++}
++
++#[cfg(test)]
++mod tests {
++  use super::*;
++  use crate::style::FromCssStr;
++
++  #[test]
++  fn an_edge_that_is_left_out_is_that_of_the_text() {
++    let css = |value| {
++      TextBox::from_css_str(value)
++        .map(|TextBox { trim, edge }| format!("{} {}", trim.to_css_string(), edge.to_css_string()))
++        .ok()
++    };
++
++    assert_eq!(
++      css("trim-both cap alphabetic").as_deref(),
++      Some("trim-both cap alphabetic")
++    );
++    assert_eq!(css("trim-both").as_deref(), Some("trim-both text text"));
++    assert_eq!(css("ex trim-start").as_deref(), Some("trim-start ex text"));
++    assert_eq!(
++      css("cap alphabetic").as_deref(),
++      Some("trim-both cap alphabetic")
++    );
++    assert_eq!(css("normal").as_deref(), Some("none text text"));
++    assert_eq!(css("trim-both alphabetic"), None);
++  }
++}
+diff --git a/takumi-core/src/style/stylesheets.rs b/takumi-core/src/style/stylesheets.rs
+index 4fc81f0d..0783fc78 100644
+--- a/takumi-core/src/style/stylesheets.rs
++++ b/takumi-core/src/style/stylesheets.rs
+@@ -2000,10 +2000,12 @@ define_style! {
+     /// Blink's `misc->misc4` field group, which Blink nests in `misc`.
+     misc4_data: StyleMisc4Data {
+       text_overflow: TextOverflow where anonymous = true,
++      text_box_trim: TextBoxTrim,
+       translate: Option<SpacePair<Length>> where parse = parse_translate_property,
+     }
+     /// Blink's `inherited` field group, plus the inherited fields Blink keeps on `ComputedStyleBase` itself.
+     inherited_data: StyleInheritedData {
++      text_box_edge: TextBoxEdge where inherit = true,
+       text_transform: TextTransform where inherit = true,
+       font_style: FontStyle where inherit = true,
+       font_stretch: FontStretch where inherit = true,
+@@ -2274,6 +2276,10 @@ define_style! {
+           .collect(),
+       )));
+     },
++    text_box: TextBox => [TextBoxTrim, TextBoxEdge] |value, target| {
++      target.push(StyleDeclaration::text_box_trim(value.trim));
++      target.push(StyleDeclaration::text_box_edge(value.edge));
++    },
+     gap: SpacePair<Gap> => [RowGap, ColumnGap] |value, target| {
+       push_axis_declarations!(target, value, row_gap, column_gap);
+     },

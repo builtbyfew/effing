@@ -1,0 +1,327 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Put an SVG image's laid-out picture in the paint tree
+
+
+diff --git a/takumi-core/src/html/mod.rs b/takumi-core/src/html/mod.rs
+index 441a649a..306da0ab 100644
+--- a/takumi-core/src/html/mod.rs
++++ b/takumi-core/src/html/mod.rs
+@@ -77,6 +77,8 @@ const DEFAULT_PRESETS: &[(&str, &str)] = &[
+     "margin-top:1em;margin-bottom:1em;margin-left:40px;margin-right:40px;display:block",
+   ),
+   ("figcaption", "display:block"),
++  ("img", "overflow:clip"),
++  ("svg", "overflow:clip"),
+   ("address", "font-style:italic;display:block"),
+   ("article", "display:block"),
+   ("aside", "display:block"),
+diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
+index 10bba250..2b471803 100644
+--- a/takumi-core/src/paint_tree/document.rs
++++ b/takumi-core/src/paint_tree/document.rs
+@@ -1,8 +1,14 @@
+ //! The painted document: nodes in document order, the drawables each paints, and the steps a
+ //! renderer takes in paint order. Every CSS value is resolved; lengths are device pixels.
+ 
++#[cfg(feature = "svg")]
++use std::sync::Arc;
++
+ use serde::Serialize;
+ 
++#[cfg(feature = "svg")]
++use crate::resources::image::SvgPicture;
++
+ use crate::style::IgnoredDeclaration;
+ 
+ /// `[r, g, b, a]`, each `0..=255`, in sRGB.
+@@ -101,6 +107,11 @@ pub struct ImageSource {
+   pub width: f32,
+   /// The intrinsic height.
+   pub height: f32,
++  /// An SVG laid out at the size it is drawn at. It clips itself to that, unless its `overflow`
++  /// is visible.
++  #[cfg(feature = "svg")]
++  #[serde(skip)]
++  pub picture: Option<Arc<SvgPicture>>,
+ }
+ 
+ /// How an image samples its pixels.
+@@ -341,7 +352,7 @@ pub enum Drawable {
+     #[serde(skip_serializing_if = "Option::is_none")]
+     stroke: Option<Stroke>,
+   },
+-  /// An image drawn into `rect`, clipped to `clip`.
++  /// An image drawn into `rect`.
+   Image {
+     /// What it is for.
+     role: Role,
+@@ -349,8 +360,9 @@ pub enum Drawable {
+     image: ImageSource,
+     /// Where it draws.
+     rect: PaintRect,
+-    /// What clips it.
+-    clip: Shape,
++    /// What clips it, where it is larger than its box or the box has round corners.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    clip: Option<Shape>,
+     /// How it samples.
+     sampling: Sampling,
+   },
+diff --git a/takumi-core/src/paint_tree/paints.rs b/takumi-core/src/paint_tree/paints.rs
+index 39620387..03d06401 100644
+--- a/takumi-core/src/paint_tree/paints.rs
++++ b/takumi-core/src/paint_tree/paints.rs
+@@ -17,6 +17,7 @@ use crate::{
+   paint::SrgbStop,
+   painter::{FillShape, UNBOUNDED},
+   path_data::path_data,
++  resources::image::ImageSource as DecodedImage,
+   shadow::SizedShadow,
+   style::{
+     Affine, BackgroundImage, BlendMode, ColorInterpolationMethod, ConicGradient, FillRule, Filter,
+@@ -236,14 +237,10 @@ impl Paint {
+       BackgroundImage::Radial(gradient) => Self::radial(gradient, width, height, context),
+       BackgroundImage::Conic(gradient) => Self::conic(gradient, width, height, context),
+       BackgroundImage::Url(src) => {
+-        let (width, height) = resolve_image(src, context).ok()?.size(&context.sizing);
++        let source = resolve_image(src, context).ok()?;
+ 
+         Some(Self::Image {
+-          image: ImageSource {
+-            src: src.to_string(),
+-            width,
+-            height,
+-          },
++          image: ImageSource::of(src.to_string(), &source, Size { width, height }, context),
+           sampling: Sampling::of(context.style.misc_inherited_data.image_rendering),
+         })
+       }
+@@ -445,6 +442,40 @@ impl Paint {
+   }
+ }
+ 
++impl ImageSource {
++  /// `source`, drawn at `drawn`.
++  pub(super) fn of(
++    src: String,
++    source: &DecodedImage,
++    drawn: Size<f32>,
++    context: &RenderContext,
++  ) -> Self {
++    let (width, height) = source.size(&context.sizing);
++
++    Self {
++      src,
++      width,
++      height,
++      #[cfg(feature = "svg")]
++      picture: match source {
++        DecodedImage::Svg(svg) => Some(svg.picture(context, drawn)),
++        _ => None,
++      },
++    }
++  }
++
++  /// A bitmap of `width` by `height`.
++  pub(super) fn bitmap(src: String, width: f32, height: f32) -> Self {
++    Self {
++      src,
++      width,
++      height,
++      #[cfg(feature = "svg")]
++      picture: None,
++    }
++  }
++}
++
+ impl Sampling {
+   /// How `image-rendering` samples.
+   pub(super) fn of(algorithm: ImageScalingAlgorithm) -> Self {
+diff --git a/takumi-core/src/paint_tree/record.rs b/takumi-core/src/paint_tree/record.rs
+index 2956b3f4..164a38af 100644
+--- a/takumi-core/src/paint_tree/record.rs
++++ b/takumi-core/src/paint_tree/record.rs
+@@ -362,15 +362,14 @@ impl GlyphDevice for Recorder {
+       return;
+     }
+ 
+-    let src = glyph.src().to_string();
+     let placed = transform * Affine::scale(size.width / width, size.height / height);
+     let rect = PaintRect::bounding(width, height, placed);
+ 
+     self.drawables.push(Drawable::Image {
+       role: self.role,
+-      image: ImageSource { src, width, height },
++      image: ImageSource::of(glyph.src().to_string(), glyph.image(), size, glyph.host()),
+       rect,
+-      clip: Shape::Rect { rect },
++      clip: None,
+       sampling: Sampling::Smooth,
+     });
+   }
+@@ -654,13 +653,9 @@ impl Recorder {
+ 
+     self.drawables.push(Drawable::Image {
+       role: self.role,
+-      image: ImageSource {
+-        src: to_data_url("image/png", &png),
+-        width,
+-        height,
+-      },
++      image: ImageSource::bitmap(to_data_url("image/png", &png), width, height),
+       rect,
+-      clip: Shape::Rect { rect },
++      clip: None,
+       sampling: Sampling::Smooth,
+     });
+   }
+diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
+index 950276d5..6a0d8ab9 100644
+--- a/takumi-core/src/paint_tree/walk.rs
++++ b/takumi-core/src/paint_tree/walk.rs
+@@ -32,7 +32,7 @@ use crate::{
+   resources::image::{ImageSource as LoadedImage, sniff_mime, to_data_url},
+   scene::{NodePaint, Scene},
+   sort_key::sort_by,
+-  style::{Affine, BackgroundImage, Display, Filter, Isolation, TextAlign, ToCss},
++  style::{Affine, BackgroundImage, Display, Filter, Isolation, Overflow, TextAlign, ToCss},
+ };
+ use rustc_hash::FxHashMap;
+ 
+@@ -234,41 +234,42 @@ impl Walker {
+       }
+       _ => return,
+     };
+-    let intrinsic = image
+-      .src
+-      .resolve(context)
+-      .ok()
+-      .map(|source| source.size(&context.sizing))
+-      .filter(|(width, height)| *width > 0.0 && *height > 0.0);
++    let resolved = image.src.resolve(context).ok().and_then(|source| {
++      let (width, height) = source.size(&context.sizing);
++
++      (width > 0.0 && height > 0.0).then_some((source, Size { width, height }))
++    });
+     let painter = BoxPainter::new(context, layout);
+-    let content_rect = PaintRect::sized(Point::ZERO, content);
+-    let (source, rect, clip) = match intrinsic {
+-      Some((width, height)) => {
+-        let replaced = painter.replaced_content(Size { width, height });
+-        // The clip is a border-box `ClipBox`; the content box it falls back to is already local.
+-        let clip = replaced
+-          .clip
+-          .map_or(Shape::Rect { rect: content_rect }, |clip| {
+-            Shape::of(
+-              &FillShape::from(clip),
+-              Affine::translation(-offset.x, -offset.y),
+-            )
+-          });
++    let (source, rect, clip) = match resolved {
++      Some((source, intrinsic)) => {
++        let replaced = painter.replaced_content(intrinsic);
++        let clip = replaced.clip.map(|clip| {
++          Shape::of(
++            &FillShape::from(clip),
++            Affine::translation(-offset.x, -offset.y),
++          )
++        });
++        // An SVG can draw outside its own box, unless its overflow is clipped.
++        #[cfg(feature = "svg")]
++        let clip = clip.or_else(|| {
++          let clips = matches!(source, LoadedImage::Svg(_))
++            && context.style.base_data.overflow_x != Overflow::Visible;
++
++          clips.then(|| Shape::Rect {
++            rect: PaintRect::sized(Point::ZERO, content),
++          })
++        });
+ 
+         (
+-          ImageSource { src, width, height },
++          ImageSource::of(src, &source, replaced.placement.size, context),
+           PaintRect::sized(replaced.placement.offset, replaced.placement.size),
+           clip,
+         )
+       }
+       None => (
+-        ImageSource {
+-          src,
+-          width: content.width,
+-          height: content.height,
+-        },
+-        content_rect,
+-        Shape::Rect { rect: content_rect },
++        ImageSource::bitmap(src, content.width, content.height),
++        PaintRect::sized(Point::ZERO, content),
++        None,
+       ),
+     };
+     let placed = transform * Affine::translation(offset.x, offset.y);
+diff --git a/takumi-core/src/resources/image.rs b/takumi-core/src/resources/image.rs
+index 22a4bee4..44d017ca 100644
+--- a/takumi-core/src/resources/image.rs
++++ b/takumi-core/src/resources/image.rs
+@@ -117,9 +117,17 @@ pub struct SvgSource {
+ #[derive(Debug)]
+ pub struct SvgPicture {
+   ops: Vec<SvgOp>,
++  viewport: Size<f32>,
+   key: Option<u64>,
+ }
+ 
++#[cfg(feature = "svg")]
++impl PartialEq for SvgPicture {
++  fn eq(&self, other: &Self) -> bool {
++    std::ptr::eq(self, other)
++  }
++}
++
+ #[cfg(feature = "svg")]
+ impl SvgPicture {
+   /// The drawing ops, in the SVG's canvas coordinates.
+@@ -127,6 +135,11 @@ impl SvgPicture {
+     &self.ops
+   }
+ 
++  /// The size it was laid out at.
++  pub fn viewport(&self) -> Size<f32> {
++    self.viewport
++  }
++
+   /// The key every picture that draws the same ops shares, none for one laid out in the style of
+   /// an inline `svg`'s box or from a source no cache holds.
+   pub fn key(&self) -> Option<u64> {
+@@ -320,7 +333,13 @@ impl SvgSource {
+     let Some(source) = self.key else {
+       let (ops, reads) = lay_out();
+ 
+-      return (Arc::new(SvgPicture { ops, key: None }), reads);
++      let picture = SvgPicture {
++        ops,
++        viewport,
++        key: None,
++      };
++
++      return (Arc::new(picture), reads);
+     };
+ 
+     let cache = host.cache();
+@@ -328,6 +347,7 @@ impl SvgSource {
+     if let Some((reads, key)) = known {
+       let picture = cache.picture(key, || SvgPicture {
+         ops: lay_out().0,
++        viewport,
+         key: Some(key),
+       });
+ 
+@@ -341,6 +361,7 @@ impl SvgSource {
+ 
+     let picture = cache.picture(key, || SvgPicture {
+       ops,
++      viewport,
+       key: Some(key),
+     });
+ 

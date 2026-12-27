@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:19:33 +0000
+Subject: [PATCH] Let a host resolve filters of its own
+
+
+diff --git a/takumi-core/src/paint_tree/paints.rs b/takumi-core/src/paint_tree/paints.rs
+index 03d06401..33582b45 100644
+--- a/takumi-core/src/paint_tree/paints.rs
++++ b/takumi-core/src/paint_tree/paints.rs
+@@ -489,14 +489,11 @@ impl Sampling {
+ impl PaintFilter {
+   /// `filters` resolved for a box of `size`, neighbouring colour matrices folded into one where
+   /// they compose exactly.
+-  pub(super) fn chain(filters: &[Filter], size: Size<f32>, context: &RenderContext) -> Vec<Self> {
++  pub fn chain(filters: &[Filter], size: Size<f32>, context: &RenderContext) -> Vec<Self> {
+     let mut resolved = Vec::with_capacity(filters.len());
+     let mut matrices = ColorMatrixChain::default();
+ 
+     for filter in filters {
+-      if matches!(filter, Filter::Url(_)) {
+-        continue;
+-      }
+       if let Some(matrix) = ColorMatrix::from_filter(filter) {
+         matrices.push(matrix);
+         continue;

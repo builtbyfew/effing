@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:13:23 +0000
+Subject: [PATCH] Report a missing font family only when it leaves its text
+ without one
+
+
+diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
+index 8a061ca6..ab0ed9f8 100644
+--- a/takumi-core/src/layout/needs.rs
++++ b/takumi-core/src/layout/needs.rs
+@@ -49,7 +49,8 @@ pub struct RenderNeeds {
+   /// The graphemes of inline text that hold a missing character, each once in document order, for
+   /// a host to load a font or, with [`grapheme_images`](crate::context::RenderContextInit), an image for.
+   pub fallbacks: Vec<Fallback>,
+-  /// The families the text's `font-family` stacks or the render's fallback name that no face provides.
++  /// The families of the text's `font-family` stacks that no face provides, of stacks without any that is
++  /// there, and those of the render's fallback.
+   pub unresolved_families: Vec<String>,
+   /// The declarations and at-rules the style parser dropped from the stylesheet and the boxes' styles, each once.
+   pub ignored_declarations: Vec<IgnoredDeclaration>,
+@@ -399,8 +400,12 @@ impl NeedsCollector {
+     if !self.walked.contains_key(&Rc::as_ptr(list)) {
+       let key = &font.description.fallback;
+ 
+-      for family in fonts
+-        .missing_families(key)
++      let missing: Vec<_> = fonts.missing_families(key).collect();
++      let none_there = missing.len() == key.family.tokens().len();
++
++      for family in missing
++        .into_iter()
++        .filter(|_| none_there)
+         .chain(fonts.missing_fallback_families(&key.selection))
+       {
+         if self.unresolved.insert(fold_family_name(family)) {

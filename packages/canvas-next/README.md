@@ -1,5 +1,87 @@
-# The next `@effing/canvas`
+# `@effing/canvas`, the next one
 
-A new canvas, written from scratch with Chrome as its target. For now it is only the suite it has to pass: [`chrome-suite/`](./chrome-suite/README.md).
+Draws pictures and frames of video in Node.js, as Chrome would: with JSX and CSS, with a canvas's 2D context, or with both on one canvas.
 
-It is private and is never published under this name. When it is ready, this folder replaces `packages/canvas` as a whole and takes its name, so nothing here may import or refer to files of the canvas it replaces.
+> It isn't published yet, and is called `@effing/canvas-next` until it takes the place of `packages/canvas` as a whole. Nothing here imports or refers to files of that one.
+
+```tsx
+import { writeFile } from "node:fs/promises";
+import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
+
+const fonts = await loadFonts([
+  { family: "Inter", src: "./fonts/Inter.woff2" },
+  { family: "Lora", src: "https://example.com/Lora-Italic.ttf" },
+]);
+
+const canvas = createCanvas(1080, 1080, { fonts });
+const ctx = canvas.getContext("2d");
+
+ctx.fillStyle = "#f4efe6";
+ctx.fillRect(0, 0, 1080, 1080);
+await renderReactElement(
+  ctx,
+  <div style={{ padding: 80, fontFamily: "Inter", fontSize: 72 }}>
+    A house by the <em style={{ fontFamily: "Lora" }}>sea</em>
+  </div>,
+);
+
+await writeFile("house.png", await canvas.encode("png"));
+```
+
+## What it does
+
+**It draws what Chrome draws.** Layout, text and painting are held to pictures that Chrome made, by the [Chrome suite](./chrome-suite/README.md). What still differs is on a list, [with the reason](./chrome-suite/effing-canvas.ts).
+
+**It fails rather than guess.** A style that doesn't exist, a value that isn't one, a font that wasn't given, a character that no font has, an image that doesn't load: each is an error that names it, before anything is drawn. A browser would go on, with something else than was asked for.
+
+## Fonts
+
+A canvas has the fonts that it is given and no others, so a picture is the same on every machine. Load them once with `loadFonts` and give them to every canvas. Each has what an `@font-face` rule has:
+
+- `family`, the name to use in `fontFamily` and `ctx.font`
+- `src`, a TTF, OTF, WOFF or WOFF2 file: a URL, a path or bytes
+- `weight`, `style` and `unicodeRange`, for which the file itself is asked when they are left out
+
+The first is for text that names no font. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an error too.
+
+## JSX
+
+`renderReactElement(ctx, element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. It lays out in the size of the canvas, or in the `width` and `height` of the options.
+
+For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
+
+`findLargestUsableFontSize` tells how large a text can be to fit in a box.
+
+## The 2D context
+
+It is the one of a browser, and in addition:
+
+- **3D.** `ctx.setTransform` and `ctx.transform` take a 4x4 `DOMMatrix`, for all that is drawn after, JSX included:
+
+  ```ts
+  const matrix = new DOMMatrix();
+  matrix.m34 = -1 / 1200; // seen from 1200 pixels away
+  ctx.translate(540, 540);
+  ctx.transform(matrix.rotate(0, 30));
+  ctx.translate(-540, -540);
+  await renderReactElement(ctx, <Card />);
+  ```
+
+- **Motion.** Text is where it is put, also between two pixels, so it moves smoothly.
+
+`loadImage` loads a PNG, JPEG, WebP or SVG image for `ctx.drawImage`.
+
+## Files
+
+`canvas.encode(format)` makes a `png`, a `jpeg` (with a quality from 0 to 100, 92 unless it says otherwise) or a `qoi`, the fastest to make and the one for the frames of an annie. It has the picture as it was at that moment, and works while the next one is drawn.
+
+## Working on it
+
+```sh
+pnpm --filter @effing/canvas-native compile      # the addon, see native/README.md
+pnpm --filter @effing/canvas-next test           # what doesn't need the addon
+pnpm --filter @effing/canvas-next test:integration
+pnpm --filter @effing/canvas-next chrome:score --canvas=chrome-suite/effing-canvas.ts
+```
+
+`src/` has the package itself. It is small: what can be done well in [`native/`](./native/README.md) is done there.

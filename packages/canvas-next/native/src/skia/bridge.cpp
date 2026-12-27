@@ -246,7 +246,7 @@ void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect
   const SkMatrix matrix = SkMatrix::Concat(canvas.getLocalToDeviceAs3x3(), stretch);
   // The least and the most that it is scaled by in any direction. They stay 0 in perspective.
   SkScalar scales[2] = {0, 0};
-  matrix.getMinMaxScales(scales);
+  (void)matrix.getMinMaxScales(scales);
 
   // Larger than by a rounding error.
   const bool larger = scales[0] > 1.001f;
@@ -332,9 +332,11 @@ void Path::add_arc(const Ellipse& ellipse, float start, float sweep) {
 
 void Path::add_rect(const Rect& rect) { change().addRect(to_sk(rect)); }
 
-void Path::add_rounded_rect(const Rect& rect, const std::array<Point, 4>& radii) {
+void Path::add_rounded_rect(const Rect& rect, const std::array<Point, 4>& radii, bool clockwise) {
   const SkVector sk_radii[] = {to_sk(radii[0]), to_sk(radii[1]), to_sk(radii[2]), to_sk(radii[3])};
-  change().addRRect(SkRRect::MakeRectRadii(to_sk(rect), sk_radii));
+  auto direction = clockwise ? SkPathDirection::kCW : SkPathDirection::kCCW;
+  // 0 is where the top edge starts, after its left corner.
+  change().addRRect(SkRRect::MakeRectRadii(to_sk(rect), sk_radii), direction, 0);
 }
 
 void Path::add_path(const Path& other, const Matrix& matrix) {

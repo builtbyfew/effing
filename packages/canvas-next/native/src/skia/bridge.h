@@ -110,7 +110,7 @@ class Path {
   }
   void add_arc(const Ellipse& ellipse, float start, float sweep);
   void add_rect(const Rect& rect);
-  void add_rounded_rect(const Rect& rect, const std::array<Point, 4>& radii);
+  void add_rounded_rect(const Rect& rect, const std::array<Point, 4>& radii, bool clockwise);
   void add_path(const Path& other, const Matrix& matrix);
   void close() { change().close(); }
   void transform(const Matrix& matrix);

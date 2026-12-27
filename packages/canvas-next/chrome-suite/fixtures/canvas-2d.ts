@@ -44,6 +44,32 @@ const canvas2d: FixtureGroup = {
       ctx.roundRect(110, 10, 90, 60, [30, 0, 10, 20]);
       ctx.stroke();
     }),
+    drawing("the way round that rounded rectangles go", [330, 110], (ctx) => {
+      ctx.lineWidth = 3;
+      for (const [x, y, width, height] of [
+        [10, 10, 90, 90],
+        [210, 10, -90, 90],
+        [230, 100, 90, -90],
+      ] as const) {
+        ctx.setLineDash([60, 10, 20, 10]);
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, [8, 14, 20, 26]);
+        ctx.lineTo(x + width / 2, y + height / 2);
+        ctx.stroke();
+
+        // A hole when it goes the other way round than what it is in.
+        ctx.beginPath();
+        ctx.rect(Math.min(x, x + width) + 50, 50, 40, 40);
+        ctx.roundRect(
+          x + width * 0.9,
+          y + height * 0.9,
+          -width / 5,
+          -height / 5,
+          4,
+        );
+        ctx.fill();
+      }
+    }),
     drawing("fill rules and self-crossing paths", [220, 110], (ctx) => {
       for (const [x, rule] of [
         [55, "nonzero"],

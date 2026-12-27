@@ -137,7 +137,7 @@ impl Path {
 
     pub fn rounded_rect(rect: &Rect, radii: &[Point; 4]) -> Self {
         let mut path = Self::new();
-        path.add_rounded_rect(rect, radii);
+        path.add_rounded_rect(rect, radii, true);
         path
     }
 
@@ -203,9 +203,9 @@ impl Path {
         self.0.pin_mut().add_rect(rect);
     }
 
-    /// The radii go clockwise from the top left corner.
-    pub fn add_rounded_rect(&mut self, rect: &Rect, radii: &[Point; 4]) {
-        self.0.pin_mut().add_rounded_rect(rect, radii);
+    /// From the left of the top edge. The radii always go clockwise from the top left corner.
+    pub fn add_rounded_rect(&mut self, rect: &Rect, radii: &[Point; 4], clockwise: bool) {
+        self.0.pin_mut().add_rounded_rect(rect, radii, clockwise);
     }
 
     pub fn add(&mut self, path: &Path, matrix: &Matrix) {

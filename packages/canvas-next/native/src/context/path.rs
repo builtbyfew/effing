@@ -293,7 +293,9 @@ impl CanvasPath {
         if height < 0.0 {
             corners = [3, 2, 1, 0].map(|i| corners[i]);
         }
-        self.path.add_rounded_rect(&rect(numbers), &corners);
+        let rect = rect(numbers);
+        self.path.add_rounded_rect(&rect, &corners, (width < 0.0) == (height < 0.0));
+        self.path.move_to(Point::new(rect.left, rect.top));
         Ok(())
     }
 

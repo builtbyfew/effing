@@ -31,8 +31,11 @@ const chrome = await openChrome();
 try {
   for (const group of groupsNamed(only)) {
     const fixtures = group.fixtures.filter(hasReference);
-    if (fixtures.length === 0) continue;
     const folder = new URL(`${group.name}/`, REFERENCES);
+    if (fixtures.length === 0) {
+      rmSync(folder, { recursive: true, force: true });
+      continue;
+    }
     mkdirSync(folder, { recursive: true });
     const layouts: Record<string, Layout> = {};
     for (const fixture of fixtures) {

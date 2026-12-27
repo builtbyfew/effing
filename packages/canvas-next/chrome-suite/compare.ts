@@ -59,19 +59,23 @@ export const within = (
 function squaresOf({ width, height, data }: Picture): Float64Array {
   const columns = Math.ceil(width / SQUARE);
   const squares = new Float64Array(columns * Math.ceil(height / SQUARE) * 4);
+  // Those at the right and the bottom can be cut off.
+  const sideAt = (at: number, end: number) =>
+    Math.min(SQUARE, end - (at - (at % SQUARE)));
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const from = (y * width + x) * 4;
       const to =
         (Math.floor(y / SQUARE) * columns + Math.floor(x / SQUARE)) * 4;
-      const alpha = data[from + 3]!;
+      const pixels = sideAt(x, width) * sideAt(y, height);
+      const alpha = data[from + 3]! / pixels;
       for (let channel = 0; channel < 3; channel++) {
         squares[to + channel]! += (data[from + channel]! * alpha) / 255;
       }
       squares[to + 3]! += alpha;
     }
   }
-  return squares.map((sum) => sum / SQUARE ** 2);
+  return squares;
 }
 
 /** How far off each square of `a` is from that of `b`: its worst channel. */

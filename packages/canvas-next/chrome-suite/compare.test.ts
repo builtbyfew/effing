@@ -75,6 +75,14 @@ describe("pictureDifference", () => {
     ).toBe(true);
   });
 
+  it("takes the mean of a square that is cut off over what is there", () => {
+    const { worst } = pictureDifference(
+      picture(() => grey(0)),
+      picture((x, y) => grey(x > 7 && y > 7 ? 40 : 0)),
+    );
+    expect(worst).toBeCloseTo(40);
+  });
+
   it("takes pictures of different sizes as all different", () => {
     expect(
       same(

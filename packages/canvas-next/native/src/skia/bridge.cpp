@@ -509,9 +509,17 @@ std::shared_ptr<Image> decode(rust::Slice<const uint8_t> data) {
   // `getImage` turns the picture, and wants to know its size after that.
   SkISize size = codec->dimensions();
   if (SkEncodedOriginSwapsWidthHeight(codec->getOrigin())) size = {size.height(), size.width()};
-  const auto [image, result] =
-      codec->getImage(rgba(size.width(), size.height(), kPremul_SkAlphaType));
+  auto [image, result] = codec->getImage(rgba(size.width(), size.height(), kPremul_SkAlphaType));
   if (!image || result != SkCodec::kSuccess) return nullptr;
+
+  // Where nothing shines through, as in a photo, Skia needn't blend. Not what the file says of
+  // itself: one that is cut short still has a picture, which is transparent from there on.
+  if (SkPixmap pixels; image->peekPixels(&pixels) && pixels.computeIsOpaque()) {
+    pixels.reset(pixels.info().makeAlphaType(kOpaque_SkAlphaType), pixels.addr(),
+                 pixels.rowBytes());
+    const auto release = [](const void*, void* image) { static_cast<SkImage*>(image)->unref(); };
+    image = SkImages::RasterFromPixmap(pixels, release, image.release());
+  }
   return shared<Image>(image->withDefaultMipmaps());
 }
 

@@ -136,6 +136,18 @@ describe("images", () => {
     await expect(loadImage(text)).rejects.toThrow(`Can't read ${text}`);
   });
 
+  it("leaves the canvas as it is under what a file lacks", async () => {
+    const photo = newContext();
+    photo.fillRect(0, 0, 100, 100);
+    const file = await photo.canvas.encode("jpeg");
+    const ctx = newContext();
+    ctx.fillStyle = "#f00";
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.drawImage(await loadImage(file.subarray(0, -8)), 0, 0);
+    expect(colorAt(ctx, 50, 5)).toEqual([0, 0, 0, 255]);
+    expect(colorAt(ctx, 50, 95)).toEqual([255, 0, 0, 255]);
+  });
+
   it("says what the server said", async () => {
     vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
     const url = "https://example.com/a.png";

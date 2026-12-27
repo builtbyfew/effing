@@ -426,6 +426,16 @@ const canvas2d: FixtureGroup = {
       ctx.font = '26px "Suite Sans"';
       ctx.fillText("Squeezed into less", 10, 38, 150);
     }),
+    drawing("outlined text squeezed into a width", [220, 110], (ctx) => {
+      const gradient = ctx.createLinearGradient(20, 0, 260, 0);
+      gradient.addColorStop(0, "#e63946");
+      gradient.addColorStop(1, "#1d3557");
+      ctx.strokeStyle = gradient;
+      ctx.font = '40px "Suite Sans"';
+      ctx.strokeText("Outlined", 10, 45, 100);
+      ctx.lineWidth = 6;
+      ctx.strokeText("Outlined", 10, 95, 100);
+    }),
     drawing("text turned and scaled", [200, 150], (ctx) => {
       ctx.translate(100, 75);
       ctx.rotate(-0.4);

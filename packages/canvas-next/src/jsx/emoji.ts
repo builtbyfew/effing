@@ -26,12 +26,11 @@ const URLS: Record<EmojiStyle, (emoji: string) => string> = {
 
 /** Gives, for a style, where the picture of an emoji is. */
 export function emojiUrls(style: EmojiStyle): (emoji: string) => string {
-  const urlOf = URLS[style];
-  if (!urlOf) {
+  if (!Object.hasOwn(URLS, style)) {
     const styles = Object.keys(URLS).join(", ");
     throw new Error(`There are no emoji called ${style}, only ${styles}`);
   }
-  return (emoji) => urlOf(inFull(emoji));
+  return (emoji) => URLS[style](inFull(emoji));
 }
 
 /**

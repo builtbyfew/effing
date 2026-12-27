@@ -182,7 +182,8 @@ export class CanvasRenderingContext2D extends Context {
 
 type MatrixArguments = [MatrixInit?] | number[];
 
-function toMatrix([first = {}, ...more]: MatrixArguments): MatrixInit {
+function toMatrix([given, ...more]: MatrixArguments): MatrixInit {
+  const first = given ?? {};
   if (typeof first === "number") {
     return new DOMMatrix([first, ...(more as number[])]);
   }

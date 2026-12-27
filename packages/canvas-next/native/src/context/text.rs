@@ -1,5 +1,7 @@
 //! Text on a context, one line at a time.
 
+use std::mem;
+
 use napi::Result;
 use napi_derive::napi;
 
@@ -11,7 +13,7 @@ use super::{
     state::State,
 };
 use crate::{
-    skia::{Matrix, Paint, Path, Rect, Stroke},
+    skia::{Matrix, Paint, Path, Point, Rect},
     text::{Line, check},
 };
 
@@ -171,7 +173,7 @@ impl Context {
         text: &str,
         at: [f64; 2],
         max_width: Option<f64>,
-        paint: Paint,
+        mut paint: Paint,
     ) -> Result<()> {
         let line = self.fonts.line(text, &self.state().text)?;
         let Some([x, y]) = finite(at) else { return Ok(()) };
@@ -181,28 +183,30 @@ impl Context {
             None => 1.0,
         };
 
+        // This squeezes all of it, as a browser does: also the stroke, and a gradient or pattern.
+        self.surface.canvas().save();
+        self.surface.canvas().concat(&Matrix::scale(squeeze, 1.0));
+        let matrix = self.surface.canvas().matrix();
+
         let state = self.state();
-        let place = Matrix::translation(x, y)
-            * Matrix::scale(squeeze, 1.0)
-            * Matrix::translation(state.start_of(&line), state.baseline_of(&line));
+        let start = Point::new(x / squeeze + state.start_of(&line), y + state.baseline_of(&line));
         let placed = |mut outline: Path| {
-            outline.transform(&place);
+            outline.transform(&Matrix::translation(start.x, start.y));
             outline
         };
 
-        if paint.stroke.width > 0.0 && squeeze < 1.0 {
-            // The stroke gets narrower too, so it has to be there before the text does.
-            let matrix = self.surface.canvas().matrix();
-            let stroked = |glyph: &Path| placed(glyph.stroked(&paint.stroke, &matrix));
-            let glyphs: Vec<_> = line.glyphs.iter().map(stroked).collect();
-            self.compose(&Drawing::Paths(&glyphs, Paint { stroke: Stroke::default(), ..paint }));
-        } else {
-            let glyphs: Vec<_> = line.glyphs.iter().cloned().map(placed).collect();
-            self.compose(&Drawing::Paths(&glyphs, paint));
-        }
+        // Skia only comes near to the shape of a thin stroke. That shows in text.
+        let stroke = mem::take(&mut paint.stroke);
+        let glyphs = line.glyphs.iter().map(|glyph| match stroke.width {
+            0.0 => placed(glyph.clone()),
+            _ => placed(glyph.stroked(&stroke, &matrix)),
+        });
+        let glyphs: Vec<_> = glyphs.collect();
+        self.compose(&Drawing::Paths(&glyphs, paint));
         for (layer, color) in &line.colored {
             self.compose(&Drawing::Paths(&[placed(layer.clone())], (*color).into()));
         }
+        self.surface.canvas().restore();
         Ok(())
     }
 }

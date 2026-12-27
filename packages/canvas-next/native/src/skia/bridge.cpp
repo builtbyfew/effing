@@ -498,7 +498,7 @@ std::shared_ptr<Filter> tile(const Rect& from, const Rect& to, Input input) {
 
 std::shared_ptr<Filter> crop(const Rect& to, Spread edge, Input input) {
   return shared<Filter>(
-      SkImageFilters::Crop(to_sk(to), static_cast<SkTileMode>(edge), to_sk(input)));
+      SkImageFilters::Crop(to_sk(to), to_sk(edge), to_sk(input)));
 }
 
 std::shared_ptr<Filter> shader_filter(const Shader& shader) {

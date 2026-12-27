@@ -16,6 +16,8 @@ use takumi_core::{
 
 use crate::{error, fonts::Fonts, image::Pictures};
 
+const KEYCAP: char = '\u{20E3}';
+
 /// What nodes can be drawn with.
 pub struct Supplies<'a> {
     pub fonts: &'a Fonts,
@@ -55,7 +57,8 @@ impl Supplies<'_> {
         let needs = styled.needs();
         let emoji = needs.fallbacks.iter().filter_map(|fallback| match fallback {
             Fallback::Emoji { grapheme } => Some(grapheme.clone()),
-            Fallback::Text { .. } => None,
+            // 1⃣ is often written without the U+FE0F that makes it an emoji.
+            Fallback::Text { grapheme } => grapheme.ends_with(KEYCAP).then(|| grapheme.clone()),
         });
         let needed = Needed {
             pictures: needs.images.clone(),

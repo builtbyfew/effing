@@ -77,7 +77,7 @@ impl Scene {
         self.needed.pictures.iter().map(String::as_str).collect()
     }
 
-    /// The emoji that no font has, which are drawn as pictures too.
+    /// The emoji that no font has as one, which are drawn as pictures too.
     #[napi(getter)]
     pub fn needed_emoji(&self) -> Vec<&str> {
         self.needed.emoji.iter().map(String::as_str).collect()

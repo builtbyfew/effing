@@ -16,8 +16,8 @@ export interface SceneOptions {
   height: number;
   /**
    * Where the pictures of emoji come from that no font has; `twemoji` when it
-   * is left out. With `"none"` such an emoji is an error, as any other
-   * character is that no font has.
+   * is left out. With `"none"` a font may draw ❤️ as the symbol ❤, and an emoji
+   * that no font has at all is an error, as any other character is.
    */
   emoji?: EmojiStyle | "none";
   /**

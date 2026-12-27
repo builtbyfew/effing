@@ -420,10 +420,10 @@ const group: FixtureGroup = {
       [ARABIC, ...SANS_FACES],
     ),
     text(
-      "Hebrew, not wrapped at its hyphens",
-      "בית\u05beספר תל-אביב מרכז\u00adהעיר",
-      { direction: "rtl", fontSize: 26, width: 120 },
-      [240, 170],
+      "Hebrew, wrapped after its hyphens",
+      "בית\u05beספר\nתל-גבעה\nמרכז\u00adהעיר\nבית\u00adabcd",
+      { direction: "rtl", fontSize: 22, width: 70, whiteSpace: "pre-line" },
+      [240, 290],
       [HEBREW, ...SANS_FACES],
     ),
     text(

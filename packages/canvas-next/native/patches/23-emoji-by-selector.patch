@@ -63,13 +63,13 @@ index 9e30d6d7..40c4d7b1 100644
    let (Some(character), Some(selector)) = (characters.next(), characters.next()) else {
      return false;
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
-index c793fe3d..28271c76 100644
+index 9c93a819..aa4c67f4 100644
 --- a/takumi-core/src/layout/needs.rs
 +++ b/takumi-core/src/layout/needs.rs
-@@ -27,7 +27,10 @@ use crate::{
-     image::{ImageSource, is_svg_like},
+@@ -30,7 +30,10 @@ use crate::{
+     BackgroundImage, ClipPath, DeclarationOrigin, Display, Float, FontVariantCaps,
+     IgnoredDeclaration, IgnoredReason, ToCss, find_keyframes,
    },
-   style::{BackgroundImage, Display, Float, FontVariantCaps, IgnoredDeclaration, find_keyframes},
 -  text::character::{treat_as_space, treat_as_zero_width_space},
 +  text::character::{
 +    COMBINING_ENCLOSING_KEYCAP, VARIATION_SELECTOR_16, is_emoji_keycap_base, treat_as_space,
@@ -78,7 +78,7 @@ index c793fe3d..28271c76 100644
  };
  
  /// The images a render tree looks up by URL and the pending fonts its text loads.
-@@ -46,8 +49,9 @@ pub struct RenderNeeds {
+@@ -49,8 +52,9 @@ pub struct RenderNeeds {
    pub loaded_font_files: BTreeSet<String>,
    /// The characters no face font fallback reaches draws, the last resort included, each once in document order.
    pub missing_characters: Vec<char>,
@@ -90,7 +90,7 @@ index c793fe3d..28271c76 100644
    pub fallbacks: Vec<Fallback>,
    /// The families of the text's `font-family` stacks that no face provides, of stacks without any that is
    /// there, and those of the render's fallback.
-@@ -97,7 +101,7 @@ impl Extend<RenderNeeds> for RenderNeeds {
+@@ -100,7 +104,7 @@ impl Extend<RenderNeeds> for RenderNeeds {
    }
  }
  
@@ -99,7 +99,7 @@ index c793fe3d..28271c76 100644
  #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
  #[serde(tag = "type", rename_all = "camelCase")]
  pub enum Fallback {
-@@ -146,6 +150,8 @@ struct NeedsCollector {
+@@ -149,6 +153,8 @@ struct NeedsCollector {
    files: FontFiles,
    /// The characters `needs.missing_characters` holds.
    missing: FxHashSet<char>,
@@ -108,7 +108,7 @@ index c793fe3d..28271c76 100644
    /// The graphemes `needs.fallbacks` holds.
    fallback_graphemes: FxHashSet<String>,
    /// The families `needs.unresolved_families` holds, folded as family matching folds them.
-@@ -372,26 +378,33 @@ impl NeedsCollector {
+@@ -389,26 +395,33 @@ impl NeedsCollector {
        }
      }
  
@@ -151,7 +151,7 @@ index c793fe3d..28271c76 100644
    /// Adds the pending faces `font` would load to draw `text`, the loaded `@font-face` files it draws
    /// with, and the characters it has no face for, at Blink's `SymbolsIterator` priorities.
    fn add_text(&mut self, fonts: &Fonts, font: &Font, text: &str) {
-@@ -441,6 +454,10 @@ impl NeedsCollector {
+@@ -458,6 +471,10 @@ impl NeedsCollector {
            }
          }
  
@@ -162,7 +162,7 @@ index c793fe3d..28271c76 100644
          reach(
            &mut self.needs,
            &mut self.files,
-@@ -598,7 +615,7 @@ mod tests {
+@@ -615,7 +632,7 @@ mod tests {
    use super::{Fallback, RenderNeeds};
    use crate::{
      context::RenderContext,
@@ -171,7 +171,7 @@ index c793fe3d..28271c76 100644
      layout::{
        inline::{
          GraphemeImages,
-@@ -876,6 +893,31 @@ mod tests {
+@@ -893,6 +910,31 @@ mod tests {
      );
    }
  

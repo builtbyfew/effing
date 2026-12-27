@@ -27,6 +27,7 @@ const known: Record<string, KnownDifference> = {
   "text / a right-to-left word in a left-to-right line": linesOfOtherFonts,
   "fonts / characters the first font lacks come from the next":
     linesOfOtherFonts,
+  "text / Hebrew, wrapped after its hyphens": linesOfOtherFonts,
   "fonts / one family split by unicode range": linesOfOtherFonts,
   "text / Thai, wrapped between words it doesn't show": {
     why: "Takumi has no dictionary of Thai, so it can only break a line at a space",

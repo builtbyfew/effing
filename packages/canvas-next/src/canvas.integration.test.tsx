@@ -229,6 +229,25 @@ describe("JSX", () => {
     expect(colorAt(ctx, 20, 5)).toEqual([0, 0, 0, 0]);
   });
 
+  it("draws nothing of what is clipped to a box without height", async () => {
+    const ctx = newContext();
+    await renderReactElement(
+      ctx,
+      <div style={{ height: 0, clipPath: "border-box" }}>
+        <div style={{ height: 50, background: "red" }} />
+      </div>,
+    );
+    expect(colorAt(ctx, 25, 25)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("fails on a clip path of an SVG on a box outside of it", async () => {
+    const drawing = renderReactElement(
+      newContext(),
+      <div style={{ clipPath: "url(#star)" }} />,
+    );
+    await expect(drawing).rejects.toThrow("#star");
+  });
+
   it("fails on a size that isn't one", async () => {
     for (const width of [NaN, 0, Infinity]) {
       const drawing = renderReactElement(newContext(), <p />, { width });
@@ -258,6 +277,8 @@ describe("JSX", () => {
     expect(fetchEmoji).not.toHaveBeenCalled();
     await draw("©\u{FE0F}");
     expect(fetchEmoji.mock.calls[0]![0]).toContain("a9.svg");
+    await draw("1\u{20E3}");
+    expect(fetchEmoji.mock.calls[1]![0]).toContain("31-20e3.svg");
   });
 
   it("fails on an emoji when it may not draw it as a picture", async () => {

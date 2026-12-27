@@ -477,7 +477,7 @@ const paint: FixtureGroup = {
       </div>,
     ),
     page(
-      "a blur that ends at the edges of its box and of the page",
+      "blurs that end at the edges of their box and of the page",
       [220, 120],
       <div
         style={{
@@ -489,6 +489,7 @@ const paint: FixtureGroup = {
         {[
           { left: 75, top: 10, width: 90, height: 45 },
           { left: 145, top: 65, width: 75, height: 55 },
+          { left: 25, top: 65, width: 80, height: 40, rotate: "20deg" },
         ].map((place) => (
           <div
             key={place.left}

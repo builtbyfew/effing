@@ -1371,7 +1371,7 @@
   ],
   "lines": []
  },
- "a blur that ends at the edges of its box and of the page": {
+ "blurs that end at the edges of their box and of the page": {
   "boxes": [
    {
     "name": "<div> 1",
@@ -1393,6 +1393,13 @@
     "y": 65,
     "width": 75,
     "height": 55
+   },
+   {
+    "name": "<div> 4",
+    "x": 20.57,
+    "y": 52.53,
+    "width": 88.86,
+    "height": 64.95
    }
   ],
   "lines": []

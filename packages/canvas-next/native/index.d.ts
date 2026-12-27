@@ -187,7 +187,7 @@ export declare class Scene {
   constructor(elements: string, width: number, height: number, fonts: Fonts)
   /** The URLs of the pictures it needs, `data:` URLs included. */
   get neededPictures(): Array<string>
-  /** The emoji that no font has, which are drawn as pictures too. */
+  /** The emoji that no font has as one, which are drawn as pictures too. */
   get neededEmoji(): Array<string>
   addPicture(url: string, image: Image): void
   addEmoji(emoji: string, image: Image): void

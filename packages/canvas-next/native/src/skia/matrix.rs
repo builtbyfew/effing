@@ -42,6 +42,11 @@ impl Matrix {
         (self.0[3], self.0[7], self.0[15]) == (0.0, 0.0, 1.0)
     }
 
+    /// Whether what is horizontal stays so, and what is vertical too.
+    pub fn is_upright(&self) -> bool {
+        (self.0[1], self.0[4]) == (0.0, 0.0)
+    }
+
     /// `None` when it flattens everything to a line or a point.
     pub fn inverse(&self) -> Option<Self> {
         let mut inverse = [0.0; 16];

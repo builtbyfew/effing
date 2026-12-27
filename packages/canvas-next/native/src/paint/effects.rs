@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     fonts::Fonts,
-    skia::{BlendMode, Filter, Layer, Path, Point, Spread, filter},
+    skia::{BlendMode, Filter, Layer, Matrix, Path, Point, Spread, filter},
 };
 
 impl<'a> Painter<'a, '_> {
@@ -27,11 +27,11 @@ impl<'a> Painter<'a, '_> {
             return;
         };
 
-        if !effects.backdrop_filters.is_empty() {
-            self.filter_backdrop(node, effects);
-        }
         if let Some(clip) = &effects.clip {
             self.canvas.clip(&clip.into());
+        }
+        if !effects.backdrop_filters.is_empty() {
+            self.filter_backdrop(node, effects);
         }
 
         let filter = filter(&effects.filters, SharedPtr::null());
@@ -74,22 +74,27 @@ impl<'a> Painter<'a, '_> {
 
     /// Filters what is below a box, in the shape of the box.
     fn filter_backdrop(&mut self, node: usize, effects: &Effects) {
-        let clip = effects.backdrop_clip.as_ref().map(Path::from);
-        // Past its edges the box sees itself mirrored, not what is next to it.
-        let below = clip.as_ref().map_or_else(SharedPtr::null, |clip| {
-            filter::crop(&clip.bounds(), Spread::Reflect, &SharedPtr::null())
-        });
-        let layer = Layer {
+        let Some(clip) = effects.backdrop_clip.as_ref().map(Path::from) else { return };
+
+        self.canvas.save();
+        self.canvas.clip(&clip);
+
+        // A box that is turned looks through an upright window that is just as large as it needs.
+        let matrix = self.canvas.matrix();
+        let mut window = clip.bounds();
+        if matrix.is_affine() && !matrix.is_upright() {
+            let size = matrix.magnification();
+            window = (Matrix::scale(1.0 / size, 1.0 / size) * matrix).map_rect(&window);
+            self.canvas.set_matrix(&Matrix::scale(size, size));
+        }
+
+        // Past the edges of the window it sees it mirrored, not what is next to it.
+        let below = filter::crop(&window, Spread::Reflect, &SharedPtr::null());
+        self.canvas.begin_layer(&Layer {
             opacity: effects.opacity,
             backdrop: filter(&effects.backdrop_filters, below),
             ..Layer::default()
-        };
-
-        self.canvas.save();
-        if let Some(clip) = &clip {
-            self.canvas.clip(clip);
-        }
-        self.canvas.begin_layer(&layer);
+        });
         self.mask(node, effects);
         self.canvas.restore();
         self.canvas.restore();

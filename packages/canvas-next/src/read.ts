@@ -1,14 +1,21 @@
 import { readFile } from "node:fs/promises";
+import { inspect } from "node:util";
 
 /** Where a file is: a URL, which can be a `data:` one, a path, or its bytes. */
-export type FileSource = string | URL | Uint8Array | ArrayBuffer;
+export type FileSource = string | URL | ArrayBufferView | ArrayBuffer;
 
 export async function read(
   source: FileSource,
   request?: RequestInit,
 ): Promise<Uint8Array> {
   if (source instanceof ArrayBuffer) return new Uint8Array(source);
-  if (source instanceof Uint8Array) return source;
+  if (ArrayBuffer.isView(source)) {
+    const { buffer, byteOffset, byteLength } = source;
+    return new Uint8Array(buffer, byteOffset, byteLength);
+  }
+  if (typeof source !== "string" && !(source instanceof URL)) {
+    throw new Error(`This isn't a URL, a path or bytes: ${inspect(source)}`);
+  }
   try {
     return await get(String(source), request);
   } catch (error) {

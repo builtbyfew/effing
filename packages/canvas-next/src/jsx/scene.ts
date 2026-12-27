@@ -7,13 +7,13 @@ import type { PlainElement } from "./elements.ts";
 import { emojiUrl } from "./emoji.ts";
 import type { EmojiStyle } from "./emoji.ts";
 
+/** Images that are loaded or on their way, by URL. */
+export type ImageCache = Map<string, Promise<Image>>;
+
 export interface SceneOptions {
-  /**
-   * The size to lay out in; the size of the canvas when it is left out. Set it
-   * to draw at another scale, with `ctx.scale(2, 2)` say.
-   */
-  width?: number;
-  height?: number;
+  /** The size of the box to lay out in, in pixels. */
+  width: number;
+  height: number;
   /**
    * Where the pictures of emoji come from that no font has; `twemoji` when it
    * is left out. With `"none"` such an emoji is an error, as any other
@@ -33,10 +33,13 @@ export interface SceneOptions {
 export async function layOut(
   element: ReactNode,
   fonts: Fonts,
-  options: SceneOptions & { width: number; height: number },
+  options: SceneOptions,
 ): Promise<Scene> {
   const { width, height, userAgent } = options;
   const { emoji: style = "twemoji", imageCache = new Map() } = options;
+  if (!(width > 0 && height > 0)) {
+    throw new Error(`Can't lay out in a box of ${width} by ${height} pixels`);
+  }
   const page: PlainElement = {
     tag: "div",
     style: { width, height },
@@ -44,10 +47,8 @@ export async function layOut(
   };
   const scene = new Scene(JSON.stringify(page), width, height, fonts);
 
-  const emoji = scene.neededEmoji;
-  if (style === "none" && emoji.length > 0) {
-    throw new Error(`No font has the emoji ${emoji.join(" ")}`);
-  }
+  // Without pictures for them, `layOut` has the error.
+  const emoji = style === "none" ? [] : scene.neededEmoji;
   await Promise.all([
     ...emoji.map(async (emoji) => {
       const url = emojiUrl(style as EmojiStyle, emoji);
@@ -61,8 +62,6 @@ export async function layOut(
   scene.layOut();
   return scene;
 }
-
-type ImageCache = Map<string, Promise<Image>>;
 
 /** The pictures of emoji are the same whoever asks for them. */
 const emojiCache: ImageCache = new Map();

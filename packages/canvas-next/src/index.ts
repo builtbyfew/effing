@@ -7,12 +7,12 @@ export { ImageData } from "./image-data.ts";
 export { loadImage } from "./image.ts";
 export type { LoadImageOptions } from "./image.ts";
 export { DOMMatrix, DOMPoint } from "./matrix.ts";
-export type { MatrixLike } from "./matrix.ts";
 export type { FileSource } from "./read.ts";
 export { findLargestUsableFontSize } from "./jsx/fit-text.ts";
 export type { FitTextOptions } from "./jsx/fit-text.ts";
 export { renderReactElement } from "./jsx/render.ts";
 export type { RenderOptions } from "./jsx/render.ts";
+export type { ImageCache } from "./jsx/scene.ts";
 export type { EmojiStyle } from "./jsx/emoji.ts";
 export { Path2D } from "@effing/canvas-native";
 export type {
@@ -27,7 +27,7 @@ export type {
   ImageFormat,
   LineCap,
   LineJoin,
-  Matrix4x4,
+  MatrixInit,
   Repetition,
   SmoothingQuality,
   TextAlign,

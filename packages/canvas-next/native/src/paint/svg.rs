@@ -96,11 +96,9 @@ fn draw_image(canvas: &mut Canvas, data: &SvgImageData, to: Rect, scaling: Image
         SvgImageData::Encoded(file) => decoded(file),
         SvgImageData::Bitmap(bitmap) => {
             let (pixels, _) = bitmap.data().as_chunks();
-            Some(Image::from_pixels(&Pixels {
-                width: bitmap.width() as i32,
-                height: bitmap.height() as i32,
-                data: pixels.iter().flat_map(|pixel| demultiplied(*pixel)).collect(),
-            }))
+            let rgba = pixels.iter().flat_map(|pixel| demultiplied(*pixel)).collect();
+            Pixels::from_rgba(bitmap.width() as i32, bitmap.height() as i32, rgba)
+                .map(|pixels| Image::from_pixels(&pixels))
         }
     };
     let Some(image) = image else { return };
@@ -114,7 +112,8 @@ fn draw_image(canvas: &mut Canvas, data: &SvgImageData, to: Rect, scaling: Image
 }
 
 /// Pictures by where their files are in memory, with a sign of whether those still are there.
-type Decoded = HashMap<*const Vec<u8>, (Weak<Vec<u8>>, SharedPtr<Image>)>;
+/// `None` for a file that can't be read.
+type Decoded = HashMap<*const Vec<u8>, (Weak<Vec<u8>>, Option<SharedPtr<Image>>)>;
 
 thread_local! {
     /// The pictures in SVGs. Takumi keeps their files as long as the SVG, which is drawn again in
@@ -124,13 +123,10 @@ thread_local! {
 
 fn decoded(file: &Arc<Vec<u8>>) -> Option<SharedPtr<Image>> {
     DECODED.with_borrow_mut(|decoded| {
-        if let Some((_, image)) = decoded.get(&Arc::as_ptr(file)) {
-            return Some(image.clone());
-        }
         decoded.retain(|_, (file, _)| file.strong_count() > 0);
-        let image = Image::decode(file)?;
-        decoded.insert(Arc::as_ptr(file), (Arc::downgrade(file), image.clone()));
-        Some(image)
+        let (_, image) = (decoded.entry(Arc::as_ptr(file)))
+            .or_insert_with(|| (Arc::downgrade(file), Image::decode(file)));
+        image.clone()
     })
 }
 

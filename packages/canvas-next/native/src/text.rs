@@ -8,11 +8,10 @@ use serde::{
     Deserialize,
     de::value::{Error, MapDeserializer},
 };
-use skrifa::{FontRef, raw::TableProvider};
 use takumi_core::{
-    layout::node::Node,
-    paint_tree::{Drawable, NodeKind, Paint, PaintTree, TextRun, paint_render_tree},
-    style::Style,
+    layout::{node::Node, tree::RenderNode},
+    paint_tree::{Drawable, NodeKind, Paint, PaintTree, paint_render_tree},
+    style::{FontSize, Length, Style, StyleDeclaration, ToCss},
     viewport::Viewport,
 };
 
@@ -31,10 +30,10 @@ pub struct TextStyle {
     pub font: String,
     pub letter_spacing: String,
     pub word_spacing: String,
-    pub kerning: String,
+    pub kerning: &'static str,
     pub stretch: String,
     pub caps: String,
-    pub direction: String,
+    pub direction: &'static str,
 }
 
 impl Default for TextStyle {
@@ -43,44 +42,85 @@ impl Default for TextStyle {
             font: "10px sans-serif".into(),
             letter_spacing: "0px".into(),
             word_spacing: "0px".into(),
-            kerning: "auto".into(),
+            kerning: "auto",
             stretch: "normal".into(),
             caps: "normal".into(),
-            direction: "ltr".into(),
+            direction: "ltr",
         }
     }
 }
 
 impl TextStyle {
+    /// `font` sets the stretch and the caps as well.
+    pub fn set_font(&mut self, value: String) -> Result<()> {
+        for declaration in check("font", &value)?.declarations.iter() {
+            match declaration {
+                StyleDeclaration::FontStretch(stretch) => self.stretch = stretch.to_css_string(),
+                StyleDeclaration::FontVariantCaps(caps) => self.caps = caps.to_css_string(),
+                _ => {}
+            }
+        }
+        self.font = value;
+        Ok(())
+    }
+
     /// The style of an element that is as wide as its text and starts at its left edge.
     fn css(&self) -> Result<Style> {
-        let Self { font, letter_spacing, word_spacing, kerning, stretch, caps, direction } = self;
-        // These two can be part of `font` too.
-        let more = [("fontStretch", stretch), ("fontVariantCaps", caps)];
-        let more = more.into_iter().filter(|(_, value)| *value != "normal");
-
         css([
             ("position", "absolute"),
             ("left", "0"),
             ("top", "0"),
             ("whiteSpace", "pre"),
-            ("font", font),
-            ("letterSpacing", letter_spacing),
-            ("wordSpacing", word_spacing),
-            ("fontKerning", kerning),
-            ("direction", direction),
-        ]
-        .into_iter()
-        .chain(more.map(|(name, value)| (name, value.as_str()))))
+            ("font", &self.font),
+            ("fontStretch", &self.stretch),
+            ("fontVariantCaps", &self.caps),
+            ("letterSpacing", &self.letter_spacing),
+            ("wordSpacing", &self.word_spacing),
+            ("fontKerning", self.kerning),
+            ("direction", self.direction),
+        ])
     }
 }
 
-/// Fails unless `value` can be the value of a CSS property, by its name in JavaScript.
-pub fn check(property: &str, value: &str) -> Result<()> {
-    if css([(property, value)])?.declarations.ignored.is_empty() {
-        return Ok(());
+/// Reads a CSS property, by its name in JavaScript. Fails unless its value says by itself what it
+/// comes to: a context is in no document, that has variables, a size or something to inherit.
+pub fn check(property: &str, value: &str) -> Result<Style> {
+    let style = css([(property, value)])?;
+    let block = &style.declarations;
+    let stands_alone = |declaration: &StyleDeclaration| match declaration {
+        StyleDeclaration::CssWideKeyword(..)
+        | StyleDeclaration::Deferred(..)
+        | StyleDeclaration::VarRef(..) => false,
+        StyleDeclaration::FontSize(FontSize::Length(length))
+        | StyleDeclaration::LetterSpacing(length)
+        | StyleDeclaration::WordSpacing(length) => is_absolute(length),
+        _ => true,
+    };
+
+    if block.ignored.is_empty() && block.importance.is_empty() && block.iter().all(stands_alone) {
+        return Ok(style);
     }
     Err(error(format!("This can't be the {property} of a context: {value:?}")))
+}
+
+/// Whether a length needs no more to be known than the font.
+fn is_absolute(length: &Length) -> bool {
+    use Length::*;
+    matches!(
+        length,
+        Px(_)
+            | Pt(_)
+            | Pc(_)
+            | In(_)
+            | Cm(_)
+            | Mm(_)
+            | Q(_)
+            | Em(_)
+            | Rem(_)
+            | Ex(_)
+            | Ch(_)
+            | Cap(_)
+    )
 }
 
 fn css<'a>(properties: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<Style> {
@@ -109,36 +149,22 @@ pub struct FontHeights {
     pub em_descent: f32,
 }
 
-/// A text without a width or anything to see, that is in the first font: a zero-width space.
-const NOTHING: &str = "\u{200B}";
-
 impl Line {
     fn shape(text: &str, style: &TextStyle, fonts: &Fonts) -> Result<Self> {
-        if fonts.is_empty() {
-            return Err(error("There is no font: give createCanvas one"));
-        }
         let viewport = Viewport::new((u32::from(u16::MAX), u32::from(u16::MAX)));
         let node = Node::text(text).with_style(style.css()?);
         let supplies = Supplies { fonts, pictures: &Pictures::new(), emoji: &[] };
         let (styled, needed) = supplies.style(node, viewport)?;
         needed.no_emoji()?;
 
-        let mut line = Self::read(&paint_render_tree(styled, viewport).map_err(error)?);
-        if text != NOTHING {
-            line.font = fonts.line(NOTHING, style)?.font;
-        }
-        Ok(line)
+        let font = FontHeights::of(&styled);
+        Ok(Self::read(&paint_render_tree(styled, viewport).map_err(error)?, font))
     }
 
-    /// Reads the one text of a document. At a font size of 0 there is none.
-    fn read(tree: &PaintTree) -> Self {
-        let mut line = Self {
-            glyphs: Vec::new(),
-            ink: Rect::NOTHING,
-            colored: Vec::new(),
-            width: 0.0,
-            font: FontHeights::default(),
-        };
+    /// Reads the one text of a document. There is none when it is empty, or its font size is 0.
+    fn read(tree: &PaintTree, font: FontHeights) -> Self {
+        let mut line =
+            Self { glyphs: Vec::new(), ink: Rect::NOTHING, colored: Vec::new(), width: 0.0, font };
         let nodes = tree.document.nodes.iter().enumerate();
         let text = nodes.into_iter().find_map(|(i, node)| match &node.kind {
             NodeKind::Text { runs, .. } => Some((i, node, runs, runs.first()?)),
@@ -149,7 +175,6 @@ impl Line {
         let left = runs.iter().map(|run| run.x).fold(f32::INFINITY, f32::min);
         let right = runs.iter().map(|run| run.x + run.width).fold(f32::NEG_INFINITY, f32::max);
         line.width = right - left;
-        line.font = FontHeights::of(tree, first);
 
         for drawable in &node.drawables {
             match drawable {
@@ -188,22 +213,16 @@ impl Line {
 }
 
 impl FontHeights {
-    fn of(tree: &PaintTree, run: &TextRun) -> Self {
-        // The font size is divided above and below the baseline as the typographic metrics are.
-        let face = tree.document.fonts[run.font].face_index;
-        let (ascent, descent) = (tree.font_data(run.font))
-            .and_then(|data| FontRef::from_index(data, face).ok()?.os2().ok())
-            .map(|os2| (f32::from(os2.s_typo_ascender()), -f32::from(os2.s_typo_descender())))
-            .filter(|(ascent, descent)| *ascent >= 0.0 && ascent + descent > 0.0)
-            .unwrap_or((run.ascent, run.descent));
+    fn of(styled: &RenderNode) -> Self {
+        let Some(font) = styled.primary_font_metrics() else { return Self::default() };
         // Chrome has it in 64ths of a pixel.
-        let em_ascent = (run.font_size * ascent / (ascent + descent) * 64.0).round() / 64.0;
+        let em_descent = (font.em_descent * 64.0).round() / 64.0;
 
         Self {
-            ascent: run.ascent.round(),
-            descent: run.descent.round(),
-            em_ascent,
-            em_descent: run.font_size - em_ascent,
+            ascent: font.ascent,
+            descent: font.descent,
+            em_ascent: styled.context.sizing.font_size - em_descent,
+            em_descent,
         }
     }
 }
@@ -217,10 +236,7 @@ impl Lines {
 
     pub fn get(&self, text: &str, style: &TextStyle, fonts: &Fonts) -> Result<Rc<Line>> {
         // Every white space is a space, line breaks too.
-        let text = match text {
-            "" => NOTHING.into(),
-            _ => text.replace(|c: char| c.is_ascii_whitespace(), " "),
-        };
+        let text = text.replace(|c: char| c.is_ascii_whitespace(), " ");
         let key = (text, style.clone());
 
         if let Some(line) = self.0.borrow().get(&key) {

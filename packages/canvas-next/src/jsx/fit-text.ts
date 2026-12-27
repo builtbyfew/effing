@@ -1,6 +1,7 @@
 import { Scene } from "@effing/canvas-native";
 import type { Fonts } from "@effing/canvas-native";
 import type { CSSProperties } from "react";
+import { flatten } from "./elements.ts";
 import type { PlainElement } from "./elements.ts";
 
 export interface FitTextOptions {
@@ -26,7 +27,8 @@ export interface FitTextOptions {
  */
 export function findLargestUsableFontSize(options: FitTextOptions): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;
-  let [fits, tooLarge] = [minFontSize, maxFontSize + 1];
+  let fits = Math.ceil(minFontSize);
+  let tooLarge = Math.floor(maxFontSize) + 1;
 
   while (tooLarge - fits > 1) {
     const size = Math.floor((fits + tooLarge) / 2);
@@ -43,7 +45,7 @@ function fitsAt(
   const element: PlainElement = {
     tag: "div",
     style: { ...(style as PlainElement["style"]), fontSize, width: maxWidth },
-    children: [text],
+    children: flatten(text),
   };
   const scene = new Scene(JSON.stringify(element), maxWidth, maxHeight, fonts);
   scene.layOut();

@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Give the metrics of a box's first font
+
+For who draws text on a line of its own, and has to know how high that is
+whichever fonts the characters come from.
+
+diff --git a/takumi-core/src/layout/tree.rs b/takumi-core/src/layout/tree.rs
+index f6c901af..6d0fbae3 100644
+--- a/takumi-core/src/layout/tree.rs
++++ b/takumi-core/src/layout/tree.rs
+@@ -1843,6 +1843,13 @@ pub(crate) fn push_tight<T>(entries: &mut Vec<T>, item: T) {
+ }
+ 
+ impl RenderNode {
++  /// The metrics of its first font, whichever fonts its characters come from.
++  pub fn primary_font_metrics(&self) -> Option<PrimaryFontMetrics> {
++    self
++      .context
++      .primary_font_metrics(&self.context.style, self.context.sizing.font_size)
++  }
++
+   /// Blink's `HasDescendantThatDependsOnPercentageBlockSize`.
+   pub(crate) fn has_descendant_that_depends_on_percentage_block_size(&self) -> bool {
+     self.children.iter().flatten().any(|child| {
+diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
+index 8ee74bc7..9a5bfc8d 100644
+--- a/takumi-core/src/resources/font.rs
++++ b/takumi-core/src/resources/font.rs
+@@ -858,9 +858,11 @@ impl Fonts {
+ 
+ /// A primary font's vertical metrics at a size, each rounded as Blink's `FontMetrics` rounds them.
+ #[derive(Debug, Clone, Copy)]
+-pub(crate) struct PrimaryFontMetrics {
+-  pub(crate) ascent: f32,
+-  pub(crate) descent: f32,
++pub struct PrimaryFontMetrics {
++  /// How far it reaches above the baseline.
++  pub ascent: f32,
++  /// How far it reaches below the baseline.
++  pub descent: f32,
+   pub(crate) line_gap: f32,
+   /// Unrounded, as Blink's `FontMetrics::XHeight`.
+   pub(crate) x_height: Option<f32>,
+@@ -871,7 +873,7 @@ pub(crate) struct PrimaryFontMetrics {
+   /// The `post` table's underline, when the font has one.
+   pub(crate) underline: Option<FontUnderline>,
+   /// How far the em box reaches below the baseline.
+-  pub(crate) em_descent: f32,
++  pub em_descent: f32,
+   /// Blink's `FontMetrics::ZeroWidth`: the advance of the `0` glyph, the `ch` unit's basis.
+   pub(crate) zero_width: f32,
+   /// Blink's `FontMetrics::HasZeroWidth`: whether the font maps `0` to a glyph.

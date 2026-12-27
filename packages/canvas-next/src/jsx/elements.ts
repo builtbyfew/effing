@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -70,13 +71,13 @@ function plain(tag: string, props: Props, inSvg: boolean): PlainElement {
   const element: PlainElement = { tag };
 
   const attrs = Object.entries(rest)
-    .filter(([, value]) => isAttribute(value))
+    .filter(([name, value]) => isAttribute(name, value))
     .map(([name, value]) => [
       isSvg ? svgAttribute(name) : (RENAMED[name] ?? name),
       value === true ? "" : String(value),
     ]);
-  const styles = Object.entries(style ?? {}).filter(
-    ([, value]) => value != null && typeof value !== "boolean" && value !== "",
+  const styles = Object.entries(style ?? {}).filter(([name, value]) =>
+    isStyle(name, value),
   );
   if (styles.length > 0) {
     if (!inSvg) element.style = Object.fromEntries(styles);
@@ -96,8 +97,21 @@ function plain(tag: string, props: Props, inSvg: boolean): PlainElement {
   return element;
 }
 
-function isAttribute(value: unknown): boolean {
-  return value != null && value !== false && typeof value !== "function";
+/** Whether it is one that is drawn with, as a function or a `ref` isn't. */
+function isAttribute(name: string, value: unknown): boolean {
+  if (value == null || value === false || typeof value === "function") {
+    return false;
+  }
+  if (typeof value !== "object") return true;
+  if (name === "ref") return false;
+  throw new Error(`Can't draw with an object as ${name}: ${inspect(value)}`);
+}
+
+/** Whether it is one that is there, as those that React leaves out aren't. */
+function isStyle(name: string, value: unknown): boolean {
+  if (value == null || typeof value === "boolean" || value === "") return false;
+  if (typeof value === "string" || Number.isFinite(value)) return true;
+  throw new Error(`Can't read the style ${name}: ${inspect(value)}`);
 }
 
 /** The numbers in the style of an SVG that aren't pixels. */

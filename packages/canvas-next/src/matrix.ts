@@ -1,4 +1,4 @@
-import type { Matrix4x4 } from "@effing/canvas-native";
+import type { MatrixInit } from "@effing/canvas-native";
 
 /** A point, in 3D or, with `z` and `w` left out, on the canvas. */
 export class DOMPoint {
@@ -10,10 +10,6 @@ export class DOMPoint {
   ) {}
 }
 
-/** What a method that takes a matrix can do with less than a `DOMMatrix`. */
-export type MatrixLike =
-  Matrix4x4 | Partial<Record<"a" | "b" | "c" | "d" | "e" | "f", number>>;
-
 /**
  * A 4x4 matrix, as in a browser: `new DOMMatrix().rotate(0, 30)` turns the
  * canvas around its y axis, and an `m34` of -1 / 800 has it seen from 800
@@ -22,7 +18,7 @@ export type MatrixLike =
  * Its numbers go column by column. A method gives a new matrix, but for those
  * that end in `Self`, and applies its change before what is there already.
  */
-export class DOMMatrix implements Matrix4x4 {
+export class DOMMatrix implements MatrixInit {
   m11 = 1;
   m12 = 0;
   m13 = 0;
@@ -43,6 +39,9 @@ export class DOMMatrix implements Matrix4x4 {
   /** From nothing, the 6 numbers of a flat matrix or all 16. */
   constructor(numbers?: ArrayLike<number>) {
     if (!numbers) return;
+    if (typeof numbers === "string") {
+      throw new Error(`A matrix is made of numbers, not of CSS: ${numbers}`);
+    }
     if (numbers.length === 6) {
       const [a, b, c, d, e, f] = Array.from(numbers);
       this.#set([a!, b!, 0, 0, c!, d!, 0, 0, 0, 0, 1, 0, e!, f!, 0, 1]);
@@ -53,7 +52,7 @@ export class DOMMatrix implements Matrix4x4 {
     }
   }
 
-  static fromMatrix(matrix: MatrixLike): DOMMatrix {
+  static fromMatrix(matrix: MatrixInit): DOMMatrix {
     return new DOMMatrix(numbersOf(matrix));
   }
 
@@ -105,7 +104,7 @@ export class DOMMatrix implements Matrix4x4 {
     return numbersOf(this).every((n, i) => n === (i % 5 === 0 ? 1 : 0));
   }
 
-  multiply(other: MatrixLike): DOMMatrix {
+  multiply(other: MatrixInit): DOMMatrix {
     return DOMMatrix.fromMatrix(this).multiplySelf(other);
   }
 
@@ -151,11 +150,11 @@ export class DOMMatrix implements Matrix4x4 {
     return DOMMatrix.fromMatrix(this).invertSelf();
   }
 
-  multiplySelf(other: MatrixLike): this {
+  multiplySelf(other: MatrixInit): this {
     return this.#set(product(numbersOf(this), numbersOf(other)));
   }
 
-  preMultiplySelf(other: MatrixLike): this {
+  preMultiplySelf(other: MatrixInit): this {
     return this.#set(product(numbersOf(other), numbersOf(this)));
   }
 
@@ -247,15 +246,23 @@ export class DOMMatrix implements Matrix4x4 {
 }
 
 const NAMES = [1, 2, 3, 4].flatMap((column) =>
-  [1, 2, 3, 4].map((row) => `m${column}${row}` as keyof Matrix4x4),
+  [1, 2, 3, 4].map(
+    (row) => `m${column}${row}` as `m${1 | 2 | 3 | 4}${1 | 2 | 3 | 4}`,
+  ),
 );
 
-function numbersOf(matrix: MatrixLike): number[] {
-  if (!("m11" in matrix)) {
-    const { a = 1, b = 0, c = 0, d = 1, e = 0, f = 0 } = matrix;
-    return [a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, e, f, 0, 1];
-  }
-  return NAMES.map((name) => matrix[name]);
+/** All 16, where those of a flat matrix can also go by one letter. */
+function numbersOf(matrix: MatrixInit): number[] {
+  const { a = 1, b = 0, c = 0, d = 1, e = 0, f = 0 } = matrix;
+  const { m11 = a, m12 = b, m13 = 0, m14 = 0 } = matrix;
+  const { m21 = c, m22 = d, m23 = 0, m24 = 0 } = matrix;
+  const { m31 = 0, m32 = 0, m33 = 1, m34 = 0 } = matrix;
+  const { m41 = e, m42 = f, m43 = 0, m44 = 1 } = matrix;
+  // prettier-ignore
+  return [
+    m11, m12, m13, m14, m21, m22, m23, m24,
+    m31, m32, m33, m34, m41, m42, m43, m44,
+  ];
 }
 
 /** The matrix that does what `right` does, and then what `left` does. */

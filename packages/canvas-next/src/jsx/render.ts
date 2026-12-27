@@ -4,7 +4,12 @@ import type { CanvasRenderingContext2D } from "../context.ts";
 import { layOut } from "./scene.ts";
 import type { SceneOptions } from "./scene.ts";
 
-export type RenderOptions = SceneOptions;
+export interface RenderOptions extends Omit<SceneOptions, "width" | "height"> {
+  /** What to lay out in, in pixels: the width of the canvas when it is left out. */
+  width?: number;
+  /** The same for the height. To draw at another scale, there is `ctx.scale`. */
+  height?: number;
+}
 
 /**
  * Draws JSX on a canvas, laid out and painted as Chrome does.

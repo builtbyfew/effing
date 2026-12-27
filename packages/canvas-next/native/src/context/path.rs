@@ -5,7 +5,7 @@ use std::f64::consts::TAU;
 use napi::{Either, Result, bindgen_prelude::ClassInstance};
 use napi_derive::napi;
 
-use super::transform::DomMatrix;
+use super::transform::MatrixInit;
 use crate::{
     error,
     skia::{Ellipse, FillRule, Matrix, Path, Point, Rect},
@@ -32,7 +32,7 @@ impl Path2D {
     }
 
     #[napi]
-    pub fn add_path(&mut self, other: &Path2D, matrix: Option<DomMatrix>) {
+    pub fn add_path(&mut self, other: &Path2D, matrix: Option<MatrixInit>) {
         let matrix = matrix.map_or(Some(Matrix::IDENTITY), |matrix| matrix.read());
         if let Some(matrix) = matrix {
             self.path.path.add(&other.path.path, &matrix);
@@ -317,7 +317,8 @@ impl CanvasPath {
 /// round, whatever the angles are.
 fn sweep([start, end]: [f64; 2], back: bool) -> f64 {
     let forth = if back { start - end } else { end - start };
-    let sweep = if forth >= TAU { TAU } else { forth.rem_euclid(TAU) };
+    let turn = forth.rem_euclid(TAU);
+    let sweep = if forth >= TAU || (turn == 0.0 && forth < 0.0) { TAU } else { turn };
 
     if back { -sweep } else { sweep }
 }

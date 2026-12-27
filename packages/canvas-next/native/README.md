@@ -34,24 +34,25 @@ There are builds for Linux on x64 and arm64, with glibc 2.28 or later and with m
 
 ## The changes to Takumi
 
-They are in `patches/`, applied in order when Takumi is fetched. Each is as small as it can be and does one thing:
+They are in `patches/`, applied in order when Takumi is fetched. Each is as small as it can be and is about one thing:
 
-| Patch                   | Why                                                                                           |
-| ----------------------- | --------------------------------------------------------------------------------------------- |
-| `01-text-box`           | CSS `text-box`, which trims the space above and below text and which Takumi lacks             |
-| `02-style-presets`      | The default styles of HTML elements, for who builds elements without HTML                     |
-| `03-image-lookup`       | Every image comes from us, so that Skia decodes it, and Takumi only has to know its size      |
-| `04-svg-pictures`       | An SVG image as a list of things to draw, where Takumi leaves it to the painter to lay it out |
-| `05-glyph-outlines`     | The outlines of letters as they are, for `fillText`                                           |
-| `06-styled-trees`       | Styles the elements once, to see which images are missing and then to lay them out            |
-| `07-font-weight-ranges` | `font-weight: 100 900` in the description of a font                                           |
-| `08-missing-families`   | A family that isn't there is only an error if no other in the list is                         |
-| `09-baselines`          | Lines of text on whole pixels, as Chrome has them                                             |
-| `10-content-box`        | `box-sizing` starts as `content-box`, as in CSS                                               |
-| `11-unknown-properties` | Tells which style doesn't exist, to make that an error                                        |
-| `12-filters`            | Lets us say that a `filter: url()` isn't there, rather than skip it                           |
-| `13-clip-images-once`   | The edge of an image with round corners isn't clipped twice, which makes it thin              |
-| `14-mask-composite`     | CSS `mask-composite`                                                                          |
-| `15-font-bytes`         | Lets us look into a WOFF2 file, to refuse a font that is made of pictures                     |
+| Patch                   | Why                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `01-text-box`           | CSS `text-box`, which trims the space above and below text and which Takumi lacks                                          |
+| `02-style-presets`      | The default styles of HTML elements, for who builds elements without HTML                                                  |
+| `03-image-lookup`       | Every image comes from us, so that Skia decodes it, and Takumi only has to know its size                                   |
+| `04-svg-pictures`       | An SVG image as a list of things to draw and what they are clipped to, where Takumi leaves it to the painter to lay it out |
+| `05-glyph-outlines`     | The outlines of letters as they are, for `fillText`                                                                        |
+| `06-styled-trees`       | Styles the elements once, to see which images are missing and then to lay them out                                         |
+| `07-font-weight-ranges` | `font-weight: 100 900` in the description of a font                                                                        |
+| `08-missing-families`   | A family that isn't there is only an error if no other in the list is                                                      |
+| `09-baselines`          | Lines of text on whole pixels, as Chrome has them                                                                          |
+| `10-content-box`        | `box-sizing` starts as `content-box`, as in CSS                                                                            |
+| `11-unknown-properties` | Tells which style doesn't exist, to make that an error                                                                     |
+| `12-filters`            | Lets us say that a `filter: url()` isn't there, rather than skip it                                                        |
+| `13-clip-images-once`   | The edge of an image with round corners isn't clipped twice, which makes it thin                                           |
+| `14-mask-composite`     | CSS `mask-composite`                                                                                                       |
+| `15-font-bytes`         | Lets us look into a WOFF2 file, to refuse a font that is made of pictures                                                  |
+| `16-first-font-metrics` | How high a line of text is in its first font, for `measureText` and `textBaseline`                                         |
 
 To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

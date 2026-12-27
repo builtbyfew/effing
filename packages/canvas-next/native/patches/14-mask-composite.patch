@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: effing <noreply@effing.dev>
-Date: Sun, 27 Dec 2026 14:55:27 +0000
+Date: Sun, 27 Dec 2026 14:11:00 +0000
 Subject: [PATCH] Say in the paint tree how the layers of a mask are composed
 
 

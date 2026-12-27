@@ -1,4 +1,5 @@
-/** What can be one of a few words, most of them the properties of a context. */
+// What can be one of a few words, most of them the properties of a context.
+
 export type ImageFormat = "png" | "jpeg" | "qoi";
 export type LineCap = "butt" | "round" | "square";
 export type LineJoin = "miter" | "round" | "bevel";
@@ -8,7 +9,7 @@ export type TextBaseline =
   "alphabetic" | "top" | "hanging" | "middle" | "ideographic" | "bottom";
 export type Direction = "ltr" | "rtl";
 export type FontKerning = "auto" | "normal" | "none";
-export type Repetition = "repeat" | "repeat-x" | "repeat-y" | "no-repeat";
+export type Repetition = "" | "repeat" | "repeat-x" | "repeat-y" | "no-repeat";
 export type CompositeOperation =
   | "source-over"
   | "source-in"

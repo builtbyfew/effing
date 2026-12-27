@@ -18,27 +18,29 @@ use crate::{
     skia::{Pixels, Point, Rect},
 };
 
-/// What can be drawn on a context: an image, or another canvas as it is now.
-pub type Drawn<'a> = Either<ClassInstance<'a, Image>, ClassInstance<'a, Context>>;
+/// What can be drawn on a context: an image, another canvas as it is now, or without either the
+/// canvas of the context itself.
+pub type Drawn<'a> = Option<Either<ClassInstance<'a, Image>, ClassInstance<'a, Context>>>;
 
 /// The picture of something that can be drawn, unless it has text that these fonts lack.
 pub fn picture_of(drawn: &Drawn, context: &Context) -> Result<Picture> {
     match drawn {
-        Either::A(image) => {
+        None => Ok(Picture::Bitmap(context.surface.snapshot())),
+        Some(Either::A(image)) => {
             image.picture.check(&context.fonts)?;
             Ok(image.picture.clone())
         }
-        Either::B(canvas) => Ok(Picture::Bitmap(canvas.surface.snapshot())),
+        Some(Either::B(canvas)) => Ok(Picture::Bitmap(canvas.surface.snapshot())),
     }
 }
 
 /// Takes the numbers that a browser's `drawImage` has after the image: `x, y`,
-/// `x, y, width, height`, or those four for a part of the image and then for where it goes. The
-/// canvas of the context itself is drawn as a `snapshot`.
+/// `x, y, width, height`, or those four for a part of the image and then for where it goes.
+/// Without an image it is the canvas itself.
 #[napi]
 pub fn draw_image(
     context: &mut Context,
-    #[napi(ts_arg_type = "Image | Context")] image: Drawn,
+    #[napi(ts_arg_type = "Image | Context | undefined")] image: Drawn,
     numbers: Vec<f64>,
 ) -> Result<()> {
     let picture = picture_of(&image, context)?;
@@ -59,12 +61,6 @@ pub fn draw_image(
     Ok(())
 }
 
-/// What is on the canvas now, as an image to draw.
-#[napi]
-pub fn snapshot(env: Env, context: &Context) -> Result<Image> {
-    Image::new(env, Picture::Bitmap(context.surface.snapshot()))
-}
-
 /// RGBA that isn't premultiplied, transparent outside the canvas.
 #[napi]
 pub fn read_pixels(
@@ -77,7 +73,7 @@ pub fn read_pixels(
     let mut pixels = Pixels::new(width, height)
         .ok_or_else(|| error(format!("Can't read {width} by {height} pixels at once")))?;
     context.surface.read(x, y, &mut pixels);
-    Ok(pixels.data.into())
+    Ok(pixels.into_rgba().into())
 }
 
 /// Replaces what is on the canvas at `x`, `y`.
@@ -90,10 +86,8 @@ pub fn write_pixels(
     width: i32,
     height: i32,
 ) -> Result<()> {
-    let pixels = Pixels { width, height, data: data.to_vec() };
-    if width <= 0 || height <= 0 || pixels.data.len() != 4 * width as usize * height as usize {
-        return Err(error(format!("These aren't the pixels of {width} by {height}")));
-    }
+    let pixels = Pixels::from_rgba(width, height, data.to_vec())
+        .ok_or_else(|| error(format!("These aren't the pixels of {width} by {height}")))?;
     context.surface.write(x, y, &pixels);
     Ok(())
 }

@@ -124,7 +124,10 @@ impl Context {
     #[napi]
     pub fn clip(&mut self, path: Option<&Path2D>, rule: Option<String>) -> Result<()> {
         let path = self.outline(path, rule.as_deref())?;
-        self.surface.canvas().clip(&path);
+        // As Chrome does, when the matrix flattens everything.
+        if !self.path.frozen {
+            self.surface.canvas().clip(&path);
+        }
         Ok(())
     }
 
@@ -193,6 +196,11 @@ impl Context {
     }
 
     fn stroke_path(&mut self, path: Path) {
+        // Skia puts a cap on a line without a length, and a browser doesn't when it is all there is.
+        let bounds = path.bounds();
+        if bounds.width() == 0.0 && bounds.height() == 0.0 {
+            return;
+        }
         let paint = self.state().stroke_paint();
         self.compose(&Drawing::Paths(&[path], paint));
     }
@@ -206,7 +214,7 @@ impl Context {
     /// A point of the canvas in the space that the matrix makes.
     fn point(&mut self, x: f64, y: f64) -> Option<Point> {
         let [x, y] = finite([x, y])?;
-        Some(self.surface.canvas().matrix().inverse()?.map(Point::new(x, y)))
+        Some(self.surface.canvas().matrix().flat().inverse()?.map(Point::new(x, y)))
     }
 
     fn bytes(&self) -> i64 {

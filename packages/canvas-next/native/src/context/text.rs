@@ -6,13 +6,13 @@ use napi_derive::napi;
 use super::{
     Context,
     compose::Drawing,
-    keywords::{TextAlign, TextBaseline},
+    keywords::{Direction, FontKerning, Keyword, TextAlign, TextBaseline},
     path::finite,
     state::State,
 };
 use crate::{
     skia::{Matrix, Paint, Path, Rect},
-    text::{Line, TextStyle, check},
+    text::{Line, check},
 };
 
 /// How large a text would be, in distances from where it would be drawn.
@@ -91,13 +91,7 @@ impl Context {
 
     #[napi(setter)]
     pub fn set_font(&mut self, value: String) -> Result<()> {
-        // `font` sets these too.
-        let TextStyle { stretch, caps, .. } = TextStyle::default();
-        check("font", &value)?;
-
-        let text = &mut self.state_mut().text;
-        *text = TextStyle { font: value, stretch, caps, ..text.clone() };
-        Ok(())
+        self.state_mut().text.set_font(value)
     }
 
     #[napi(getter)]
@@ -126,13 +120,12 @@ impl Context {
 
     #[napi(getter, ts_return_type = "FontKerning")]
     pub fn font_kerning(&self) -> &str {
-        &self.state().text.kerning
+        self.state().text.kerning
     }
 
     #[napi(setter, ts_args_type = "value: FontKerning")]
     pub fn set_font_kerning(&mut self, value: String) -> Result<()> {
-        check("fontKerning", &value)?;
-        self.state_mut().text.kerning = value;
+        self.state_mut().text.kerning = FontKerning::read(&value)?.write();
         Ok(())
     }
 
@@ -162,13 +155,12 @@ impl Context {
 
     #[napi(getter, ts_return_type = "Direction")]
     pub fn direction(&self) -> &str {
-        &self.state().text.direction
+        self.state().text.direction
     }
 
     #[napi(setter, ts_args_type = "value: Direction")]
     pub fn set_direction(&mut self, value: String) -> Result<()> {
-        check("direction", &value)?;
-        self.state_mut().text.direction = value;
+        self.state_mut().text.direction = Direction::read(&value)?.write();
         Ok(())
     }
 }

@@ -37,7 +37,11 @@ enum Child {
 /// The nodes of an element in JSON.
 pub fn read(json: &str) -> Result<Node> {
     let element: Element = serde_json::from_str(json).map_err(|cause| {
-        error(format!("Can't read the elements. Are they more than 60 levels deep? {cause}"))
+        // serde_json has no other way to tell this from what `JSON.stringify` can't have written.
+        if cause.to_string().starts_with("recursion limit") {
+            return error("The elements are too deep in each other: 60 levels is what they can be");
+        }
+        error(format!("Can't read the elements: {cause}"))
     })?;
     element.into_node(&StylePresets::chromium())
 }
@@ -71,6 +75,7 @@ impl Element {
         if let Some(style) = style {
             node = node.with_style(style);
         }
+        // What an `<svg>` has for its picture, of which the box has the same as `style`.
         attrs.remove("style");
         if !attrs.is_empty() {
             node = node.with_attributes(attrs);
@@ -88,22 +93,28 @@ impl Child {
     }
 
     /// Inside an SVG, where Takumi reads styles from the attributes and has no presets.
-    fn into_svg_node(self) -> Node {
+    fn into_svg_node(self) -> Result<Node> {
         match self {
-            Self::Text(text) => Node::text(text),
+            Self::Text(text) => Ok(Node::text(text)),
             Self::Element(Element { tag, attrs, children, .. }) => svg_node(&tag, attrs, children),
         }
     }
 }
 
-fn svg_node(tag: &str, attrs: Attributes, children: Vec<Child>) -> Node {
-    let children: Vec<_> = children.into_iter().map(Child::into_svg_node).collect();
-    Node::container(children).with_tag_name(tag).with_attributes(attrs)
+fn svg_node(tag: &str, attrs: Attributes, children: Vec<Child>) -> Result<Node> {
+    let link = ["href", "xlink:href"].iter().find_map(|name| attrs.get(*name));
+    if matches!(tag, "image" | "feImage")
+        && let Some(link) = link.filter(|link| !link.starts_with("data:") && !link.starts_with('#'))
+    {
+        return Err(error(format!("An image in an <svg> has to be a data: URL: {link:?}")));
+    }
+    let children = children.into_iter().map(Child::into_svg_node).collect::<Result<Vec<_>>>()?;
+    Ok(Node::container(children).with_tag_name(tag).with_attributes(attrs))
 }
 
 /// An `<svg>` among the elements: a picture that takes part in the layout as an `<img>` does.
 fn inline_svg(attrs: &Attributes, children: Vec<Child>) -> Result<Node> {
-    let root = svg_node("svg", attrs.clone(), children);
+    let root = svg_node("svg", attrs.clone(), children)?;
     // The second argument is only for a backend that writes the SVG to a file.
     let source = SvgSource::from_inline_element(&root, "").map_err(error)?;
 

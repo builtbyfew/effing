@@ -14,10 +14,10 @@ use takumi_core::{
 
 use crate::{
     error,
-    fonts::Fonts,
+    fonts::{Fonts, whole_pixels},
     image::{Image, Pictures},
     paint::{matrix, unknown_filter},
-    skia::Rect,
+    skia::{Point, Rect},
     styled::{Needed, Supplies},
 };
 
@@ -56,7 +56,7 @@ impl Scene {
     pub fn new(elements: String, width: f64, height: f64, fonts: &Fonts) -> Result<Self> {
         let mut scene = Self {
             node: elements::read(&elements)?,
-            viewport: Viewport::new((width.ceil() as u32, height.ceil() as u32)),
+            viewport: whole_pixels(Point::new(width as f32, height as f32)),
             fonts: fonts.clone(),
             pictures: Pictures::new(),
             emoji: Vec::new(),
@@ -104,10 +104,11 @@ impl Scene {
             None => {
                 // What was behind an emoji shows only now, or is in an SVG.
                 let (styled, needed) = self.style()?;
-                needed.no_emoji()?;
+                self.needed = needed;
                 styled
             }
         };
+        self.needed.no_emoji()?;
         let tree = paint_render_tree(styled, self.viewport).map_err(error)?;
 
         if let Some(filter) = unknown_filter(&tree) {

@@ -4,8 +4,8 @@ use std::{cell::RefCell, rc::Rc};
 
 use cxx::SharedPtr;
 use napi::{
-    Result,
-    bindgen_prelude::{ClassInstance, Either3},
+    Env, Result,
+    bindgen_prelude::{ClassInstance, Either3, ObjectFinalize},
 };
 use napi_derive::napi;
 use takumi_core::style::{Color as CssColor, FromCssStr};
@@ -14,7 +14,7 @@ use super::{
     Context,
     path::finite,
     pixels::{Drawn, picture_of},
-    transform::DomMatrix,
+    transform::MatrixInit,
 };
 use crate::{
     error,
@@ -133,7 +133,7 @@ impl CanvasGradient {
 }
 
 /// A picture repeated across, down, both or neither.
-#[napi]
+#[napi(custom_finalize)]
 #[derive(Clone)]
 pub struct CanvasPattern {
     bitmap: SharedPtr<Image>,
@@ -146,7 +146,7 @@ pub struct CanvasPattern {
 impl CanvasPattern {
     /// Places the picture; without a matrix it is back at the origin.
     #[napi]
-    pub fn set_transform(&self, matrix: Option<DomMatrix>) {
+    pub fn set_transform(&self, matrix: Option<MatrixInit>) {
         let matrix = matrix.map_or(Some(Matrix::IDENTITY), |matrix| matrix.read());
         if let Some(matrix) = matrix {
             *self.matrix.borrow_mut() = matrix;
@@ -155,8 +155,20 @@ impl CanvasPattern {
 }
 
 impl CanvasPattern {
+    /// Tells how much memory it holds on to: it can be all that is left of a large canvas.
+    pub fn for_javascript(self, env: Env) -> Result<Self> {
+        env.adjust_external_memory(self.bitmap.bytes())?;
+        Ok(self)
+    }
+
     fn shader(&self, sampling: Sampling) -> Option<SharedPtr<Shader>> {
         self.bitmap.shader(self.across, self.down, sampling, &self.matrix.borrow())
+    }
+}
+
+impl ObjectFinalize for CanvasPattern {
+    fn finalize(self, env: Env) -> Result<()> {
+        env.adjust_external_memory(-self.bitmap.bytes()).map(drop)
     }
 }
 
@@ -202,8 +214,9 @@ impl Context {
 
 #[napi]
 pub fn create_pattern(
+    env: Env,
     context: &Context,
-    #[napi(ts_arg_type = "Image | Context")] image: Drawn,
+    #[napi(ts_arg_type = "Image | Context | undefined")] image: Drawn,
     #[napi(ts_arg_type = "Repetition | null")] repetition: Option<String>,
 ) -> Result<CanvasPattern> {
     let (across, down) = match repetition.as_deref().unwrap_or_default() {
@@ -215,7 +228,8 @@ pub fn create_pattern(
     };
     let bitmap = picture_of(&image, context)?.bitmap(&context.fonts)?;
 
-    Ok(CanvasPattern { bitmap, across, down, matrix: Rc::new(RefCell::new(Matrix::IDENTITY)) })
+    CanvasPattern { bitmap, across, down, matrix: Rc::new(RefCell::new(Matrix::IDENTITY)) }
+        .for_javascript(env)
 }
 
 fn all_finite<const N: usize>(numbers: [f64; N]) -> Result<[f32; N]> {

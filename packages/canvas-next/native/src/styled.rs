@@ -70,13 +70,13 @@ impl Supplies<'_> {
                 _ => format!("There is no style {}", style.property),
             })
             .collect();
-        let characters = (needs.missing_characters.iter())
-            .filter(|character| !needed.emoji.iter().any(|emoji| emoji.contains(**character)));
-
-        if self.fonts.is_empty() && characters.clone().next().is_some() {
+        if self.fonts.is_empty() && !needs.missing_characters.is_empty() {
             problems.push("There is no font: give createCanvas one".into());
             return problems;
         }
+        let characters = (needs.missing_characters.iter())
+            .filter(|character| !needed.emoji.iter().any(|emoji| emoji.contains(**character)));
+
         problems.extend(
             (needs.unresolved_families.iter())
                 .map(|family| format!("There is no font {family:?}: give it to createCanvas")),

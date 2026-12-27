@@ -3,7 +3,7 @@
 mod bridge;
 mod matrix;
 
-use std::pin::Pin;
+use std::{f32::consts::SQRT_2, pin::Pin};
 
 use cxx::{SharedPtr, UniquePtr, memory::SharedPtrTarget};
 
@@ -86,12 +86,12 @@ impl Canvas<'_> {
     }
 
     pub fn clip(&mut self, path: &Path) {
-        ffi::clip_path(self.0.as_mut(), &path.0, true);
+        ffi::clip_path(self.0.as_mut(), &path.0);
     }
 
     /// Leaves out what is inside `path`.
     pub fn clip_out(&mut self, path: &Path) {
-        ffi::clip_out_path(self.0.as_mut(), &path.0, true);
+        ffi::clip_out_path(self.0.as_mut(), &path.0);
     }
 
     pub fn draw(&mut self, path: &Path, paint: &Paint) {
@@ -362,6 +362,17 @@ impl Default for Stroke {
     }
 }
 
+impl Stroke {
+    /// How far from a line it can draw: at the end of a miter, or the corner of a square.
+    pub fn reach(&self) -> f32 {
+        let corner = match self.join {
+            LineJoin::Miter => self.miter_limit.max(SQRT_2),
+            _ => SQRT_2,
+        };
+        self.width / 2.0 * corner
+    }
+}
+
 impl Default for Paint {
     /// Fills with black.
     fn default() -> Self {
@@ -371,7 +382,6 @@ impl Default for Paint {
             blend: BlendMode::SrcOver,
             stroke: Stroke::default(),
             blur: 0.0,
-            filter: SharedPtr::null(),
             anti_alias: true,
         }
     }
@@ -456,9 +466,22 @@ impl Gradient<'_> {
 impl Pixels {
     /// Transparent ones, or `None` for a size that is negative or takes gigabytes.
     pub fn new(width: i32, height: i32) -> Option<Self> {
-        let [across, down] = [width, height].map(usize::try_from);
-        let bytes = across.ok()?.checked_mul(down.ok()?)?.checked_mul(4)?;
+        let bytes = Self::bytes(width, height)?;
         (bytes <= i32::MAX as usize).then(|| Self { width, height, data: vec![0; bytes] })
+    }
+
+    /// `None` when `data` isn't what `width` by `height` pixels take.
+    pub fn from_rgba(width: i32, height: i32, data: Vec<u8>) -> Option<Self> {
+        (Self::bytes(width, height)? == data.len()).then_some(Self { width, height, data })
+    }
+
+    pub fn into_rgba(self) -> Vec<u8> {
+        self.data
+    }
+
+    fn bytes(width: i32, height: i32) -> Option<usize> {
+        let [across, down] = [width, height].map(usize::try_from);
+        across.ok()?.checked_mul(down.ok()?)?.checked_mul(4)
     }
 }
 
@@ -472,6 +495,11 @@ impl Image {
         let mut pixels = Pixels::new(self.width(), self.height())?;
         self.read(&mut pixels);
         Some(pixels)
+    }
+
+    /// How much memory it takes.
+    pub fn bytes(&self) -> i64 {
+        4 * i64::from(self.width()) * i64::from(self.height())
     }
 
     pub fn from_pixels(pixels: &Pixels) -> SharedPtr<Self> {

@@ -1,6 +1,6 @@
 //! The fonts of a canvas: exactly those it was given, never one that happens to be installed.
 
-use std::{rc::Rc, sync::Arc};
+use std::{fmt::Display, rc::Rc, sync::Arc};
 
 use napi::{Result, bindgen_prelude::Uint8Array};
 use napi_derive::napi;
@@ -9,7 +9,7 @@ use takumi_core::{
     Fonts as Registry,
     context::RenderContext,
     resources::{
-        font::{FontError, FontOverride, FontResource, FontSource},
+        font::{FontOverride, FontResource, FontSource},
         unicode_range::{UnicodeRange, UnicodeRangeSet},
     },
     style::{FontFamily, FontStyle, FromCssStr, SizingContext},
@@ -62,7 +62,10 @@ impl Fonts {
 
 impl Fonts {
     fn add(&mut self, face: FontFace) -> Result<()> {
-        let family: Arc<str> = face.family.into();
+        let family: Arc<str> = face.family.trim().into();
+        if family.is_empty() {
+            return Err(error("A font needs a family, which is the name to use it by"));
+        }
         let wrong = |what: &str, value: &str| {
             error(format!("The font {family:?} has a {what} that can't be read: {value:?}"))
         };
@@ -76,11 +79,13 @@ impl Fonts {
             .map(|range| unicode_ranges(range).ok_or_else(|| wrong("unicodeRange", range)))
             .transpose()?;
 
-        let unreadable = |cause: FontError| {
+        let unreadable = |cause: &dyn Display| {
             error(format!("Can't read the file of the font {family:?}: {cause}"))
         };
-        let (file, _) = FontSource::from(face.data.to_vec()).into_decoded().map_err(unreadable)?;
-        if draws_pictures(file.bytes()) {
+        let (file, _) =
+            FontSource::from(face.data.to_vec()).into_decoded().map_err(|it| unreadable(&it))?;
+        let parsed = parse(file.bytes()).ok_or_else(|| unreadable(&"it isn't all there"))?;
+        if parsed.sbix().is_ok() || parsed.cbdt().is_ok() {
             return Err(error(format!(
                 "The font {family:?} has pictures for its characters, which can't be drawn. For \
                  emoji, leave it out: what no font has is drawn in a picture of its own"
@@ -95,8 +100,8 @@ impl Fonts {
                 ..FontOverride::default()
             })
             .unicode_range(range.unwrap_or_default());
-        self.registry.register(font).map_err(unreadable)?;
-        if !self.families.contains(&family) {
+        self.registry.register(font).map_err(|it| unreadable(&it))?;
+        if !self.families.iter().any(|known| known.to_lowercase() == family.to_lowercase()) {
             self.families.push(family);
         }
         Ok(())
@@ -131,10 +136,15 @@ impl Fonts {
     }
 }
 
-/// Whether a font has bitmaps where others have outlines, as most emoji fonts do.
-fn draws_pictures(file: &[u8]) -> bool {
-    let font = FontRef::from_index(file, 0);
-    font.is_ok_and(|font| font.sbix().is_ok() || font.cbdt().is_ok())
+/// The font in a file, the first one if it has several. `None` when a part of it is missing.
+fn parse(file: &[u8]) -> Option<FontRef<'_>> {
+    let font = FontRef::from_index(file, 0).ok()?;
+    let whole = font.table_directory().table_records().iter().all(|table| {
+        let end = u64::from(table.offset()) + u64::from(table.length());
+        end <= file.len() as u64
+    });
+
+    (whole && font.head().is_ok() && font.cmap().is_ok()).then_some(font)
 }
 
 /// The viewport that a space of `size` fits in.

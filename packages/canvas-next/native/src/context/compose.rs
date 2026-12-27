@@ -9,7 +9,7 @@ use crate::{
     fonts::Fonts,
     image::{Picture, Pictures},
     paint::paint,
-    skia::{BlendMode, Canvas, Color, Layer, Matrix, Paint, Path, Rect, Sampling},
+    skia::{BlendMode, Canvas, Color, Filter, Layer, Matrix, Paint, Path, Rect, Sampling},
 };
 
 pub enum Drawing<'a> {
@@ -48,6 +48,22 @@ impl Drawing<'_> {
         }
     }
 
+    /// What it can cover on the canvas, or an empty rectangle when that isn't known.
+    fn bounds(&self, matrix: &Matrix) -> Rect {
+        let covered = match self {
+            Self::Paths(paths, paint) => (paths.iter().map(Path::bounds))
+                .fold(Rect::NOTHING, Rect::union)
+                .outset(paint.stroke.reach()),
+            Self::Picture { to, .. } => *to,
+            Self::Tree(..) => Rect::NOTHING,
+        };
+        if covered == Rect::NOTHING || !matrix.is_affine() {
+            return Rect::default();
+        }
+        // The smooth edges are another pixel.
+        matrix.map_rect(&covered).outset(1.0)
+    }
+
     /// The outline of a drawing that is all of one colour, and how opaque it is.
     fn silhouette(&self, matrix: &Matrix) -> Option<(Path, f32)> {
         let Self::Paths(paths, paint) = self else { return None };
@@ -70,29 +86,37 @@ impl Context {
         let State { alpha, blend, shadow, filter: (_, filter), .. } = state;
         let blend = *blend;
 
-        if filter.is_null() && !reaches_everything(blend) {
+        let bounds = drawing.bounds(&canvas.matrix());
+        let everywhere = reaches_everything(blend);
+
+        // The drawing by itself, so that a filter and the blending see all of it at once.
+        let through = |canvas: &mut Canvas, filter: SharedPtr<Filter>| {
+            let bounds = if everywhere { Rect::default() } else { bounds };
+            on_layer(canvas, &Layer { bounds, blend, filter, ..Layer::default() }, |canvas| {
+                drawing.draw(canvas, *alpha, BlendMode::SrcOver, fonts);
+            });
+        };
+
+        if everywhere {
+            // What the shadow does to the rest of the canvas comes before what the drawing does.
             if shadow.is_visible() {
-                if let Some((outline, opacity)) = drawing.silhouette(&canvas.matrix()) {
-                    draw_shadow(canvas, state, outline, opacity * alpha);
-                } else {
-                    let filter = shadow.filter(true, &SharedPtr::null());
-                    on_layer(canvas, &Layer { blend, filter, ..Layer::default() }, |canvas| {
-                        drawing.draw(canvas, *alpha, BlendMode::SrcOver, fonts);
-                    });
+                through(canvas, shadow.filter(true, filter));
+            }
+            through(canvas, filter.clone());
+        } else if !filter.is_null() {
+            let shadowed = shadow.is_visible().then(|| shadow.filter(false, filter));
+            through(canvas, shadowed.unwrap_or_else(|| filter.clone()));
+        } else {
+            if shadow.is_visible() {
+                match drawing.silhouette(&canvas.matrix()) {
+                    Some((outline, opacity)) => {
+                        draw_shadow(canvas, state, outline, opacity * alpha);
+                    }
+                    None => through(canvas, shadow.filter(true, filter)),
                 }
             }
             drawing.draw(canvas, *alpha, blend, fonts);
-            return;
         }
-
-        // First the drawing by itself, so that the filter and the blending see all of it.
-        let mut filter = filter.clone();
-        if shadow.is_visible() {
-            filter = shadow.filter(false, &filter);
-        }
-        on_layer(canvas, &Layer { blend, filter, ..Layer::default() }, |canvas| {
-            drawing.draw(canvas, *alpha, BlendMode::SrcOver, fonts);
-        });
     }
 }
 

@@ -1,7 +1,7 @@
 //! What `save()` keeps, but for the matrix and the clip, which Skia keeps.
 
 use cxx::SharedPtr;
-use napi::{Result, bindgen_prelude::Either3};
+use napi::{Env, Result, bindgen_prelude::Either3};
 use napi_derive::napi;
 
 use super::{
@@ -97,8 +97,8 @@ impl Shadow {
 #[napi]
 impl Context {
     #[napi(getter)]
-    pub fn fill_style(&self) -> Either3<String, CanvasGradient, CanvasPattern> {
-        style_result(&self.state().fill)
+    pub fn fill_style(&self, env: Env) -> Result<Either3<String, CanvasGradient, CanvasPattern>> {
+        style_result(env, &self.state().fill)
     }
 
     #[napi(setter, ts_args_type = "value: string | CanvasGradient | CanvasPattern")]
@@ -108,8 +108,8 @@ impl Context {
     }
 
     #[napi(getter)]
-    pub fn stroke_style(&self) -> Either3<String, CanvasGradient, CanvasPattern> {
-        style_result(&self.state().stroke)
+    pub fn stroke_style(&self, env: Env) -> Result<Either3<String, CanvasGradient, CanvasPattern>> {
+        style_result(env, &self.state().stroke)
     }
 
     #[napi(setter, ts_args_type = "value: string | CanvasGradient | CanvasPattern")]
@@ -319,12 +319,12 @@ impl Context {
     }
 }
 
-fn style_result(style: &Style) -> Either3<String, CanvasGradient, CanvasPattern> {
-    match style {
+fn style_result(env: Env, style: &Style) -> Result<Either3<String, CanvasGradient, CanvasPattern>> {
+    Ok(match style {
         Style::Color(rgba) => Either3::A(write_color(*rgba)),
         Style::Gradient(gradient) => Either3::B(gradient.clone()),
-        Style::Pattern(pattern) => Either3::C(pattern.clone()),
-    }
+        Style::Pattern(pattern) => Either3::C(pattern.clone().for_javascript(env)?),
+    })
 }
 
 fn positive(number: f64) -> Option<f32> {

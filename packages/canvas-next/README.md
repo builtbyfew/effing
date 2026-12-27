@@ -42,7 +42,7 @@ A canvas has the fonts that it is given and no others, so a picture is the same 
 - `src`, a TTF, OTF, WOFF or WOFF2 file: a URL, a path or bytes. Its letters have to be outlines, so an emoji font made of pictures won't do
 - `weight`, `style` and `unicodeRange`, for which the file itself is asked when they are left out
 
-The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an error too.
+The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an error too. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️.
 
 ## JSX
 

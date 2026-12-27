@@ -96,7 +96,6 @@ SkPaint to_sk(const Paint& paint) {
   SkPaint result(to_sk(paint.color));
   result.setAntiAlias(paint.anti_alias);
   result.setBlendMode(static_cast<SkBlendMode>(paint.blend));
-  result.setImageFilter(to_sk(paint.filter));
   if (paint.shader) result.setShader(paint.shader->sk);
   if (paint.stroke.width > 0) set_stroke(result, paint.stroke);
   if (paint.blur > 0) result.setMaskFilter(SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, paint.blur));
@@ -210,12 +209,12 @@ void set_matrix(Canvas& canvas, const Matrix& matrix) { canvas.setMatrix(to_sk44
 
 void concat(Canvas& canvas, const Matrix& matrix) { canvas.concat(to_sk44(matrix)); }
 
-void clip_path(Canvas& canvas, const Path& path, bool anti_alias) {
-  canvas.clipPath(path.drawn(), SkClipOp::kIntersect, anti_alias);
+void clip_path(Canvas& canvas, const Path& path) {
+  canvas.clipPath(path.drawn(), SkClipOp::kIntersect, true);
 }
 
-void clip_out_path(Canvas& canvas, const Path& path, bool anti_alias) {
-  canvas.clipPath(path.drawn(), SkClipOp::kDifference, anti_alias);
+void clip_out_path(Canvas& canvas, const Path& path) {
+  canvas.clipPath(path.drawn(), SkClipOp::kDifference, true);
 }
 
 void draw_path(Canvas& canvas, const Path& path, const Paint& paint) {

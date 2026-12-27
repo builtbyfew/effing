@@ -72,33 +72,33 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Setup Zig
-        if: runner.os == 'Linux' && !steps.compiled.outputs.cache-hit
+        if: runner.os == 'Linux' && steps.compiled.outputs.cache-hit != 'true'
         run: |
           python3 -m venv ~/zig
           ~/zig/bin/pip install --requirement packages/canvas-next/native/requirements.txt
           echo ~/zig/bin >> "$GITHUB_PATH"
 
       - name: Compile the addon
-        if: ${{ !steps.compiled.outputs.cache-hit }}
+        if: steps.compiled.outputs.cache-hit != 'true'
         working-directory: packages/canvas-next/native
         run: |
           rustup target add ${{ matrix.target }}
           pnpm compile --release --target=${{ matrix.target }}
           git diff --exit-code . || (echo "index.js or index.d.ts is stale: run pnpm compile and commit" && exit 1)
 
-      - name: Keep the addon
-        if: ${{ !steps.compiled.outputs.cache-hit }}
-        uses: actions/cache/save@v4
-        with:
-          path: packages/canvas-next/native/*.node
-          key: ${{ steps.compiled.outputs.cache-primary-key }}
-
       - name: Lint the addon
-        if: matrix.target == 'x86_64-unknown-linux-gnu' && !steps.compiled.outputs.cache-hit
+        if: matrix.target == 'x86_64-unknown-linux-gnu' && steps.compiled.outputs.cache-hit != 'true'
         working-directory: packages/canvas-next/native
         run: |
           cargo fmt --check
           cargo clippy -- --deny warnings
+
+      - name: Keep the addon
+        if: steps.compiled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: packages/canvas-next/native/*.node
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
 
       - name: Test in ${{ matrix.image }}
         if: matrix.image

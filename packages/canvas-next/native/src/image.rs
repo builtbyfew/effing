@@ -75,9 +75,7 @@ impl Image {
     fn bytes(&self) -> i64 {
         match &self.picture {
             // A third more is for the smaller versions that Skia draws it from when it shrinks.
-            Picture::Bitmap(bitmap) => {
-                4 * i64::from(bitmap.width()) * i64::from(bitmap.height()) * 4 / 3
-            }
+            Picture::Bitmap(bitmap) => bitmap.bytes() * 4 / 3,
             Picture::Svg(_) => 0,
         }
     }

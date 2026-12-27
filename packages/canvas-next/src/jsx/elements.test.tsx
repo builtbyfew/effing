@@ -118,6 +118,8 @@ describe("flatten", () => {
     expect(() => flatten(<Old />)).toThrow("function components");
     const later = Promise.resolve("text") as unknown as ReactNode;
     expect(() => flatten(later)).toThrow("[object Promise]");
+    const html = <p dangerouslySetInnerHTML={{ __html: "Hi" }} />;
+    expect(() => flatten(html)).toThrow("dangerouslySetInnerHTML");
     expect(() => flatten({ a: 1 } as unknown as ReactNode)).toThrow(
       "[object Object]",
     );

@@ -15,6 +15,8 @@ describe("DOMMatrix", () => {
     expect(flat).toMatchObject({ a: 1, b: 2, c: 3, d: 4, e: 5, f: 6 });
     expect(new DOMMatrix(flat.toFloat64Array())).toEqual(flat);
     expect(() => new DOMMatrix([1, 2, 3])).toThrow("6 or 16 numbers, not 3");
+    const css = "none" as unknown as number[];
+    expect(() => new DOMMatrix(css)).toThrow("not of CSS");
   });
 
   it("takes another by its numbers, or by the six of a flat one", () => {
@@ -62,12 +64,11 @@ describe("DOMMatrix", () => {
   });
 
   it("turns around x first, then y, then z", () => {
-    const together = new DOMMatrix().rotate(10, 20, 30);
-    const apart = new DOMMatrix()
-      .rotateAxisAngle(0, 0, 1, 30)
-      .rotateAxisAngle(0, 1, 0, 20)
-      .rotateAxisAngle(1, 0, 0, 10);
-    expectClose(together, Array.from(apart.toFloat64Array()));
+    // As Chrome has it.
+    const { x, y, z } = new DOMMatrix()
+      .rotate(90, 90, 90)
+      .transformPoint({ x: 1, y: 2, z: 3 });
+    [x, y, z].forEach((n, i) => expect(n).toBeCloseTo([3, 2, -1][i]!));
   });
 
   it("is only 2D while it stays on the canvas", () => {

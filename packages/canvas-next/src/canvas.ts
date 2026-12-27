@@ -39,7 +39,10 @@ export class Canvas {
    *
    * @param quality - From 0 to 100, for JPEG
    */
-  encode(format: ImageFormat, quality = 92): Promise<Buffer> {
+  async encode(format: ImageFormat, quality = 92): Promise<Buffer> {
+    if (!(quality >= 0 && quality <= 100)) {
+      throw new Error(`A quality goes from 0 to 100: ${quality}`);
+    }
     return encode(this.#context, format, quality);
   }
 }

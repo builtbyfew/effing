@@ -148,8 +148,6 @@ pub mod ffi {
         stroke: Stroke,
         /// The standard deviation of a blur of the shape's edge, in the units of the canvas.
         blur: f32,
-        /// What the drawn thing goes through before it blends.
-        filter: SharedPtr<Filter>,
         anti_alias: bool,
     }
 
@@ -207,9 +205,9 @@ pub mod ffi {
 
     /// Pixels as RGBA, 8 bits each, not premultiplied.
     struct Pixels {
-        width: i32,
-        height: i32,
-        data: Vec<u8>,
+        pub(in crate::skia) width: i32,
+        pub(in crate::skia) height: i32,
+        pub(in crate::skia) data: Vec<u8>,
     }
 
     unsafe extern "C++" {
@@ -246,9 +244,9 @@ pub mod ffi {
         fn matrix(canvas: &Canvas) -> [f32; 16];
         fn set_matrix(canvas: Pin<&mut Canvas>, matrix: &[f32; 16]);
         fn concat(canvas: Pin<&mut Canvas>, matrix: &[f32; 16]);
-        fn clip_path(canvas: Pin<&mut Canvas>, path: &Path, anti_alias: bool);
+        fn clip_path(canvas: Pin<&mut Canvas>, path: &Path);
         /// Clips to everything but the inside of `path`.
-        fn clip_out_path(canvas: Pin<&mut Canvas>, path: &Path, anti_alias: bool);
+        fn clip_out_path(canvas: Pin<&mut Canvas>, path: &Path);
         fn draw_path(canvas: Pin<&mut Canvas>, path: &Path, paint: &Paint);
         /// Fills everything that isn't clipped away.
         fn draw_paint(canvas: Pin<&mut Canvas>, paint: &Paint);

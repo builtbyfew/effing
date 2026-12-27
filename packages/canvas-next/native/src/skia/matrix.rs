@@ -30,6 +30,18 @@ impl Matrix {
         Self::affine([cos, sin, -sin, cos, 0.0, 0.0])
     }
 
+    /// What it does to the flat canvas, without the depth that it gives or takes: what it is to a
+    /// path, and the only part of it that can be undone.
+    pub fn flat(&self) -> Self {
+        let [a, b, _, g, c, d, _, h, _, _, _, _, e, f, _, i] = self.0;
+        Self([a, b, 0.0, g, c, d, 0.0, h, 0.0, 0.0, 1.0, 0.0, e, f, 0.0, i])
+    }
+
+    /// Whether it draws all parts of the canvas from as near.
+    pub fn is_affine(&self) -> bool {
+        (self.0[3], self.0[7], self.0[15]) == (0.0, 0.0, 1.0)
+    }
+
     /// `None` when it flattens everything to a line or a point.
     pub fn inverse(&self) -> Option<Self> {
         let mut inverse = [0.0; 16];

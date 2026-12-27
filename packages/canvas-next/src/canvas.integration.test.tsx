@@ -93,9 +93,35 @@ describe("fonts", () => {
     await expect(loading).rejects.toThrow("House");
   });
 
-  it("fails on a file that isn't a font", async () => {
-    const src = new Uint8Array(100);
-    await expect(loadFonts([{ family: "Bad", src }])).rejects.toThrow("Bad");
+  it("fails on a file that isn't a font, or only a part of one", async () => {
+    const src = fontData(SANS_FACES[0]!);
+    for (const bad of [new Uint8Array(100), src.subarray(0, 3000)]) {
+      const loading = loadFonts([{ family: "Bad", src: bad }]);
+      await expect(loading).rejects.toThrow('the file of the font "Bad"');
+    }
+  });
+
+  it("only takes text styles that say all there is to know", () => {
+    const ctx = newContext();
+    ctx.font = "20px sans-serif";
+    const fonts = ["inherit", "20px var(--x)", "5vw A", "20px A !important"];
+    for (const font of fonts) {
+      expect(() => (ctx.font = font)).toThrow("font of a context");
+    }
+    expect(() => (ctx.letterSpacing = "10%")).toThrow("letterSpacing");
+    expect(() => (ctx.direction = "RTL" as "rtl")).toThrow("ltr, rtl");
+    expect(ctx.font).toBe("20px sans-serif");
+  });
+
+  it("has the caps of the font until they are set by themselves", () => {
+    const ctx = newContext();
+    ctx.font = "20px sans-serif";
+    const { width } = ctx.measureText("Abc");
+    ctx.font = "small-caps 20px sans-serif";
+    expect(ctx.fontVariantCaps).toBe("small-caps");
+    expect(ctx.measureText("Abc").width).not.toBe(width);
+    ctx.fontVariantCaps = "normal";
+    expect(ctx.measureText("Abc").width).toBe(width);
   });
 });
 
@@ -174,7 +200,8 @@ describe("JSX", () => {
     ["a value that isn't one", { color: "reddish" }, "reddish"],
     ["a filter that isn't there", { filter: "url(#blur)" }, "#blur"],
     ["a font that isn't there", { fontFamily: "Helvetica" }, "Helvetica"],
-    ["a prefixed style", { WebkitUserMode: "none" }, "WebkitUserMode"],
+    ["a prefixed one too", { WebkitUserMode: "none" }, "WebkitUserMode"],
+    ["a number that isn't one", { width: NaN }, "width: NaN"],
   ])("fails on %s", async (_, style, message) => {
     const ctx = newContext();
     const text = <p style={style as object}>Hi</p>;
@@ -202,6 +229,11 @@ describe("JSX", () => {
     expect(colorAt(ctx, 20, 5)).toEqual([0, 0, 0, 0]);
   });
 
+  it("fails on a size that isn't one", async () => {
+    const drawing = renderReactElement(newContext(), <p />, { width: NaN });
+    await expect(drawing).rejects.toThrow("NaN by 100");
+  });
+
   it("draws an emoji that no font has as a picture", async () => {
     const svg = await fetch(SQUARE).then((response) => response.text());
     const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
@@ -226,6 +258,16 @@ describe("JSX", () => {
     await renderReactElement(ctx, nested(50));
     expect(isBlank(ctx)).toBe(false);
     await expect(renderReactElement(ctx, nested(1000))).rejects.toThrow("deep");
+  });
+
+  it("fails on an image in an SVG that it would have to load", async () => {
+    const svg = (
+      <svg width="50" height="50">
+        <image href="https://example.com/a.png" width="50" height="50" />
+      </svg>
+    );
+    const drawing = renderReactElement(newContext(), svg);
+    await expect(drawing).rejects.toThrow("https://example.com/a.png");
   });
 
   it("takes an option that is undefined for one that is left out", async () => {
@@ -309,11 +351,39 @@ describe("the context", () => {
     const ctx = newContext();
     ctx.setTransform({ a: 2, e: 10 });
     expect(ctx.getTransform()).toEqual(new DOMMatrix([2, 0, 0, 1, 10, 0]));
+    const path = new Path2D();
+    path.addPath(new Path2D("M 0 0 H 10 V 10 H 0 Z"), { a: 2, e: 10 });
+    ctx.resetTransform();
+    expect(ctx.isPointInPath(path, 25, 5)).toBe(true);
+  });
+
+  it("keeps a path where it is when the canvas turns in 3D", () => {
+    const ctx = newContext();
+    ctx.rect(20, 20, 60, 60);
+    ctx.save();
+    ctx.setTransform(new DOMMatrix().rotate(0, 60));
+    expect(ctx.isPointInPath(75, 50)).toBe(true);
+    ctx.restore();
+    ctx.fill();
+    expect(colorAt(ctx, 75, 50)[3]).toBe(255);
+  });
+
+  it("goes all the way round, also backwards", () => {
+    const ctx = newContext();
+    ctx.arc(50, 50, 40, 0, 2 * Math.PI, true);
+    ctx.fill();
+    expect(colorAt(ctx, 50, 50)[3]).toBe(255);
+  });
+
+  it("refuses to draw what isn't a picture", () => {
+    const pixels = new ImageData(1, 1);
+    expect(() => newContext().drawImage(pixels, 0, 0)).toThrow("Only an image");
   });
 
   it("refuses a size that isn't one", () => {
     expect(() => createCanvas(0, 10)).toThrow("width of a canvas");
     expect(() => createCanvas(10, 1.5)).toThrow("1.5");
+    expect(() => createCanvas(2 ** 32 + 10, 1)).toThrow("4294967306");
   });
 });
 
@@ -325,6 +395,12 @@ describe("pixels", () => {
     expect([width, height]).toEqual([10, 5]);
     expect(data[3]).toBe(0);
     expect(data.at(-1)).toBe(255);
+  });
+
+  it("finds nothing far away", () => {
+    const ctx = newContext(10, 10);
+    ctx.fillRect(0, 0, 10, 10);
+    expect(colorAt(ctx, 2 ** 32, 0)).toEqual([0, 0, 0, 0]);
   });
 
   it("puts a part of them in place of what is there", () => {
@@ -366,6 +442,16 @@ describe("encode", () => {
   });
 });
 
+describe("encode, given what it can't do", () => {
+  it.each([
+    ["webp", 92, "webp"],
+    ["jpeg", 500, "500"],
+  ])("rejects %s at %i", async (format, quality, message) => {
+    const encoding = createCanvas(1, 1).encode(format as "jpeg", quality);
+    await expect(encoding).rejects.toThrow(message);
+  });
+});
+
 describe("findLargestUsableFontSize", () => {
   const box = { text: "A house by the sea", maxWidth: 300, maxHeight: 100 };
 
@@ -385,7 +471,7 @@ describe("findLargestUsableFontSize", () => {
   it("stays between the sizes it is given", () => {
     const small = { ...box, fonts, maxWidth: 5, minFontSize: 8 };
     expect(findLargestUsableFontSize(small)).toBe(8);
-    const large = { ...box, fonts, maxFontSize: 12 };
+    const large = { ...box, fonts, maxFontSize: 12.5 };
     expect(findLargestUsableFontSize(large)).toBe(12);
   });
 });

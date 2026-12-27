@@ -1,4 +1,5 @@
-/** What can be one of a few words, most of them the properties of a context. */
+// What can be one of a few words, most of them the properties of a context.
+
 export type ImageFormat = "png" | "jpeg" | "qoi";
 export type LineCap = "butt" | "round" | "square";
 export type LineJoin = "miter" | "round" | "bevel";
@@ -8,7 +9,7 @@ export type TextBaseline =
   "alphabetic" | "top" | "hanging" | "middle" | "ideographic" | "bottom";
 export type Direction = "ltr" | "rtl";
 export type FontKerning = "auto" | "normal" | "none";
-export type Repetition = "repeat" | "repeat-x" | "repeat-y" | "no-repeat";
+export type Repetition = "" | "repeat" | "repeat-x" | "repeat-y" | "no-repeat";
 export type CompositeOperation =
   | "source-over"
   | "source-in"
@@ -53,7 +54,7 @@ export declare class CanvasGradient {
 /** A picture repeated across, down, both or neither. */
 export declare class CanvasPattern {
   /** Places the picture; without a matrix it is back at the origin. */
-  setTransform(matrix?: Matrix4x4 | undefined | null): void
+  setTransform(matrix?: MatrixInit | undefined | null): void
 }
 
 export declare class Context {
@@ -161,7 +162,7 @@ export declare class Image {
 export declare class Path2D {
   /** An empty path, a copy of another, or what SVG path data draws. */
   constructor(from?: Path2D | string | undefined | null)
-  addPath(other: Path2D, matrix?: Matrix4x4 | undefined | null): void
+  addPath(other: Path2D, matrix?: MatrixInit | undefined | null): void
   moveTo(x: number, y: number): void
   lineTo(x: number, y: number): void
   quadraticCurveTo(x1: number, y1: number, x: number, y: number): void
@@ -201,14 +202,14 @@ export interface CornerRadius {
   y?: number
 }
 
-export declare function createPattern(context: Context, image: Image | Context, repetition?: Repetition | null): CanvasPattern
+export declare function createPattern(context: Context, image: Image | Context | undefined, repetition?: Repetition | null): CanvasPattern
 
 /**
  * Takes the numbers that a browser's `drawImage` has after the image: `x, y`,
- * `x, y, width, height`, or those four for a part of the image and then for where it goes. The
- * canvas of the context itself is drawn as a `snapshot`.
+ * `x, y, width, height`, or those four for a part of the image and then for where it goes.
+ * Without an image it is the canvas itself.
  */
-export declare function drawImage(context: Context, image: Image | Context, numbers: Array<number>): void
+export declare function drawImage(context: Context, image: Image | Context | undefined, numbers: Array<number>): void
 
 /** Draws JSX from the origin, under everything that is set on the context. */
 export declare function drawScene(context: Context, scene: Scene): void
@@ -226,7 +227,7 @@ export interface FontFace {
   unicodeRange?: string
 }
 
-export declare function getMatrix(context: Context): Matrix4x4
+export declare function getMatrix(context: Context): Array<number>
 
 /** Where layout put something, in pixels from the top left of the scene. */
 export interface LaidOutBox {
@@ -238,35 +239,41 @@ export interface LaidOutBox {
   text?: string
 }
 
-/** A 4x4 matrix, column by column. A `DOMMatrix` is one. */
-export interface Matrix4x4 {
-  m11: number
-  m12: number
-  m13: number
-  m14: number
-  m21: number
-  m22: number
-  m23: number
-  m24: number
-  m31: number
-  m32: number
-  m33: number
-  m34: number
-  m41: number
-  m42: number
-  m43: number
-  m44: number
+/**
+ * A matrix by its numbers: a `DOMMatrix`, or an object with some of them. Those of a flat matrix
+ * also go by one letter, and what is left out is as in a matrix that changes nothing.
+ */
+export interface MatrixInit {
+  a?: number
+  b?: number
+  c?: number
+  d?: number
+  e?: number
+  f?: number
+  m11?: number
+  m12?: number
+  m13?: number
+  m14?: number
+  m21?: number
+  m22?: number
+  m23?: number
+  m24?: number
+  m31?: number
+  m32?: number
+  m33?: number
+  m34?: number
+  m41?: number
+  m42?: number
+  m43?: number
+  m44?: number
 }
 
-export declare function multiplyMatrix(context: Context, matrix: Matrix4x4): void
+export declare function multiplyMatrix(context: Context, matrix: MatrixInit): void
 
 /** RGBA that isn't premultiplied, transparent outside the canvas. */
 export declare function readPixels(context: Context, x: number, y: number, width: number, height: number): Uint8ClampedArray
 
-export declare function setMatrix(context: Context, matrix: Matrix4x4): void
-
-/** What is on the canvas now, as an image to draw. */
-export declare function snapshot(context: Context): Image
+export declare function setMatrix(context: Context, matrix: MatrixInit): void
 
 /** How large a text would be, in distances from where it would be drawn. */
 export interface TextMetrics {

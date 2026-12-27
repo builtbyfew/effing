@@ -65,6 +65,28 @@ impl Keyword for TextBaseline {
     ];
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Direction {
+    LeftToRight,
+    RightToLeft,
+}
+
+impl Keyword for Direction {
+    const ALL: &[(&str, Self)] = &[("ltr", Self::LeftToRight), ("rtl", Self::RightToLeft)];
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum FontKerning {
+    Auto,
+    Normal,
+    None,
+}
+
+impl Keyword for FontKerning {
+    const ALL: &[(&str, Self)] =
+        &[("auto", Self::Auto), ("normal", Self::Normal), ("none", Self::None)];
+}
+
 impl Keyword for LineCap {
     const ALL: &[(&str, Self)] =
         &[("butt", Self::Butt), ("round", Self::Round), ("square", Self::Square)];

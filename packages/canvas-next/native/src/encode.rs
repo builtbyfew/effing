@@ -29,7 +29,7 @@ impl Task for Encode {
             Format::Jpeg(quality) => self.image.jpeg(quality),
             Format::Qoi => (self.image.pixels())
                 .and_then(|pixels| {
-                    qoi::encode_to_vec(pixels.data, width as u32, height as u32).ok()
+                    qoi::encode_to_vec(pixels.into_rgba(), width as u32, height as u32).ok()
                 })
                 .unwrap_or_default(),
         };

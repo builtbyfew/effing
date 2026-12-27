@@ -178,6 +178,61 @@
    }
   ]
  },
+ "a made-up bold that is see-through, and with a shadow and a stroke": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 260,
+    "height": 110
+   },
+   {
+    "name": "<div> 2",
+    "x": 10,
+    "y": 10,
+    "width": 240,
+    "height": 30
+   },
+   {
+    "name": "<div> 3",
+    "x": 10,
+    "y": 40,
+    "width": 240,
+    "height": 30
+   },
+   {
+    "name": "<div> 4",
+    "x": 10,
+    "y": 70,
+    "width": 240,
+    "height": 30
+   }
+  ],
+  "lines": [
+   {
+    "text": "Hamburgefonstiv",
+    "x": 10,
+    "y": 12,
+    "width": 166.31,
+    "height": 25
+   },
+   {
+    "text": "Hamburgefonstiv",
+    "x": 10,
+    "y": 42,
+    "width": 166.31,
+    "height": 25
+   },
+   {
+    "text": "Hamburgefonstiv",
+    "x": 10,
+    "y": 72,
+    "width": 166.31,
+    "height": 25
+   }
+  ]
+ },
  "italic made from an upright face": {
   "boxes": [
    {

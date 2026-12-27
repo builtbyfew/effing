@@ -20,7 +20,7 @@ use crate::{
     error,
     fonts::Fonts,
     image::Pictures,
-    paint::{color, path},
+    paint::{Glyph, color},
     skia::{Color, Path, Point, Rect},
     styled::Supplies,
 };
@@ -120,7 +120,7 @@ fn css<'a>(properties: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<S
 
 /// A shaped line, its baseline on y = 0 and its left edge on x = 0.
 pub struct Line {
-    pub glyphs: Vec<Path>,
+    pub glyphs: Vec<Glyph>,
     /// What the glyphs cover, each of them in whole pixels from where it starts.
     pub ink: Rect,
     /// What a colour font draws in colours of its own.
@@ -169,16 +169,12 @@ impl Line {
 
         for drawable in &node.drawables {
             match drawable {
-                Drawable::Glyphs { run: at, stroke, .. } => {
+                Drawable::Glyphs { run: at, .. } => {
                     let run = &runs[*at];
                     let start = Point::new(run.x - left, run.y - first.y);
                     for (outline, at) in tree.glyphs(index, *at) {
-                        let mut glyph = path(outline, Point::default());
-                        // A bold that the font lacks is made with a stroke.
-                        if let Some(stroke) = stroke {
-                            glyph = glyph.emboldened(stroke.width);
-                        }
-                        line.push(glyph, Point::new(start.x + at.x, start.y + at.y));
+                        let at = Point::new(start.x + at.x, start.y + at.y);
+                        line.push(Glyph::new(run, outline, Point::default()), at);
                     }
                 }
                 Drawable::Fill { shape, paint: Paint::Color { color: rgba }, .. } => {
@@ -193,11 +189,11 @@ impl Line {
         line
     }
 
-    fn push(&mut self, mut glyph: Path, at: Point) {
+    fn push(&mut self, mut glyph: Glyph, at: Point) {
         if glyph.is_empty() {
             return;
         }
-        self.ink = self.ink.union(glyph.bounds().rounded_out().offset(at));
+        self.ink = self.ink.union(glyph.filled().bounds().rounded_out().offset(at));
         glyph.offset(at);
         self.glyphs.push(glyph);
     }

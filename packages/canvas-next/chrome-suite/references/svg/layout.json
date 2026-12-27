@@ -302,5 +302,41 @@
    }
   ],
   "lines": []
+ },
+ "filters: pictures, and an element, where they are put": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "filters: what a convolution sees past its edges": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "see-through letters in a made-up bold": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 0,
+    "y": 0,
+    "width": 220,
+    "height": 110
+   }
+  ],
+  "lines": []
  }
 }

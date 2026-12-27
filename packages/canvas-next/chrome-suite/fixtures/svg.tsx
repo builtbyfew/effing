@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { IMAGES, page } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
-import { SANS } from "../fonts.ts";
+import { REGULAR, SANS } from "../fonts.ts";
 
 const shapes = (name: string, children: ReactNode, viewBox = "0 0 100 60") =>
   page(
@@ -27,7 +27,13 @@ const filters = (name: string, ...primitives: ReactElement[]) =>
         <filter id={`filter-${i}`}>{filter}</filter>
         <g filter={`url(#filter-${i})`}>
           <rect x={4 + i * 33} y={14} width={25} height={25} fill="#e63946" />
-          <circle cx={22 + i * 33} cy={34} r={8} fill="#457b9d" />
+          <circle
+            id={`dot-${i}`}
+            cx={22 + i * 33}
+            cy={34}
+            r={8}
+            fill="#457b9d"
+          />
         </g>
       </Fragment>
     )),
@@ -409,6 +415,64 @@ const svg: FixtureGroup = {
         <feTile />
         <feBlend mode="multiply" in2="SourceGraphic" />
       </>,
+    ),
+    filters(
+      "filters: pictures, and an element, where they are put",
+      <feImage href={IMAGES.photo} x={8} y={20} width={20} height={20} />,
+      <feImage
+        href={IMAGES.photo}
+        x={36}
+        width={30}
+        y={12}
+        height={30}
+        preserveAspectRatio="none"
+      />,
+      <>
+        <feImage
+          href="#dot-2"
+          x={-14}
+          y={-14}
+          width={110}
+          height={60}
+          result="dot"
+        />
+        <feBlend in="SourceGraphic" in2="dot" mode="screen" />
+      </>,
+    ),
+    filters(
+      "filters: what a convolution sees past its edges",
+      ...(["none", "duplicate", "wrap"] as const).map((edgeMode, i) => (
+        <feConvolveMatrix
+          key={edgeMode}
+          order={5}
+          kernelMatrix={Array(25).fill(1).join(" ")}
+          edgeMode={edgeMode}
+          x={6 + i * 33}
+          y={16}
+          width={21}
+          height={21}
+        />
+      )),
+    ),
+    page(
+      "see-through letters in a made-up bold",
+      [220, 110],
+      <svg width={220} height={110} fontFamily={SANS} fontWeight={700}>
+        <text x={10} y={42} fontSize={36} fill="#1d3557" fillOpacity={0.4}>
+          Glass
+        </text>
+        <text
+          x={10}
+          y={92}
+          fontSize={36}
+          fill="#a8dadc"
+          stroke="#e63946"
+          strokeOpacity={0.6}
+        >
+          Glass
+        </text>
+      </svg>,
+      { fonts: [REGULAR] },
     ),
   ],
 };

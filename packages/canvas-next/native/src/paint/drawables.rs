@@ -6,7 +6,7 @@ use takumi_core::paint_tree::{
 };
 
 use super::{
-    Painter,
+    Glyph, Painter,
     shapes::{self, blend_mode, color},
 };
 use crate::skia::{BlendMode, Layer, LineCap, LineJoin, Matrix, Paint, Path, Point, Stroke};
@@ -54,12 +54,14 @@ impl Painter<'_, '_> {
                 if let NodeKind::Text { runs, .. } = &self.node(node).kind {
                     let run = &runs[*index];
                     let glyphs = self.glyphs(node, *index, run, (*offset).into());
-                    let stroke = stroke.as_ref().map(Stroke::from).unwrap_or_default();
-                    self.draw_glyphs(
-                        &glyphs,
-                        paint,
-                        &Paint { stroke, blur: *blur, ..Paint::default() },
-                    );
+                    let glyphs: Vec<_> = match stroke {
+                        None => glyphs.iter().map(Glyph::filled).collect(),
+                        Some(stroke) => {
+                            let (stroke, matrix) = (stroke.into(), self.canvas.matrix());
+                            glyphs.iter().map(|glyph| glyph.stroked(&stroke, &matrix)).collect()
+                        }
+                    };
+                    self.draw_glyphs(&glyphs, paint, &Paint { blur: *blur, ..Paint::default() });
                 }
             }
             Drawable::Image { image, rect, clip, sampling, .. } => {
@@ -98,15 +100,17 @@ impl Painter<'_, '_> {
         }
     }
 
-    /// The outlines of a run's glyphs, where the run is in its node but for `offset`.
-    fn glyphs(&mut self, node: usize, index: usize, run: &TextRun, offset: Point) -> Vec<Path> {
+    /// The glyphs of a run, where the run is in its node but for `offset`.
+    fn glyphs(&mut self, node: usize, index: usize, run: &TextRun, offset: Point) -> Vec<Glyph> {
         if let Some(transform) = &run.transform {
             self.canvas.concat(&shapes::matrix(transform));
         }
         let start = Point::new(run.x + offset.x, run.y + offset.y);
 
         (self.tree.glyphs(node, index))
-            .map(|(outline, at)| shapes::path(outline, Point::new(start.x + at.x, start.y + at.y)))
+            .map(|(outline, at)| {
+                Glyph::new(run, outline, Point::new(start.x + at.x, start.y + at.y))
+            })
             .collect()
     }
 

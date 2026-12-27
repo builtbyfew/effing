@@ -73,7 +73,7 @@ class Surface {
 
 class Recorder {
  public:
-  Recorder(float width, float height) { sk.beginRecording(SkRect::MakeWH(width, height)); }
+  explicit Recorder(const Rect& area);
 
   Canvas& recording() { return *sk.getRecordingCanvas(); }
   std::shared_ptr<Picture> finish();
@@ -126,7 +126,7 @@ class Path {
 };
 
 std::unique_ptr<Surface> new_surface(int width, int height);
-std::unique_ptr<Recorder> new_recorder(float width, float height);
+std::unique_ptr<Recorder> new_recorder(const Rect& area);
 
 void save(Canvas& canvas);
 void save_layer(Canvas& canvas, const Layer& layer);
@@ -176,7 +176,7 @@ std::shared_ptr<Filter> displace(std::array<int, 2> channels, float scale, Input
 std::shared_ptr<Filter> dilate(float x, float y, Input input);
 std::shared_ptr<Filter> erode(float x, float y, Input input);
 std::shared_ptr<Filter> shift(Point by, Input input);
-std::shared_ptr<Filter> convolve(const Kernel& kernel, Input input);
+std::shared_ptr<Filter> convolve(const Kernel& kernel, const Rect& area, Input input);
 std::shared_ptr<Filter> light(const Lighting& lighting, Input input);
 std::shared_ptr<Filter> tile(const Rect& from, const Rect& to, Input input);
 std::shared_ptr<Filter> crop(const Rect& to, Input input);

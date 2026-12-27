@@ -1,0 +1,155 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 17:34:21 +0000
+Subject: [PATCH] Make a synthetic bold part of the outlines of its glyphs
+
+
+diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
+index c4ce081c..7d7f409a 100644
+--- a/takumi-core/src/paint_tree/document.rs
++++ b/takumi-core/src/paint_tree/document.rs
+@@ -500,6 +500,10 @@ pub struct TextRun {
+   pub line_height: f32,
+   /// Letter spacing, already applied to the glyph positions.
+   pub letter_spacing: f32,
++  /// How much wider than the outlines of the glyphs a fill of them is, half of it on each side,
++  /// for a bold the font lacks. A stroke gets as much wider.
++  #[serde(skip_serializing_if = "Option::is_none")]
++  pub embolden: Option<f32>,
+   /// Glyph ids positioned from the baseline start.
+   pub glyphs: Vec<PaintGlyph>,
+   /// Present when `text-fit` scales the line; applies on top of the node's transform.
+diff --git a/takumi-core/src/paint_tree/record.rs b/takumi-core/src/paint_tree/record.rs
+index 164a38af..75b261cd 100644
+--- a/takumi-core/src/paint_tree/record.rs
++++ b/takumi-core/src/paint_tree/record.rs
+@@ -511,7 +511,7 @@ impl Recorder {
+   ) {
+     for phase in run.glyph_run.brush.paint_order.text_phases() {
+       match phase {
+-        PaintPhase::Fill => self.record_glyph_fill(run, index, style, frame),
++        PaintPhase::Fill => self.record_glyph_fill(run, index, frame),
+         PaintPhase::Stroke => {
+           if let Some((stroke, color)) = self.text_stroke(run, style) {
+             self.glyphs(
+@@ -529,30 +529,13 @@ impl Recorder {
+     }
+   }
+ 
+-  /// Records `run`'s glyph fills, with any faux bold, color layers, and bitmaps.
+-  fn record_glyph_fill(
+-    &mut self,
+-    run: &PositionedInlineRun,
+-    index: usize,
+-    style: &SizedFontStyle,
+-    frame: BoxFrame,
+-  ) {
++  /// Records `run`'s glyph fills, with any color layers and bitmaps. Its faux bold is the run's.
++  fn record_glyph_fill(&mut self, run: &PositionedInlineRun, index: usize, frame: BoxFrame) {
+     let brush = &run.glyph_run.brush;
+-    let join = style.parent.misc_inherited_data.stroke_linejoin;
+     let origin = PaintPoint { x: 0.0, y: 0.0 };
+ 
+     if let Some(color) = self.visible(brush.color) {
+       self.glyphs(self.role, index, Paint::Color { color }, origin, 0.0, None);
+-      if let Some(embolden) = run.embolden(frame.layout) {
+-        self.glyphs(
+-          self.role,
+-          index,
+-          Paint::Color { color },
+-          origin,
+-          0.0,
+-          Some(Stroke::outline(embolden, join)),
+-        );
+-      }
+     }
+ 
+     for glyph in run.placed_glyphs(frame.layout) {
+diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
+index 988c5087..d91e1310 100644
+--- a/takumi-core/src/paint_tree/walk.rs
++++ b/takumi-core/src/paint_tree/walk.rs
+@@ -634,6 +634,7 @@ impl Walker {
+           font_size: shaped.font_size,
+           line_height: shaped.metrics.line_height,
+           letter_spacing: style.letter_spacing,
++          embolden: run.embolden(layout),
+           glyphs: shaped
+             .glyphs
+             .iter()
+diff --git a/takumi-core/src/svg/layout/text/paint.rs b/takumi-core/src/svg/layout/text/paint.rs
+index a9adcd77..bebce609 100644
+--- a/takumi-core/src/svg/layout/text/paint.rs
++++ b/takumi-core/src/svg/layout/text/paint.rs
+@@ -396,7 +396,7 @@ impl TextPainter<'_> {
+       .zip(element.fill.as_ref())
+       .map(|(width, fill)| Stroke {
+         paint: fill.paint.clone(),
+-        opacity: fill.opacity,
++        opacity: 1.0,
+         width,
+         miter_limit: BOLD_MITER_LIMIT,
+         cap: LineCap::Butt,
+@@ -417,11 +417,17 @@ impl TextPainter<'_> {
+     self.flush(span, outlines);
+ 
+     let (visible, stroke_first) = (element.visible, element.stroke_first);
++    // Skia makes the stroke of a bold wider, rather than stroke what is already bold.
++    let extra = bold.as_ref().map_or(0.0, |bold| bold.width);
++    let stroke = element.stroke.clone().map(|stroke| Stroke {
++      width: stroke.width + extra,
++      ..stroke
++    });
+ 
+     self.push(
+       visible,
+       None,
+-      element.stroke.clone().filter(|_| stroke_first),
++      stroke.clone().filter(|_| stroke_first),
+       stroke_first,
+       path.clone(),
+     );
+@@ -430,18 +436,39 @@ impl TextPainter<'_> {
+       self.push(visible, Some(fill), None, false, place(&layer, transform));
+     }
+ 
+-    let fill = element.text_fill().filter(|_| bold.is_some());
+-
+-    self.push(visible, fill, bold, stroke_first, path.clone());
++    if let Some((fill, bold)) = element.text_fill().zip(bold) {
++      self.paint_bold(visible, fill, bold, path.clone());
++    }
+     self.push(
+       visible,
+       None,
+-      element.stroke.clone().filter(|_| !stroke_first),
++      stroke.filter(|_| !stroke_first),
+       stroke_first,
+       path,
+     );
+   }
+ 
++  /// Paints `path` and the stroke that makes it bold as one: the fill's opacity is for the two of
++  /// them together, so that it doesn't show where they overlap.
++  fn paint_bold(&mut self, visible: bool, fill: Fill, bold: Stroke, path: Vec<PathCommand>) {
++    let opacity = fill.opacity;
++    let opaque = Fill {
++      opacity: 1.0,
++      ..fill
++    };
++    let outside = self.objects.len();
++
++    self.push(visible, Some(opaque), Some(bold), false, path);
++    if opacity < 1.0 {
++      let mut group = Container::new(self.abs_transform);
++
++      group.opacity = opacity;
++      group.children = self.objects.split_off(outside);
++      group.finish();
++      self.objects.push(LayoutObject::Container(Box::new(group)));
++    }
++  }
++
+   /// Paints the bitmap `glyph` in the span's fill opacity, as Skia draws a color glyph.
+   fn paint_bitmap(&mut self, span: &LaidOutSpan<'_>, glyph: &ResolvedGlyph, transform: Affine) {
+     let ResolvedGlyph::Bitmap(bitmap) = glyph else {

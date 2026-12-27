@@ -9,7 +9,8 @@ use takumi_core::svg_filter::{
 
 use super::{shapes::color, svg};
 use crate::skia::{
-    BlendMode, Color, Filter, Kernel, LightKind, Lighting, Picture, Point, Shader, Spread, filter,
+    BlendMode, Color, Filter, Kernel, LightKind, Lighting, Matrix, Picture, Point, Shader, Spread,
+    filter,
 };
 
 type Colors = takumi_core::style::Color;
@@ -56,6 +57,7 @@ impl Colored {
 impl Graph<'_> {
     fn apply(&self, primitive: &Primitive) -> Colored {
         let mut space = primitive.color_space;
+        let crop = self.filter.crop(primitive).into();
         let input = |input: &Input| self.input(input).to(space);
         let in_space = |flat: Colors, opacity: f32| match space {
             ColorSpace::Srgb => color(flat.0, opacity),
@@ -89,7 +91,9 @@ impl Graph<'_> {
                     }
                 }
             }
-            Kind::ConvolveMatrix(matrix) => filter::convolve(&matrix.into(), &input(&matrix.input)),
+            Kind::ConvolveMatrix(matrix) => {
+                filter::convolve(&matrix.into(), &crop, &input(&matrix.input))
+            }
             Kind::DisplacementMap(DisplacementMap {
                 input1,
                 input2,
@@ -121,8 +125,9 @@ impl Graph<'_> {
             }
             Kind::Image(ops) => {
                 space = ColorSpace::Srgb;
-                let region = self.filter.region;
-                let picture = Picture::record(region.right, region.bottom, |canvas| {
+                let start = primitive.subregion;
+                let picture = Picture::record(&crop, |canvas| {
+                    canvas.concat(&Matrix::translation(start.left, start.top));
                     svg::draw(canvas, ops);
                 });
                 filter::picture(&picture)
@@ -154,10 +159,7 @@ impl Graph<'_> {
                 };
                 filter::light(&lighting, &input(&surface.input))
             }
-            Kind::Tile { input: of } => {
-                let to = self.filter.crop(primitive);
-                filter::tile(&self.region(of).into(), &to.into(), &input(of))
-            }
+            Kind::Tile { input: of } => filter::tile(&self.region(of).into(), &crop, &input(of)),
             Kind::Turbulence(noise) => {
                 let area = primitive.subregion;
                 let tile = Point::new(area.right - area.left, area.bottom - area.top);
@@ -172,7 +174,7 @@ impl Graph<'_> {
             }
         };
 
-        Colored { filter: filter::crop(&self.filter.crop(primitive).into(), &result), space }
+        Colored { filter: filter::crop(&crop, &result), space }
     }
 
     fn input(&self, input: &Input) -> Colored {

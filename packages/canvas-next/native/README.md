@@ -54,5 +54,6 @@ They are in `patches/`, applied in order when Takumi is fetched. Each is as smal
 | `14-mask-composite`     | CSS `mask-composite`                                                                                                       |
 | `15-font-bytes`         | Lets us look into a WOFF2 file, to refuse a font that is made of pictures                                                  |
 | `16-first-font-metrics` | How high a line of text is in its first font, for `measureText` and `textBaseline`                                         |
+| `17-synthetic-bold`     | A bold that the font lacks is part of the letters, not a stroke over them, which shows when they are see-through           |
 
 To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

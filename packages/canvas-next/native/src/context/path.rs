@@ -276,9 +276,10 @@ impl CanvasPath {
         self.path.close();
     }
 
-    /// The radii go clockwise from the corner at `x`, `y`.
-    pub fn round_rect(&mut self, numbers: [f64; 4], radii: [[f64; 2]; 4]) -> Result<()> {
-        let Some(numbers) = self.points(numbers) else { return Ok(()) };
+    /// The radii go clockwise from the corner at `x`, `y`. It starts at the top left, whichever
+    /// corner that is, and so does what is drawn after it.
+    pub fn round_rect(&mut self, sides: [f64; 4], radii: [[f64; 2]; 4]) -> Result<()> {
+        let Some(numbers) = self.points(sides) else { return Ok(()) };
         let mut corners = [Point::default(); 4];
         for (corner, radius) in corners.iter_mut().zip(radii) {
             let Some([x, y]) = finite(radius) else { return Ok(()) };
@@ -287,6 +288,10 @@ impl CanvasPath {
         }
 
         let [_, _, width, height] = numbers;
+        if width == 0.0 || height == 0.0 {
+            self.rect(sides);
+            return Ok(());
+        }
         if width < 0.0 {
             corners = [1, 0, 3, 2].map(|i| corners[i]);
         }

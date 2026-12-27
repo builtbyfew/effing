@@ -191,9 +191,11 @@ void Surface::read(int x, int y, Pixels& pixels) { sk->readPixels(pixmap(pixels)
 
 void Surface::write(int x, int y, const Pixels& pixels) { sk->writePixels(pixmap(pixels), x, y); }
 
-std::unique_ptr<Recorder> new_recorder(float width, float height) {
-  return std::make_unique<Recorder>(width, height);
+std::unique_ptr<Recorder> new_recorder(const Rect& area) {
+  return std::make_unique<Recorder>(area);
 }
+
+Recorder::Recorder(const Rect& area) { sk.beginRecording(to_sk(area)); }
 
 std::shared_ptr<Picture> Recorder::finish() {
   return shared<Picture>(sk.finishRecordingAsPicture());
@@ -455,11 +457,11 @@ std::shared_ptr<Filter> shift(Point by, Input input) {
   return shared<Filter>(SkImageFilters::Offset(by.x, by.y, to_sk(input)));
 }
 
-std::shared_ptr<Filter> convolve(const Kernel& kernel, Input input) {
+std::shared_ptr<Filter> convolve(const Kernel& kernel, const Rect& area, Input input) {
   return shared<Filter>(SkImageFilters::MatrixConvolution(
       {kernel.columns, kernel.rows}, kernel.weights.data(), kernel.gain, kernel.bias,
       {kernel.target_column, kernel.target_row}, to_sk(kernel.edge), kernel.alpha_too,
-      to_sk(input)));
+      to_sk(input), to_sk(area)));
 }
 
 std::shared_ptr<Filter> light(const Lighting& light, Input input) {

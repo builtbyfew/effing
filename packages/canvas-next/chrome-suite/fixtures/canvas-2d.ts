@@ -1,6 +1,6 @@
 import { drawing } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
-import { MONO, SANS_FACES } from "../fonts.ts";
+import { MONO, REGULAR, SANS_FACES } from "../fonts.ts";
 
 const canvas2d: FixtureGroup = {
   name: "canvas 2d",
@@ -69,6 +69,19 @@ const canvas2d: FixtureGroup = {
           4,
         );
         ctx.fill();
+      }
+    }),
+    drawing("rounded rectangles without a size", [220, 60], (ctx) => {
+      ctx.lineWidth = 6;
+      for (const [x, y, width, height] of [
+        [10, 15, 60, 0],
+        [90, 10, 0, 40],
+        [130, 30, 0, 0],
+      ] as const) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, 8);
+        ctx.lineTo(x + 40, 50);
+        ctx.stroke();
       }
     }),
     drawing("fill rules and self-crossing paths", [220, 110], (ctx) => {
@@ -408,6 +421,18 @@ const canvas2d: FixtureGroup = {
       ctx.lineWidth = 2;
       ctx.strokeText("Stroked", 10, 105);
     }),
+    drawing(
+      "see-through text in a made-up bold",
+      [260, 110],
+      (ctx) => {
+        ctx.font = 'bold 48px "Suite Sans"';
+        ctx.fillStyle = "#1d3557";
+        ctx.globalAlpha = 0.4;
+        ctx.fillText("Filled", 10, 48);
+        ctx.strokeText("Stroked", 10, 98);
+      },
+      [REGULAR],
+    ),
     drawing("text with letter spacing and a shadow", [260, 80], (ctx) => {
       ctx.font = '700 24px "Suite Sans"';
       ctx.letterSpacing = "6px";

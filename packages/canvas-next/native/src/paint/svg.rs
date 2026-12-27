@@ -148,8 +148,8 @@ fn paint(paint: &SvgOpPaint, opacity: f32) -> Paint {
                 .radial(((*focal).into(), *focal_radius), ((*center).into(), *radius))
         }
         SvgOpPaint::Pattern { ops, transform, width, height } => {
-            Picture::record(*width, *height, |canvas| draw(canvas, ops))
-                .shader(&Rect::sized(0.0, 0.0, *width, *height), &(*transform).into())
+            let tile = Rect::sized(0.0, 0.0, *width, *height);
+            Picture::record(&tile, |canvas| draw(canvas, ops)).shader(&tile, &(*transform).into())
         }
     };
 

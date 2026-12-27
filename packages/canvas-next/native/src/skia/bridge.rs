@@ -232,7 +232,7 @@ pub mod ffi {
         /// Replaces the pixels at `x`, `y`.
         fn write(self: Pin<&mut Surface>, x: i32, y: i32, pixels: &Pixels);
 
-        fn new_recorder(width: f32, height: f32) -> UniquePtr<Recorder>;
+        fn new_recorder(area: &Rect) -> UniquePtr<Recorder>;
         fn recording(self: Pin<&mut Recorder>) -> Pin<&mut Canvas>;
         fn finish(self: Pin<&mut Recorder>) -> SharedPtr<Picture>;
 
@@ -373,7 +373,8 @@ pub mod ffi {
         fn dilate(x: f32, y: f32, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
         fn erode(x: f32, y: f32, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
         fn shift(by: Point, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
-        fn convolve(kernel: &Kernel, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
+        /// What is outside `area` follows from the edge of the kernel.
+        fn convolve(kernel: &Kernel, area: &Rect, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
         /// Lights a surface that is as high as the input is opaque.
         fn light(lighting: &Lighting, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
         fn tile(from: &Rect, to: &Rect, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;

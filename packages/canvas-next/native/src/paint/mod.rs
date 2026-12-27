@@ -9,6 +9,7 @@ mod bounds;
 mod drawables;
 mod effects;
 mod fills;
+mod glyph;
 mod shapes;
 mod svg;
 mod svg_filters;
@@ -17,7 +18,8 @@ use takumi_core::paint_tree::{DrawPart, Drawable, NodeKind, PaintNode, PaintStep
 
 pub use self::{
     effects::{css_filter, unknown_filter},
-    shapes::{color, matrix, path},
+    glyph::Glyph,
+    shapes::{color, matrix},
     svg::draw as draw_svg,
 };
 use crate::{

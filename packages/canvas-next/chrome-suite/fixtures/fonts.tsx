@@ -43,6 +43,15 @@ const group: FixtureGroup = {
     lines("only a bold face", weights(100, 400, 700), [BOLD]),
     lines("bold made from a regular face", weights(400, 700), [REGULAR]),
     lines(
+      "a made-up bold that is see-through, and with a shadow and a stroke",
+      [
+        { color: "#1d355766" },
+        { textShadow: "4px 4px 0 #ffb703" },
+        { WebkitTextStroke: "1px #e63946" },
+      ].map((style) => ({ ...style, fontWeight: 700 })),
+      [REGULAR],
+    ),
+    lines(
       "italic made from an upright face",
       [{}, { fontStyle: "italic" }],
       [REGULAR],

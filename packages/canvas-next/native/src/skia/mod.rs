@@ -531,9 +531,9 @@ impl Shader {
 }
 
 impl Picture {
-    /// Records what `draw` draws in the rectangle from 0, 0.
-    pub fn record(width: f32, height: f32, draw: impl FnOnce(&mut Canvas)) -> SharedPtr<Self> {
-        let mut recorder = ffi::new_recorder(width, height);
+    /// Records what `draw` draws in `area`.
+    pub fn record(area: &Rect, draw: impl FnOnce(&mut Canvas)) -> SharedPtr<Self> {
+        let mut recorder = ffi::new_recorder(area);
         draw(&mut Canvas(recorder.pin_mut().recording()));
         recorder.pin_mut().finish()
     }

@@ -191,14 +191,13 @@ impl Context {
         let state = self.state();
         let start = Point::new(x / squeeze + state.start_of(&line), y + state.baseline_of(&line));
         let placed = |mut outline: Path| {
-            outline.transform(&Matrix::translation(start.x, start.y));
+            outline.offset(start);
             outline
         };
 
-        // Skia only comes near to the shape of a thin stroke. That shows in text.
         let stroke = mem::take(&mut paint.stroke);
         let glyphs = line.glyphs.iter().map(|glyph| match stroke.width {
-            0.0 => placed(glyph.clone()),
+            0.0 => placed(glyph.filled()),
             _ => placed(glyph.stroked(&stroke, &matrix)),
         });
         let glyphs: Vec<_> = glyphs.collect();

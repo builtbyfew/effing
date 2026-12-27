@@ -135,7 +135,7 @@ impl<'a> Painter<'a, '_> {
         let Self { tree, pictures, .. } = *self;
         let whole = Rect::sized(0.0, 0.0, tile.width(), tile.height());
 
-        Picture::record(whole.right, whole.bottom, |canvas| {
+        Picture::record(&whole, |canvas| {
             let mut painter = Painter { canvas, tree, pictures, origin: Matrix::IDENTITY };
             painter.fill_with_tile(&Path::rect(&whole), paint, &whole);
         })

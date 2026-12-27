@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { loadImage } from "../image.ts";
 import { flatten } from "./elements.ts";
 import type { PlainElement } from "./elements.ts";
-import { emojiUrl } from "./emoji.ts";
+import { emojiUrls } from "./emoji.ts";
 import type { EmojiStyle } from "./emoji.ts";
 
 /** Images that are loaded or on their way, by URL. */
@@ -37,7 +37,8 @@ export async function layOut(
 ): Promise<Scene> {
   const { width, height, userAgent } = options;
   const { emoji: style = "twemoji", imageCache = new Map() } = options;
-  if (!(width > 0 && height > 0)) {
+  const urlOf = style === "none" ? undefined : emojiUrls(style);
+  if (![width, height].every((size) => size > 0 && size < Infinity)) {
     throw new Error(`Can't lay out in a box of ${width} by ${height} pixels`);
   }
   const page: PlainElement = {
@@ -48,12 +49,11 @@ export async function layOut(
   const scene = new Scene(JSON.stringify(page), width, height, fonts);
 
   // Without pictures for them, `layOut` has the error.
-  const emoji = style === "none" ? [] : scene.neededEmoji;
+  const emoji = urlOf ? scene.neededEmoji : [];
   await Promise.all([
-    ...emoji.map(async (emoji) => {
-      const url = emojiUrl(style as EmojiStyle, emoji);
-      scene.addEmoji(emoji, await loadOnce(url, emojiCache));
-    }),
+    ...emoji.map(async (emoji) =>
+      scene.addEmoji(emoji, await loadOnce(urlOf!(emoji), emojiCache)),
+    ),
     ...scene.neededPictures.map(async (url) =>
       scene.addPicture(url, await loadOnce(url, imageCache, userAgent)),
     ),

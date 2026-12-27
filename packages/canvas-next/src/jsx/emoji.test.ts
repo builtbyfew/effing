@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { emojiUrl } from "./emoji.ts";
+import { emojiUrls } from "./emoji.ts";
 import type { EmojiStyle } from "./emoji.ts";
 
 /** The names that each style has its pictures under. */
 const nameOf = (style: EmojiStyle, emoji: string) =>
-  emojiUrl(style, emoji).split("/").at(-1);
+  emojiUrls(style)(emoji).split("/").at(-1);
 
-describe("emojiUrl", () => {
+describe("emojiUrls", () => {
   it.each([
     ["🏡", "1f3e1.svg", "1F3E1.svg"],
     ["❤️", "2764.svg", "2764.svg"],
@@ -25,5 +25,9 @@ describe("emojiUrl", () => {
 
   it("names Fluent emoji by themselves", () => {
     expect(nameOf("fluent", "❤")).toBe(`${encodeURIComponent("❤️")}_color.svg`);
+  });
+
+  it("says which styles there are", () => {
+    expect(() => emojiUrls("apple" as EmojiStyle)).toThrow("only twemoji");
   });
 });

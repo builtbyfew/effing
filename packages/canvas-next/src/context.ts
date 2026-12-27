@@ -9,9 +9,8 @@ import type {
 import { Canvas } from "./canvas.ts";
 import { ImageData, partOf } from "./image-data.ts";
 import { DOMMatrix } from "./matrix.ts";
-import { checkSize, whole } from "./size.ts";
+import { checkSize, wholePixels } from "./size.ts";
 
-type Rectangle = [x: number, y: number, width: number, height: number];
 type FillRule = "nonzero" | "evenodd";
 
 /**
@@ -140,17 +139,21 @@ export class CanvasRenderingContext2D extends Context {
   createImageData(like: ImageData): ImageData;
   createImageData(size: number | ImageData, height = 0): ImageData {
     if (typeof size !== "number") return new ImageData(size.width, size.height);
-    const [across, down] = whole(size, height);
-    return new ImageData(Math.abs(across!), Math.abs(down!));
+    return new ImageData(
+      Math.abs(Math.trunc(size)),
+      Math.abs(Math.trunc(height)),
+    );
   }
 
-  getImageData(...rectangle: Rectangle): ImageData {
-    let [x, y, width, height] = whole(...rectangle) as Rectangle;
-    if (width < 0) [x, width] = [x + width, -width];
-    if (height < 0) [y, height] = [y + height, -height];
-    checkSize("ImageData", width, height);
-    const data = native.readPixels(this, x, y, width, height);
-    return new ImageData(data, width, height);
+  /** With a negative size the rectangle goes to the left, or up. */
+  getImageData(x: number, y: number, width: number, height: number): ImageData {
+    const [across, down] = [Math.trunc(width), Math.trunc(height)];
+    const size = [Math.abs(across), Math.abs(down)] as const;
+    checkSize("ImageData", ...size);
+
+    const left = wholePixels(x) + Math.min(across, 0);
+    const top = wholePixels(y) + Math.min(down, 0);
+    return new ImageData(native.readPixels(this, left, top, ...size), ...size);
   }
 
   /** Puts pixels in place of what is there, or only those in a part of `image`. */
@@ -163,28 +166,29 @@ export class CanvasRenderingContext2D extends Context {
     partWidth = image.width,
     partHeight = image.height,
   ): void {
-    const rectangle = whole(partX, partY, partWidth, partHeight) as Rectangle;
-    const part = partOf(image, ...rectangle);
+    const part = partOf(
+      image,
+      wholePixels(partX),
+      wholePixels(partY),
+      wholePixels(partWidth),
+      wholePixels(partHeight),
+    );
     if (!part) return;
     const { data, width, height } = part.image;
-    const [left, top] = whole(x, y);
-    native.writePixels(
-      this,
-      data,
-      left! + part.x,
-      top! + part.y,
-      width,
-      height,
-    );
+    const [left, top] = [wholePixels(x) + part.x, wholePixels(y) + part.y];
+    native.writePixels(this, data, left, top, width, height);
   }
 }
 
 type MatrixArguments = [MatrixInit?] | number[];
 
-function toMatrix([first, ...more]: MatrixArguments): MatrixInit {
-  return typeof first === "number"
-    ? new DOMMatrix([first, ...(more as number[])])
-    : (first ?? {});
+function toMatrix([first = {}, ...more]: MatrixArguments): MatrixInit {
+  if (typeof first === "number") {
+    return new DOMMatrix([first, ...(more as number[])]);
+  }
+  // Else a list of numbers would be a matrix without any.
+  const isMatrix = typeof first === "object" && !("length" in first);
+  return isMatrix ? first : new DOMMatrix(first as number[]);
 }
 
 /** The arguments of a method that can start with a path: `undefined` when it doesn't. */

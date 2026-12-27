@@ -26,7 +26,7 @@ function add(
 ): void {
   if (node == null || typeof node === "boolean" || node === "") return;
 
-  if (typeof node === "string" || typeof node === "number") {
+  if (["string", "number", "bigint"].includes(typeof node)) {
     // Half of a surrogate pair is no character: U+FFFD, as in a browser.
     const text = String(node).toWellFormed();
     // Texts next to each other are one text, that can wrap anywhere.
@@ -76,6 +76,9 @@ function plain(tag: string, props: Props, inSvg: boolean): PlainElement {
       isSvg ? svgAttribute(name) : (RENAMED[name] ?? name),
       value === true ? "" : String(value),
     ]);
+  if (typeof (style ?? {}) !== "object") {
+    throw new Error(`A style has to be an object: ${inspect(style)}`);
+  }
   const styles = Object.entries(style ?? {}).filter(([name, value]) =>
     isStyle(name, value),
   );

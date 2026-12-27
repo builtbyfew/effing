@@ -85,10 +85,10 @@ impl Shadow {
         self.blur / 2.0
     }
 
-    /// Adds the shadow to what comes out of `input`, or puts it in its place.
-    pub fn filter(&self, alone: bool, input: &SharedPtr<Filter>) -> SharedPtr<Filter> {
+    /// The shadow of what comes out of `input`, in its place.
+    pub fn alone(&self, input: &SharedPtr<Filter>) -> SharedPtr<Filter> {
         let blur = Point::new(self.deviation(), self.deviation());
-        filter::drop_shadow(self.offset, blur, self.color.into(), alone, input)
+        filter::drop_shadow(self.offset, blur, self.color.into(), true, input)
     }
 }
 

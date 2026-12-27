@@ -1,8 +1,8 @@
 import { Scene } from "@effing/canvas-native";
 import type { Fonts } from "@effing/canvas-native";
+import { createElement } from "react";
 import type { CSSProperties } from "react";
 import { flatten } from "./elements.ts";
-import type { PlainElement } from "./elements.ts";
 
 export interface FitTextOptions {
   text: string;
@@ -23,10 +23,16 @@ export interface FitTextOptions {
 
 /**
  * The largest font size, in whole pixels, at which a text fits in a box. Gives
- * `minFontSize` when it doesn't fit at that size either.
+ * `minFontSize` when it doesn't fit at that size either. It loads no pictures,
+ * so every character has to be in the fonts, emoji too.
  */
 export function findLargestUsableFontSize(options: FitTextOptions): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;
+  if (!(minFontSize <= maxFontSize)) {
+    throw new Error(
+      `There is no font size from ${minFontSize} to ${maxFontSize}`,
+    );
+  }
   let fits = Math.ceil(minFontSize);
   let tooLarge = Math.floor(maxFontSize) + 1;
 
@@ -42,11 +48,10 @@ function fitsAt(
   fontSize: number,
   { text, fonts, style, maxWidth, maxHeight }: FitTextOptions,
 ): boolean {
-  const element: PlainElement = {
-    tag: "div",
-    style: { ...(style as PlainElement["style"]), fontSize, width: maxWidth },
-    children: flatten(text),
-  };
+  const size = { fontSize, width: maxWidth };
+  const [element] = flatten(
+    createElement("div", { style: { ...style, ...size } }, text),
+  );
   const scene = new Scene(JSON.stringify(element), maxWidth, maxHeight, fonts);
   scene.layOut();
   const [box, ...lines] = scene.boxes();

@@ -16,6 +16,7 @@ use takumi_core::{
 };
 
 use crate::{
+    context::{Direction, FontKerning, Keyword},
     error,
     fonts::Fonts,
     image::Pictures,
@@ -30,10 +31,10 @@ pub struct TextStyle {
     pub font: String,
     pub letter_spacing: String,
     pub word_spacing: String,
-    pub kerning: &'static str,
+    pub kerning: FontKerning,
     pub stretch: String,
     pub caps: String,
-    pub direction: &'static str,
+    pub direction: Direction,
 }
 
 impl Default for TextStyle {
@@ -42,10 +43,10 @@ impl Default for TextStyle {
             font: "10px sans-serif".into(),
             letter_spacing: "0px".into(),
             word_spacing: "0px".into(),
-            kerning: "auto",
+            kerning: FontKerning::Auto,
             stretch: "normal".into(),
             caps: "normal".into(),
-            direction: "ltr",
+            direction: Direction::LeftToRight,
         }
     }
 }
@@ -76,8 +77,8 @@ impl TextStyle {
             ("fontVariantCaps", &self.caps),
             ("letterSpacing", &self.letter_spacing),
             ("wordSpacing", &self.word_spacing),
-            ("fontKerning", self.kerning),
-            ("direction", self.direction),
+            ("fontKerning", self.kerning.write()),
+            ("direction", self.direction.write()),
         ])
     }
 }
@@ -91,9 +92,14 @@ pub fn check(property: &str, value: &str) -> Result<Style> {
         StyleDeclaration::CssWideKeyword(..)
         | StyleDeclaration::Deferred(..)
         | StyleDeclaration::VarRef(..) => false,
-        StyleDeclaration::FontSize(FontSize::Length(length))
-        | StyleDeclaration::LetterSpacing(length)
-        | StyleDeclaration::WordSpacing(length) => is_absolute(length),
+        StyleDeclaration::FontSize(size) => match size {
+            FontSize::Length(size) => is_absolute(size) || matches!(size, Length::Rem(_)),
+            FontSize::Larger | FontSize::Smaller => false,
+            _ => true,
+        },
+        StyleDeclaration::LetterSpacing(space) | StyleDeclaration::WordSpacing(space) => {
+            is_absolute(space) || matches!(space, Length::Em(_))
+        }
         _ => true,
     };
 
@@ -103,24 +109,9 @@ pub fn check(property: &str, value: &str) -> Result<Style> {
     Err(error(format!("This can't be the {property} of a context: {value:?}")))
 }
 
-/// Whether a length needs no more to be known than the font.
 fn is_absolute(length: &Length) -> bool {
     use Length::*;
-    matches!(
-        length,
-        Px(_)
-            | Pt(_)
-            | Pc(_)
-            | In(_)
-            | Cm(_)
-            | Mm(_)
-            | Q(_)
-            | Em(_)
-            | Rem(_)
-            | Ex(_)
-            | Ch(_)
-            | Cap(_)
-    )
+    matches!(length, Px(_) | Pt(_) | Pc(_) | In(_) | Cm(_) | Mm(_) | Q(_))
 }
 
 fn css<'a>(properties: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<Style> {

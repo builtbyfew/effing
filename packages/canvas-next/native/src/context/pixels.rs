@@ -120,7 +120,8 @@ fn within(size: Point, from: &Rect, to: &Rect) -> Option<(Rect, Rect)> {
         right: from.right.min(size.x),
         bottom: from.bottom.min(size.y),
     };
-    if inside.width() <= 0.0 || inside.height() <= 0.0 {
+    let seen = inside.width() > 0.0 && inside.height() > 0.0;
+    if !seen || to.width() == 0.0 || to.height() == 0.0 {
         return None;
     }
     let across = |x: f32| to.left + (x - from.left) * to.width() / from.width();

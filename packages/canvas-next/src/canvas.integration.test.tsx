@@ -11,7 +11,7 @@ import {
   loadImage,
   renderReactElement,
 } from "./index.ts";
-import type { Fonts } from "./index.ts";
+import type { Fonts, MatrixInit } from "./index.ts";
 
 const SQUARE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#00f"/></svg>`,
@@ -104,7 +104,7 @@ describe("fonts", () => {
   it("only takes text styles that say all there is to know", () => {
     const ctx = newContext();
     ctx.font = "20px sans-serif";
-    const fonts = ["inherit", "20px var(--x)", "5vw A", "20px A !important"];
+    const fonts = ["inherit", "20px var(--x)", "2em A", "20px A !important"];
     for (const font of fonts) {
       expect(() => (ctx.font = font)).toThrow("font of a context");
     }
@@ -230,8 +230,10 @@ describe("JSX", () => {
   });
 
   it("fails on a size that isn't one", async () => {
-    const drawing = renderReactElement(newContext(), <p />, { width: NaN });
-    await expect(drawing).rejects.toThrow("NaN by 100");
+    for (const width of [NaN, 0, Infinity]) {
+      const drawing = renderReactElement(newContext(), <p />, { width });
+      await expect(drawing).rejects.toThrow(`${width} by 100`);
+    }
   });
 
   it("draws an emoji that no font has as a picture", async () => {
@@ -375,6 +377,25 @@ describe("the context", () => {
     expect(colorAt(ctx, 50, 50)[3]).toBe(255);
   });
 
+  it("takes a list of numbers for a matrix, and no CSS", () => {
+    const ctx = newContext();
+    ctx.setTransform([2, 0, 0, 2, 0, 0] as MatrixInit);
+    expect(ctx.getTransform().a).toBe(2);
+    const css = "scale(2)" as MatrixInit;
+    expect(() => ctx.setTransform(css)).toThrow("not of CSS");
+  });
+
+  it("leaves the canvas alone when there is nothing to draw", () => {
+    const ctx = newContext();
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.globalCompositeOperation = "copy";
+    ctx.fill();
+    ctx.fillRect(5, 5, 0, 0);
+    ctx.scale(0, 0);
+    ctx.fillRect(5, 5, 10, 10);
+    expect(colorAt(ctx, 50, 50)).toEqual([0, 0, 0, 255]);
+  });
+
   it("refuses to draw what isn't a picture", () => {
     const pixels = new ImageData(1, 1);
     expect(() => newContext().drawImage(pixels, 0, 0)).toThrow("Only an image");
@@ -383,7 +404,10 @@ describe("the context", () => {
   it("refuses a size that isn't one", () => {
     expect(() => createCanvas(0, 10)).toThrow("width of a canvas");
     expect(() => createCanvas(10, 1.5)).toThrow("1.5");
-    expect(() => createCanvas(2 ** 32 + 10, 1)).toThrow("4294967306");
+    expect(() => createCanvas(2 ** 32 + 10, 1)).toThrow("too large");
+    const ctx = newContext();
+    expect(() => ctx.createImageData(Infinity, 1)).toThrow("Infinity");
+    expect(() => ctx.getImageData(0, 0, NaN, 1)).toThrow("NaN");
   });
 });
 
@@ -471,6 +495,8 @@ describe("findLargestUsableFontSize", () => {
   it("stays between the sizes it is given", () => {
     const small = { ...box, fonts, maxWidth: 5, minFontSize: 8 };
     expect(findLargestUsableFontSize(small)).toBe(8);
+    const none = { ...box, fonts, minFontSize: NaN };
+    expect(() => findLargestUsableFontSize(none)).toThrow("NaN");
     const large = { ...box, fonts, maxFontSize: 12.5 };
     expect(findLargestUsableFontSize(large)).toBe(12);
   });

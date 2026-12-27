@@ -24,14 +24,14 @@ const URLS: Record<EmojiStyle, (emoji: string) => string> = {
     `${CDN}/gh/shuding/fluentui-emoji-unicode/assets/${encodeURIComponent(emoji)}_flat.svg`,
 };
 
-/** Where the picture of an emoji is. */
-export function emojiUrl(style: EmojiStyle, emoji: string): string {
+/** Gives, for a style, where the picture of an emoji is. */
+export function emojiUrls(style: EmojiStyle): (emoji: string) => string {
   const urlOf = URLS[style];
   if (!urlOf) {
     const styles = Object.keys(URLS).join(", ");
     throw new Error(`There are no emoji called ${style}, only ${styles}`);
   }
-  return urlOf(inFull(emoji));
+  return (emoji) => urlOf(inFull(emoji));
 }
 
 /**

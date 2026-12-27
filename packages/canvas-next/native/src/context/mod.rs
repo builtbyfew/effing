@@ -16,6 +16,7 @@ mod styles;
 mod text;
 mod transform;
 
+pub use self::keywords::{Direction, FontKerning, Keyword};
 use napi::{Env, Result, bindgen_prelude::ObjectFinalize};
 use napi_derive::napi;
 
@@ -152,7 +153,9 @@ impl Context {
 
     #[napi]
     pub fn fill_rect(&mut self, x: f64, y: f64, width: f64, height: f64) {
-        if let Some(numbers) = finite([x, y, width, height]) {
+        if let Some(numbers) = finite([x, y, width, height])
+            && (width, height) != (0.0, 0.0)
+        {
             self.fill_path(Path::rect(&rect(numbers)));
         }
     }
@@ -191,6 +194,9 @@ impl Context {
     }
 
     fn fill_path(&mut self, path: Path) {
+        if path.is_empty() {
+            return;
+        }
         let paint = self.state().fill_paint();
         self.compose(&Drawing::Paths(&[path], paint));
     }

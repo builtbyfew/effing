@@ -1,6 +1,6 @@
 //! Paths: `Path2D`, and the methods that a context has in common with it.
 
-use std::f64::consts::TAU;
+use std::f32::consts::TAU;
 
 use napi::{Either, Result, bindgen_prelude::ClassInstance};
 use napi_derive::napi;
@@ -261,7 +261,7 @@ impl CanvasPath {
             radii: Point::new(radius_x, radius_y),
             rotation: rotation.to_degrees(),
         };
-        self.path.add_arc(&ellipse, start.to_degrees(), sweep(angles, back).to_degrees() as f32);
+        self.path.add_arc(&ellipse, start.to_degrees(), sweep(angles, back).to_degrees());
         Ok(())
     }
 
@@ -315,11 +315,21 @@ impl CanvasPath {
 
 /// How far to go from one angle to another: never more than a whole turn, and never the other way
 /// round, whatever the angles are.
-fn sweep([start, end]: [f64; 2], back: bool) -> f64 {
-    let forth = if back { start - end } else { end - start };
-    let turn = forth.rem_euclid(TAU);
-    let sweep = if forth >= TAU || (turn == 0.0 && forth < 0.0) { TAU } else { turn };
+///
+/// Angles that are whole turns apart can come to all of it or to nothing. That is up to how they
+/// are rounded, so this is done in the steps, and with the precision, that Chrome does it in.
+fn sweep([start, end]: [f64; 2], back: bool) -> f32 {
+    let (start, end) = (start as f32, end as f32);
+    let from = start.rem_euclid(TAU);
+    let from = if from >= TAU { 0.0 } else { from };
+    let to = end + (from - start);
 
+    let forth = if back { from - to } else { to - from };
+    let sweep = match forth {
+        TAU.. => TAU,
+        0.0.. => forth,
+        _ => TAU - (-forth) % TAU,
+    };
     if back { -sweep } else { sweep }
 }
 

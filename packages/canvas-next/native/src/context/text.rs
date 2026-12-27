@@ -11,7 +11,7 @@ use super::{
     state::State,
 };
 use crate::{
-    skia::{Matrix, Paint, Path, Rect},
+    skia::{Matrix, Paint, Path, Rect, Stroke},
     text::{Line, check},
 };
 
@@ -120,12 +120,12 @@ impl Context {
 
     #[napi(getter, ts_return_type = "FontKerning")]
     pub fn font_kerning(&self) -> &str {
-        self.state().text.kerning
+        self.state().text.kerning.write()
     }
 
     #[napi(setter, ts_args_type = "value: FontKerning")]
     pub fn set_font_kerning(&mut self, value: String) -> Result<()> {
-        self.state_mut().text.kerning = FontKerning::read(&value)?.write();
+        self.state_mut().text.kerning = FontKerning::read(&value)?;
         Ok(())
     }
 
@@ -155,12 +155,12 @@ impl Context {
 
     #[napi(getter, ts_return_type = "Direction")]
     pub fn direction(&self) -> &str {
-        self.state().text.direction
+        self.state().text.direction.write()
     }
 
     #[napi(setter, ts_args_type = "value: Direction")]
     pub fn set_direction(&mut self, value: String) -> Result<()> {
-        self.state_mut().text.direction = Direction::read(&value)?.write();
+        self.state_mut().text.direction = Direction::read(&value)?;
         Ok(())
     }
 }
@@ -185,16 +185,23 @@ impl Context {
         let place = Matrix::translation(x, y)
             * Matrix::scale(squeeze, 1.0)
             * Matrix::translation(state.start_of(&line), state.baseline_of(&line));
-        let placed = |outline: &Path| {
-            let mut outline = outline.clone();
+        let placed = |mut outline: Path| {
             outline.transform(&place);
             outline
         };
 
-        let glyphs: Vec<_> = line.glyphs.iter().map(placed).collect();
-        self.compose(&Drawing::Paths(&glyphs, paint));
+        if paint.stroke.width > 0.0 && squeeze < 1.0 {
+            // The stroke gets narrower too, so it has to be there before the text does.
+            let matrix = self.surface.canvas().matrix();
+            let stroked = |glyph: &Path| placed(glyph.stroked(&paint.stroke, &matrix));
+            let glyphs: Vec<_> = line.glyphs.iter().map(stroked).collect();
+            self.compose(&Drawing::Paths(&glyphs, Paint { stroke: Stroke::default(), ..paint }));
+        } else {
+            let glyphs: Vec<_> = line.glyphs.iter().cloned().map(placed).collect();
+            self.compose(&Drawing::Paths(&glyphs, paint));
+        }
         for (layer, color) in &line.colored {
-            self.compose(&Drawing::Paths(&[placed(layer)], (*color).into()));
+            self.compose(&Drawing::Paths(&[placed(layer.clone())], (*color).into()));
         }
         Ok(())
     }
@@ -203,7 +210,7 @@ impl Context {
 impl State {
     /// How far right of the point it is drawn at a line starts.
     fn start_of(&self, line: &Line) -> f32 {
-        let from_right = self.text.direction == "rtl";
+        let from_right = self.text.direction == Direction::RightToLeft;
         match self.align {
             TextAlign::Center => -line.width / 2.0,
             TextAlign::Right => -line.width,

@@ -65,7 +65,7 @@ impl Keyword for TextBaseline {
     ];
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Direction {
     LeftToRight,
     RightToLeft,
@@ -75,7 +75,7 @@ impl Keyword for Direction {
     const ALL: &[(&str, Self)] = &[("ltr", Self::LeftToRight), ("rtl", Self::RightToLeft)];
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FontKerning {
     Auto,
     Normal,

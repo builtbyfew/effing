@@ -30,7 +30,7 @@ describe("flatten", () => {
     expect(
       flatten(
         <p>
-          {3} rooms, {"2"} baths
+          {3n} rooms, {"2"} baths
         </p>,
       ),
     ).toEqual([{ tag: "p", children: ["3 rooms, 2 baths"] }]);
@@ -120,6 +120,8 @@ describe("flatten", () => {
     expect(() => flatten(later)).toThrow("[object Promise]");
     const html = <p dangerouslySetInnerHTML={{ __html: "Hi" }} />;
     expect(() => flatten(html)).toThrow("dangerouslySetInnerHTML");
+    const css = "color: red" as unknown as object;
+    expect(() => flatten(<p style={css} />)).toThrow("'color: red'");
     expect(() => flatten({ a: 1 } as unknown as ReactNode)).toThrow(
       "[object Object]",
     );

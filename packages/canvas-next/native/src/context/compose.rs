@@ -80,6 +80,10 @@ impl Drawing<'_> {
 
 impl Context {
     pub(super) fn compose(&mut self, drawing: &Drawing) {
+        // Nothing can be seen of it, and a browser leaves the canvas as it is.
+        if self.path.frozen {
+            return;
+        }
         let Self { surface, states, fonts, .. } = self;
         let canvas = &mut surface.canvas();
         let state = states.last().expect("the current state is always there");
@@ -97,26 +101,21 @@ impl Context {
             });
         };
 
-        if everywhere {
-            // What the shadow does to the rest of the canvas comes before what the drawing does.
+        if everywhere || !filter.is_null() {
+            // What the shadow does to the canvas comes before what the drawing does.
             if shadow.is_visible() {
-                through(canvas, shadow.filter(true, filter));
+                through(canvas, shadow.alone(filter));
             }
             through(canvas, filter.clone());
-        } else if !filter.is_null() {
-            let shadowed = shadow.is_visible().then(|| shadow.filter(false, filter));
-            through(canvas, shadowed.unwrap_or_else(|| filter.clone()));
-        } else {
-            if shadow.is_visible() {
-                match drawing.silhouette(&canvas.matrix()) {
-                    Some((outline, opacity)) => {
-                        draw_shadow(canvas, state, outline, opacity * alpha);
-                    }
-                    None => through(canvas, shadow.filter(true, filter)),
-                }
-            }
-            drawing.draw(canvas, *alpha, blend, fonts);
+            return;
         }
+        if shadow.is_visible() {
+            match drawing.silhouette(&canvas.matrix()) {
+                Some((outline, opacity)) => draw_shadow(canvas, state, outline, opacity * alpha),
+                None => through(canvas, shadow.alone(filter)),
+            }
+        }
+        drawing.draw(canvas, *alpha, blend, fonts);
     }
 }
 

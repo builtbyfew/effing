@@ -1144,60 +1144,6 @@
   ],
   "lines": []
  },
- "more clip paths": {
-  "boxes": [
-   {
-    "name": "<div> 1",
-    "x": 0,
-    "y": 0,
-    "width": 620,
-    "height": 120
-   },
-   {
-    "name": "<div> 2",
-    "x": 20,
-    "y": 20,
-    "width": 80,
-    "height": 80
-   },
-   {
-    "name": "<div> 3",
-    "x": 120,
-    "y": 20,
-    "width": 80,
-    "height": 80
-   },
-   {
-    "name": "<div> 4",
-    "x": 220,
-    "y": 20,
-    "width": 80,
-    "height": 80
-   },
-   {
-    "name": "<div> 5",
-    "x": 320,
-    "y": 20,
-    "width": 80,
-    "height": 80
-   },
-   {
-    "name": "<div> 6",
-    "x": 420,
-    "y": 20,
-    "width": 80,
-    "height": 80
-   },
-   {
-    "name": "<div> 7",
-    "x": 520,
-    "y": 20,
-    "width": 80,
-    "height": 80
-   }
-  ],
-  "lines": []
- },
  "masks": {
   "boxes": [
    {

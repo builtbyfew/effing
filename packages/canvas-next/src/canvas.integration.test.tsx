@@ -229,22 +229,21 @@ describe("JSX", () => {
     expect(colorAt(ctx, 20, 5)).toEqual([0, 0, 0, 0]);
   });
 
-  it("draws nothing of what is clipped to a box without height", async () => {
-    const ctx = newContext();
-    await renderReactElement(
-      ctx,
-      <div style={{ height: 0, clipPath: "border-box" }}>
-        <div style={{ height: 50, background: "red" }} />
-      </div>,
-    );
-    expect(colorAt(ctx, 25, 25)).toEqual([0, 0, 0, 0]);
-  });
-
   it("fails on a clip path of an SVG in the style of a box", async () => {
     const style = { clipPath: "url(#star)" };
     for (const Box of ["div", "svg"] as const) {
       const drawing = renderReactElement(newContext(), <Box style={style} />);
       await expect(drawing).rejects.toThrow("#star");
+    }
+  });
+
+  it("fails on a clip path of a kind that it doesn't have", async () => {
+    for (const clipPath of ["xywh(0 0 5px 5px)", "border-box"]) {
+      const drawing = renderReactElement(
+        newContext(),
+        <div style={{ clipPath }} />,
+      );
+      await expect(drawing).rejects.toThrow(clipPath);
     }
   });
 

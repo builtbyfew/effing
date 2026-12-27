@@ -63,11 +63,11 @@ index 9e30d6d7..40c4d7b1 100644
    let (Some(character), Some(selector)) = (characters.next(), characters.next()) else {
      return false;
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
-index 2f1256de..5b1f0183 100644
+index d624b381..ba92f762 100644
 --- a/takumi-core/src/layout/needs.rs
 +++ b/takumi-core/src/layout/needs.rs
 @@ -30,7 +30,10 @@ use crate::{
-     BackgroundImage, ClipPath, DeclarationOrigin, Display, Float, FontVariantCaps,
+     BackgroundImage, BasicShape, DeclarationOrigin, Display, Float, FontVariantCaps,
      IgnoredDeclaration, IgnoredReason, ToCss, find_keyframes,
    },
 -  text::character::{treat_as_space, treat_as_zero_width_space},
@@ -128,7 +128,7 @@ index 2f1256de..5b1f0183 100644
    /// The graphemes `needs.fallbacks` holds.
    fallback_graphemes: FxHashSet<String>,
    /// The families `needs.unresolved_families` holds, folded as family matching folds them.
-@@ -394,26 +405,33 @@ impl NeedsCollector {
+@@ -392,26 +403,33 @@ impl NeedsCollector {
        }
      }
  
@@ -171,7 +171,7 @@ index 2f1256de..5b1f0183 100644
    /// Adds the pending faces `font` would load to draw `text`, the loaded `@font-face` files it draws
    /// with, and the characters it has no face for, at Blink's `SymbolsIterator` priorities.
    fn add_text(&mut self, fonts: &Fonts, font: &Font, text: &str) {
-@@ -463,6 +481,10 @@ impl NeedsCollector {
+@@ -461,6 +479,10 @@ impl NeedsCollector {
            }
          }
  
@@ -182,7 +182,7 @@ index 2f1256de..5b1f0183 100644
          reach(
            &mut self.needs,
            &mut self.files,
-@@ -620,7 +642,7 @@ mod tests {
+@@ -618,7 +640,7 @@ mod tests {
    use super::{Fallback, RenderNeeds};
    use crate::{
      context::RenderContext,
@@ -191,7 +191,7 @@ index 2f1256de..5b1f0183 100644
      layout::{
        inline::{
          GraphemeImages,
-@@ -898,6 +920,31 @@ mod tests {
+@@ -896,6 +918,31 @@ mod tests {
      );
    }
  

@@ -384,23 +384,10 @@ const paint: FixtureGroup = {
         "polygon(50% 0, 100% 100%, 0 70%)",
         "inset(10px 20px round 12px)",
         'path("M0 40 Q40 0 80 40 T80 80 L0 80 Z")',
-      ].map((clipPath) => ({ clipPath, background: STRIPES })),
-    ),
-    swatches(
-      "more clip paths",
-      [
-        "rect(10px 70px 90% 5px round 12px)",
-        "xywh(10% 20px 60px 50% round 50% 0)",
-        "shape(from 0 0, hline to 100%, vline by 50px, curve to 0 100% with 50% 30%, close)",
-        "shape(evenodd from 40px 0, arc to 40px 80px of 40px, arc to 40px 0 of 40px, move to 20px 20px, line by 40px 0, line by 0 40px, line by -40px 0, close)",
-        "circle(50%) content-box",
-        "border-box",
       ].map((clipPath) => ({
         clipPath,
         background: STRIPES,
         border: "6px solid #1d3557",
-        padding: "4px 14px",
-        borderRadius: 20,
       })),
     ),
     swatches(

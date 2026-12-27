@@ -59,10 +59,18 @@ index 4fbac6ee..f4d6087e 100644
          // path() coordinates are CSS px; scale them like the to_px shapes.
          let scale = sizing.to_device(1.0);
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
-index c793fe3d..9c93a819 100644
+index c793fe3d..94662ea1 100644
 --- a/takumi-core/src/layout/needs.rs
 +++ b/takumi-core/src/layout/needs.rs
-@@ -26,7 +26,10 @@ use crate::{
+@@ -19,14 +19,17 @@ use crate::{
+   },
+   layout::{
+     inline::{image_glyph::held_clusters, inline_item::InlineItemType, inline_node::InlineNode},
+-    node::{ImageSourceInput, NodeKind, is_image_reference, resolve_image},
++    node::{ImageSourceInput, Node, NodeKind, is_image_reference, resolve_image},
+     tree::RenderNode,
+   },
+   resources::{
      font::Fonts,
      image::{ImageSource, is_svg_like},
    },
@@ -74,30 +82,41 @@ index c793fe3d..9c93a819 100644
    text::character::{treat_as_space, treat_as_zero_width_space},
  };
  
-@@ -290,8 +293,22 @@ impl RenderNode {
+@@ -249,6 +252,7 @@ impl RenderNode {
+     // `walked`: an ancestor's inline walk already read this node's text.
+     while let Some((node, walked)) = stack.pop() {
+       needs.add_style(&node.context);
++      needs.add_clip_path(node);
+       needs.add_primary_face(&node.context);
+ 
+       if let Some(NodeKind::Image(image)) = node.node.as_ref().map(|node| &node.kind) {
+@@ -290,6 +294,26 @@ impl RenderNode {
  }
  
  impl NeedsCollector {
--  /// Adds the images the box's style draws.
-+  /// Adds the images the box's style draws, and a `clip-path` it can't have: only what is in an SVG
-+  /// finds the `clipPath` of a `url()`.
-   fn add_style(&mut self, context: &RenderContext) {
-+    let clip_path = context.style.misc1_data.clip_path.as_ref();
++  /// Reports a `clip-path` that a box can't have: only an SVG finds the `clipPath` of a `url()`, in
++  /// itself.
++  fn add_clip_path(&mut self, node: &RenderNode) {
++    let clip_path = node.context.style.misc1_data.clip_path.as_ref();
++    let is_svg = node.node.as_ref().and_then(Node::tag_name) == Some("svg");
 +
-+    if let Some(url) = clip_path.and_then(ClipPath::url) {
-+      self
-+        .needs
-+        .ignored_declarations
-+        .push(IgnoredDeclaration::new(
-+          "clip-path",
-+          &url.to_css_string(),
-+          IgnoredReason::InvalidValue,
-+          DeclarationOrigin::StyleObject,
-+        ));
++    if !is_svg && let Some(url) = clip_path.and_then(ClipPath::url) {
++      let ignored = IgnoredDeclaration::new(
++        "clip-path",
++        &url.to_css_string(),
++        IgnoredReason::InvalidValue,
++        DeclarationOrigin::StyleObject,
++      );
++
++      if !self.needs.ignored_declarations.contains(&ignored) {
++        self.needs.ignored_declarations.push(ignored);
++      }
 +    }
++  }
++
+   /// Adds the images the box's style draws.
+   fn add_style(&mut self, context: &RenderContext) {
      for_each_style_image(context, |_, url| {
-       if is_image_reference(url) {
-         self.needs.images.insert(url.to_owned());
 diff --git a/takumi-core/src/painter/mod.rs b/takumi-core/src/painter/mod.rs
 index 30ea81dc..7ff3ce41 100644
 --- a/takumi-core/src/painter/mod.rs
@@ -173,7 +192,7 @@ index 73004046..3d1b3292 100644
    OffsetAnchor,
    OffsetPosition,
 diff --git a/takumi-core/src/style/properties/clip_path.rs b/takumi-core/src/style/properties/clip_path.rs
-index 09a335b1..753426e7 100644
+index 09a335b1..503dc1f5 100644
 --- a/takumi-core/src/style/properties/clip_path.rs
 +++ b/takumi-core/src/style/properties/clip_path.rs
 @@ -6,9 +6,9 @@ use crate::{
@@ -314,7 +333,17 @@ index 09a335b1..753426e7 100644
        _ => None,
      }
    }
-@@ -249,13 +332,58 @@ impl<'i> FromCss<'i> for ShapePosition {
+@@ -202,6 +285,9 @@ impl BasicShape {
+ impl<'i> FromCss<'i> for ShapeRadius {
+   fn from_css_in(parser: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
+     if let Ok(length) = parser.try_parse(|input| Length::from_css_non_negative(input, mode)) {
++      if length == Length::Auto {
++        return Err(ValueError::invalid("`auto` is not a radius"));
++      }
+       return Ok(ShapeRadius::Length(length));
+     }
+ 
+@@ -249,13 +335,58 @@ impl<'i> FromCss<'i> for ShapePosition {
    /// <https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/core/css/properties/css_parsing_utils.cc>
    fn from_css_in(parser: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
      let SpacePair { x, y } = PositionValue::from_css_in(parser, mode)?.0;
@@ -374,7 +403,7 @@ index 09a335b1..753426e7 100644
  impl<'i> FromCss<'i> for BasicShape {
    fn from_css_in(parser: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
      let token = parser.next()?;
-@@ -267,22 +395,31 @@ impl<'i> FromCss<'i> for BasicShape {
+@@ -267,22 +398,31 @@ impl<'i> FromCss<'i> for BasicShape {
            "url" => parse_nested_block(parser, |input| {
              Ok(BasicShape::Url(SvgResource::new(input.expect_string()?.as_ref())))
            }),
@@ -420,7 +449,34 @@ index 09a335b1..753426e7 100644
            }),
            "circle" => parse_nested_block(parser, |input| {
              let radius = input.try_parse(|input| ShapeRadius::from_css_in(input, mode)).unwrap_or_default();
-@@ -318,7 +455,7 @@ impl<'i> FromCss<'i> for BasicShape {
+@@ -292,8 +432,13 @@ impl<'i> FromCss<'i> for BasicShape {
+             Ok(BasicShape::Circle(Box::new(CircleShape { radius, position })))
+           }),
+           "ellipse" => parse_nested_block(parser, |input| {
+-            let radius_x = ShapeRadius::from_css_in(input, mode)?;
+-            let radius_y = input.try_parse(|input| ShapeRadius::from_css_in(input, mode)).unwrap_or_default();
++            // Both or none.
++            let (radius_x, radius_y) = input
++              .try_parse(|input| {
++                let mut radius = || ShapeRadius::from_css_in(input, mode);
++                ParseResult::Ok((radius()?, radius()?))
++              })
++              .unwrap_or_default();
+ 
+             let position = ShapePosition::parse_at(input, mode)?;
+ 
+@@ -306,8 +451,8 @@ impl<'i> FromCss<'i> for BasicShape {
+               fill_rule,
+               coordinates: parse_comma_separated(input, |input| {
+                 Ok(PolygonCoordinate::from_pair(
+-                  Length::from_css_in(input, mode)?,
+-                  Length::from_css_in(input, mode)?,
++                  Length::parse_length_percentage(input, mode)?,
++                  Length::parse_length_percentage(input, mode)?,
+                 ))
+               })?
+                 .into_boxed_slice(),
+@@ -318,7 +463,7 @@ impl<'i> FromCss<'i> for BasicShape {
  
              let path: Box<str> = input.expect_string()?.as_ref().into();
  
@@ -429,7 +485,7 @@ index 09a335b1..753426e7 100644
                return Err(ValueError::invalid("expected complete path data"));
              }
  
-@@ -336,10 +473,13 @@ impl<'i> FromCss<'i> for BasicShape {
+@@ -336,10 +481,13 @@ impl<'i> FromCss<'i> for BasicShape {
  
    const VALID_TOKENS: &'static [&'static str] = &[
      "<inset()>",
@@ -443,7 +499,7 @@ index 09a335b1..753426e7 100644
      "<url()>",
    ];
  }
-@@ -364,11 +504,29 @@ impl ToCss for BasicShape {
+@@ -364,11 +512,29 @@ impl ToCss for BasicShape {
    fn to_css<W: fmt::Write>(&self, dest: &mut W) -> fmt::Result {
      match self {
        Self::Inset(shape) => {
@@ -476,7 +532,7 @@ index 09a335b1..753426e7 100644
          }
          dest.write_char(')')
        }
-@@ -417,6 +575,11 @@ impl ToCss for BasicShape {
+@@ -417,6 +583,11 @@ impl ToCss for BasicShape {
          serialize_string(&shape.path, dest)?;
          dest.write_char(')')
        }
@@ -488,7 +544,7 @@ index 09a335b1..753426e7 100644
        Self::Url(resource) => resource.to_css(dest),
      }
    }
-@@ -436,6 +599,7 @@ mod tests {
+@@ -436,6 +607,7 @@ mod tests {
      assert_eq!(
        BasicShape::from_css_str("inset(10px)"),
        Ok(BasicShape::Inset(Box::new(InsetShape {
@@ -496,7 +552,7 @@ index 09a335b1..753426e7 100644
          inset: Sides([const { Px(10.0) }; 4]),
          border_radius: None,
        })))
-@@ -447,19 +611,58 @@ mod tests {
+@@ -447,19 +619,63 @@ mod tests {
      assert_eq!(
        BasicShape::from_css_str("inset(10px round 5px)"),
        Ok(BasicShape::Inset(Box::new(InsetShape {
@@ -516,6 +572,7 @@ index 09a335b1..753426e7 100644
 +      "shape(evenodd from 0 0, hline to 100%, vline by 10px, close)",
 +      "shape(from 0 0, curve to 10px 10px with 5px 0 from end / 1px 2px, smooth by 1px 2px)",
 +      "shape(from 0 0, arc to 10px 10px of 5px cw large rotate 45deg)",
++      "ellipse(at center)",
 +      "padding-box",
 +    ] {
 +      let clip = ClipPath::from_css_str(css).unwrap();
@@ -536,6 +593,10 @@ index 09a335b1..753426e7 100644
 +      "path(\"\")",
 +      "shape(from 0 0, hline by left)",
 +      "shape(from 0 0, curve to 0 0 with center from start)",
++      "shape(from 0 0, smooth by 0 0 with center)",
++      "polygon(auto 0, 10px 0)",
++      "circle(auto)",
++      "ellipse(10px)",
 +      "shape(from 0 0, arc to 0 0 of 5px rotate 10)",
 +      "shape(from 0 0, arc to 0 0)",
 +    ] {
@@ -579,10 +640,10 @@ index 87a882fb..4491ede7 100644
  pub use space_pair::*;
 diff --git a/takumi-core/src/style/properties/shape_function.rs b/takumi-core/src/style/properties/shape_function.rs
 new file mode 100644
-index 00000000..d8dd57af
+index 00000000..0610f0b3
 --- /dev/null
 +++ b/takumi-core/src/style/properties/shape_function.rs
-@@ -0,0 +1,545 @@
+@@ -0,0 +1,550 @@
 +use std::{f32::consts::SQRT_2, fmt};
 +
 +use cssparser::{Parser, match_ignore_ascii_case};
@@ -900,9 +961,9 @@ index 00000000..d8dd57af
 +
 +      Ok(Self::Along(axis, reach, length))
 +    };
-+    let control = |input: &mut Parser<'i>| {
++    let control = |input: &mut Parser<'i>, reach| {
 +      input.expect_ident_matching("with")?;
-+      ControlPoint::from_css_in(input, mode)
++      ControlPoint::parse(input, mode, reach)
 +    };
 +
 +    match_ignore_ascii_case! { name,
@@ -912,19 +973,21 @@ index 00000000..d8dd57af
 +      "vline" => along(input, Axis::Vertical),
 +      "curve" => {
 +        let target = Target::from_css_in(input, mode)?;
-+        let first = control(input)?;
++        let first = control(input, target.reach)?;
 +        let second = if input.try_parse(|input| input.expect_delim('/')).is_ok() {
-+          Some(ControlPoint::from_css_in(input, mode)?)
++          Some(ControlPoint::parse(input, mode, target.reach)?)
 +        } else {
 +          None
 +        };
 +
 +        Ok(Self::Curve(target, first, second))
 +      },
-+      "smooth" => Ok(Self::Smooth(
-+        Target::from_css_in(input, mode)?,
-+        input.try_parse(control).ok(),
-+      )),
++      "smooth" => {
++        let target = Target::from_css_in(input, mode)?;
++        let second = input.try_parse(|input| control(input, target.reach)).ok();
++
++        Ok(Self::Smooth(target, second))
++      },
 +      "arc" => Ok(Self::Arc(
 +        Target::from_css_in(input, mode)?,
 +        Arc::from_css_in(input, mode)?,
@@ -953,12 +1016,17 @@ index 00000000..d8dd57af
 +  const VALID_TOKENS: &'static [&'static str] = Reach::VALID_TOKENS;
 +}
 +
-+impl<'i> FromCss<'i> for ControlPoint {
-+  fn from_css_in(input: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
-+    // Only lengths can start from somewhere else.
-+    let Ok(at) = input.try_parse(|input| parse_lengths(input, mode)) else {
-+      let at = ShapePosition::from_css_in(input, mode)?;
-+      return Ok(Self { at, from: None });
++impl ControlPoint {
++  /// One for a command that goes `reach`.
++  fn parse<'i>(input: &mut Parser<'i>, mode: ParseMode, reach: Reach) -> ParseResult<'i, Self> {
++    let at = match input.try_parse(|input| parse_lengths(input, mode)) {
++      Ok(at) => at,
++      // A keyword is a place in the box, so it starts from nowhere else.
++      Err(_) if reach == Reach::To => {
++        let at = ShapePosition::from_css_in(input, mode)?;
++        return Ok(Self { at, from: None });
++      }
++      Err(error) => return Err(error),
 +    };
 +    let from = if keyword(input, "from") {
 +      Some(Anchor::from_css(input)?)
@@ -968,8 +1036,6 @@ index 00000000..d8dd57af
 +
 +    Ok(Self { at, from })
 +  }
-+
-+  const VALID_TOKENS: &'static [&'static str] = ShapePosition::VALID_TOKENS;
 +}
 +
 +impl<'i> FromCss<'i> for Arc {
@@ -1238,3 +1304,22 @@ index 49e360c5..b23e7950 100644
        && let Some(link) = self.reference(resource)
        && !self.active.contains(&link)
      {
+diff --git a/takumi-core/src/svg/style.rs b/takumi-core/src/svg/style.rs
+index c839968e..5bcddc5b 100644
+--- a/takumi-core/src/svg/style.rs
++++ b/takumi-core/src/svg/style.rs
+@@ -170,9 +170,13 @@ impl<'a> StyleResolver<'a> {
+ 
+     if self.inline && index == 0 {
+       let host = &self.root_context.style;
++      // The box finds no `clipPath`: what its `url()` refers to is in the document.
++      let refers = (host.misc1_data.clip_path.as_ref()).is_some_and(|clip| clip.url().is_some());
+ 
+       for property in ROOT_BOX_EFFECTS {
+-        if !host.is_initial_longhand(property) {
++        let is_own = refers && property == LonghandId::ClipPath;
++
++        if !host.is_initial_longhand(property) && !is_own {
+           Rc::make_mut(&mut style).reset_longhand(property);
+         }
+       }

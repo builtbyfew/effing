@@ -82,8 +82,8 @@ impl<'a> Painter<'a, '_> {
         // A box that is turned looks through an upright window that is just as large as it needs.
         let matrix = self.canvas.matrix();
         let mut window = clip.bounds();
-        if matrix.is_affine() && !matrix.is_upright() {
-            let size = matrix.magnification();
+        let size = matrix.magnification();
+        if !matrix.is_upright() && size > 0.0 {
             window = (Matrix::scale(1.0 / size, 1.0 / size) * matrix).map_rect(&window);
             self.canvas.set_matrix(&Matrix::scale(size, size));
         }

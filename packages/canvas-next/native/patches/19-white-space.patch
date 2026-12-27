@@ -7,7 +7,7 @@ Subject: [PATCH] Lay out no item for white space alone, also where it is
 As a flex or grid container has it in CSS, whatever its white-space.
 
 diff --git a/takumi-core/src/layout/table/parts.rs b/takumi-core/src/layout/table/parts.rs
-index c370c285..830f471f 100644
+index c370c285..3a8c9c62 100644
 --- a/takumi-core/src/layout/table/parts.rs
 +++ b/takumi-core/src/layout/table/parts.rs
 @@ -89,8 +89,8 @@ impl RenderNode {
@@ -30,26 +30,8 @@ index c370c285..830f471f 100644
      }) else {
        run.clear();
        return;
-@@ -167,7 +167,7 @@ impl RenderNode {
-     };
-     let mut wrapped = Vec::with_capacity(children.len());
-     let mut run = Vec::new();
--    // Collapsible white space between two parts belongs to neither, and goes.
-+    // White space between two parts belongs to neither, and goes.
-     let mut gap = Vec::new();
-     let flush = |run: &mut Vec<RenderNode>, wrapped: &mut Vec<RenderNode>| {
-       if run.is_empty() {
-@@ -187,7 +187,7 @@ impl RenderNode {
-       if is_part(&child) {
-         gap.clear();
-         run.push(child);
--      } else if !run.is_empty() && child.is_collapsible_whitespace_only_text_node() {
-+      } else if !run.is_empty() && child.is_whitespace_only_text_node() {
-         gap.push(child);
-       } else {
-         flush(&mut run, &mut wrapped);
 diff --git a/takumi-core/src/layout/tree.rs b/takumi-core/src/layout/tree.rs
-index 6d0fbae3..a8f67adf 100644
+index 6d0fbae3..379fcb68 100644
 --- a/takumi-core/src/layout/tree.rs
 +++ b/takumi-core/src/layout/tree.rs
 @@ -2347,7 +2347,7 @@ impl RenderNode {
@@ -61,15 +43,6 @@ index 6d0fbae3..a8f67adf 100644
      self
        .node
        .as_ref()
-@@ -2355,7 +2355,7 @@ impl RenderNode {
-   }
- 
-   // Only fully collapsible white space may be dropped.
--  pub(super) fn is_collapsible_whitespace_only_text_node(&self) -> bool {
-+  fn is_collapsible_whitespace_only_text_node(&self) -> bool {
-     self.context.style.inherited_data.white_space_collapse == WhiteSpaceCollapse::Collapse
-       && self.is_whitespace_only_text_node()
-   }
 @@ -2804,10 +2804,7 @@ impl RenderNode {
          |run| {
            if matches!(&run[..], [text] if !text.is_br()) {

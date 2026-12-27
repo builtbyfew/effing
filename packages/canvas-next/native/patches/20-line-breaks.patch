@@ -41,10 +41,10 @@ index 93f0f23d..9e30d6d7 100644
  
    fn variation_glyph(&self, font: &ShaperFont, codepoint: u32, selector: u32) -> Option<GlyphId> {
 diff --git a/takumi-core/src/text/line_break_iterator.rs b/takumi-core/src/text/line_break_iterator.rs
-index 8ca29ea2..fddb3405 100644
+index 8ca29ea2..b2c03b3b 100644
 --- a/takumi-core/src/text/line_break_iterator.rs
 +++ b/takumi-core/src/text/line_break_iterator.rs
-@@ -3,16 +3,28 @@
+@@ -3,16 +3,32 @@
  
  use std::{ops::RangeInclusive, rc::Rc};
  
@@ -56,15 +56,19 @@ index 8ca29ea2..fddb3405 100644
  
  use crate::text::{
 -  character::{SOFT_HYPHEN, is_mandatory_break},
-+  character::{SOFT_HYPHEN, is_mandatory_break, is_separator, script},
++  character::{NO_BREAK_SPACE, SOFT_HYPHEN, is_mandatory_break, is_separator, script},
    segmenter::grapheme_boundaries,
  };
  
 +/// Whether a line can break after a Hebrew letter and this hyphen: between Hebrew letters it can, by
 +/// LB21a of UAX #14 since Unicode 16, which the segmenter does not have yet. After a soft hyphen it
-+/// always can.
++/// can before any word.
 +fn breaks_after_hyphen(hyphen: char, next: char) -> bool {
-+  hyphen == SOFT_HYPHEN || matches!(hyphen, '-' | '\u{5BE}' | '\u{2010}') && is_hebrew(next)
++  match hyphen {
++    SOFT_HYPHEN => next.is_alphanumeric() || next == NO_BREAK_SPACE,
++    '-' | '\u{5BE}' | '\u{2010}' => is_hebrew(next),
++    _ => false,
++  }
 +}
 +
 +fn is_hebrew(c: char) -> bool {
@@ -74,7 +78,7 @@ index 8ca29ea2..fddb3405 100644
  /// Whether a line breaks between two ASCII characters where a table overrides UAX #14.
  struct AsciiLineBreakTable {
    /// For each `before` character, a bit for each `after` character the table overrides.
-@@ -253,10 +265,16 @@ impl<'a> LineBreakIterator<'a> {
+@@ -253,10 +269,16 @@ impl<'a> LineBreakIterator<'a> {
            && previous.is_some_and(|(previous, _)| matches!(previous, ' ' | '\t' | '\u{3000}'));
  
          // UAX #14 LB4-LB6: no soft wrap opportunity next to a mandatory break, which breaks on its

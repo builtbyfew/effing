@@ -279,6 +279,7 @@ describe("JSX", () => {
     expect(fetchEmoji.mock.calls[0]![0]).toContain("a9.svg");
     await draw("1\u{20E3}");
     expect(fetchEmoji.mock.calls[1]![0]).toContain("31-20e3.svg");
+    await expect(draw("A\u{20E3}")).rejects.toThrow("U+20E3");
   });
 
   it("fails on an emoji when it may not draw it as a picture", async () => {

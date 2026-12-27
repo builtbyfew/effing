@@ -63,7 +63,7 @@ index 9e30d6d7..40c4d7b1 100644
    let (Some(character), Some(selector)) = (characters.next(), characters.next()) else {
      return false;
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
-index 9c93a819..aa4c67f4 100644
+index 94662ea1..085c2c10 100644
 --- a/takumi-core/src/layout/needs.rs
 +++ b/takumi-core/src/layout/needs.rs
 @@ -30,7 +30,10 @@ use crate::{
@@ -99,7 +99,27 @@ index 9c93a819..aa4c67f4 100644
  #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
  #[serde(tag = "type", rename_all = "camelCase")]
  pub enum Fallback {
-@@ -149,6 +153,8 @@ struct NeedsCollector {
+@@ -117,12 +121,17 @@ pub enum Fallback {
+ }
+ 
+ impl Fallback {
+-  /// The fallback for `grapheme`, at the presentation [`SymbolsIterator`] gives its first symbol.
++  /// The fallback for `grapheme`, at the presentation [`SymbolsIterator`] gives its first symbol. A
++  /// keycap is an emoji too when U+FE0F is left out of it.
+   fn of(grapheme: &str) -> Self {
++    let is_keycap = grapheme
++      .strip_suffix(COMBINING_ENCLOSING_KEYCAP)
++      .and_then(|base| base.parse().ok())
++      .is_some_and(is_emoji_keycap_base);
+     let grapheme = grapheme.to_owned();
+ 
+     match SymbolsIterator::new(&grapheme).consume() {
+-      Some((_, priority)) if priority.is_emoji() => Self::Emoji { grapheme },
++      Some((_, priority)) if priority.is_emoji() || is_keycap => Self::Emoji { grapheme },
+       _ => Self::Text { grapheme },
+     }
+   }
+@@ -149,6 +158,8 @@ struct NeedsCollector {
    files: FontFiles,
    /// The characters `needs.missing_characters` holds.
    missing: FxHashSet<char>,
@@ -108,7 +128,7 @@ index 9c93a819..aa4c67f4 100644
    /// The graphemes `needs.fallbacks` holds.
    fallback_graphemes: FxHashSet<String>,
    /// The families `needs.unresolved_families` holds, folded as family matching folds them.
-@@ -389,26 +395,33 @@ impl NeedsCollector {
+@@ -396,26 +407,33 @@ impl NeedsCollector {
        }
      }
  
@@ -151,7 +171,7 @@ index 9c93a819..aa4c67f4 100644
    /// Adds the pending faces `font` would load to draw `text`, the loaded `@font-face` files it draws
    /// with, and the characters it has no face for, at Blink's `SymbolsIterator` priorities.
    fn add_text(&mut self, fonts: &Fonts, font: &Font, text: &str) {
-@@ -458,6 +471,10 @@ impl NeedsCollector {
+@@ -465,6 +483,10 @@ impl NeedsCollector {
            }
          }
  
@@ -162,7 +182,7 @@ index 9c93a819..aa4c67f4 100644
          reach(
            &mut self.needs,
            &mut self.files,
-@@ -615,7 +632,7 @@ mod tests {
+@@ -622,7 +644,7 @@ mod tests {
    use super::{Fallback, RenderNeeds};
    use crate::{
      context::RenderContext,
@@ -171,7 +191,7 @@ index 9c93a819..aa4c67f4 100644
      layout::{
        inline::{
          GraphemeImages,
-@@ -893,6 +910,31 @@ mod tests {
+@@ -900,6 +922,31 @@ mod tests {
      );
    }
  

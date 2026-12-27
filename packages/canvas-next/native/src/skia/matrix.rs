@@ -44,7 +44,7 @@ impl Matrix {
 
     /// Whether what is horizontal stays so, and what is vertical too.
     pub fn is_upright(&self) -> bool {
-        (self.0[1], self.0[4]) == (0.0, 0.0)
+        self.is_affine() && (self.0[1], self.0[4]) == (0.0, 0.0)
     }
 
     /// `None` when it flattens everything to a line or a point.

@@ -69,8 +69,9 @@ SkSamplingOptions to_sk(Sampling sampling) {
   }
 }
 
-// How large a pixel at `point` gets.
+// How large a pixel at `point` gets, or infinite when that is behind who looks at it.
 float scale_at(const SkMatrix& matrix, SkPoint point) {
+  if (matrix.mapHomogeneousPoint({point.x(), point.y(), 1}).z() <= 0) return SK_FloatInfinity;
   SkPoint points[] = {point, point + SkPoint(1, 0), point + SkPoint(0, 1)};
   matrix.mapPoints(points);
   return std::max(SkPoint::Distance(points[0], points[1]), SkPoint::Distance(points[0], points[2]));

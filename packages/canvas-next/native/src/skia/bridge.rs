@@ -279,12 +279,7 @@ pub mod ffi {
         fn add_arc(self: Pin<&mut Path>, ellipse: &Ellipse, start: f32, sweep: f32);
         fn add_rect(self: Pin<&mut Path>, rect: &Rect);
         /// From the left of the top edge. The radii always go clockwise from the top left corner.
-        fn add_rounded_rect(
-            self: Pin<&mut Path>,
-            rect: &Rect,
-            radii: &[Point; 4],
-            clockwise: bool,
-        );
+        fn add_rounded_rect(self: Pin<&mut Path>, rect: &Rect, radii: &[Point; 4], clockwise: bool);
         fn add_path(self: Pin<&mut Path>, other: &Path, matrix: &[f32; 16]);
         fn close(self: Pin<&mut Path>);
         /// Moves every point, with perspective if the matrix has any.

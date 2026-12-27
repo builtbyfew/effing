@@ -58,13 +58,14 @@ const canvas2d: FixtureGroup = {
         ctx.stroke();
 
         // A hole when it goes the other way round than what it is in.
+        const left = Math.min(x, x + width) + 50;
         ctx.beginPath();
-        ctx.rect(Math.min(x, x + width) + 50, 50, 40, 40);
+        ctx.rect(left, 50, 36, 36);
         ctx.roundRect(
-          x + width * 0.9,
-          y + height * 0.9,
-          -width / 5,
-          -height / 5,
+          left + 18 - width / 9,
+          68 - height / 9,
+          width / 4.5,
+          height / 4.5,
           4,
         );
         ctx.fill();

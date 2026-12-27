@@ -10,23 +10,18 @@ import type { Layout } from "./compare.ts";
 import { shrink } from "./pictures.ts";
 import type { Picture } from "./pictures.ts";
 
-/** A picture of 10x10 pixels, each of the colour `at` gives. */
-function picture(at: (x: number, y: number) => number[]): Picture {
-  const data = new Uint8ClampedArray(400);
-  for (let i = 0; i < 100; i++) data.set(at(i % 10, Math.floor(i / 10)), i * 4);
-  return { width: 10, height: 10, data };
+/** A square picture, each pixel of the colour `at` gives. */
+function picture(at: (x: number, y: number) => number[], side = 10): Picture {
+  const data = new Uint8ClampedArray(side ** 2 * 4);
+  for (let i = 0; i < side ** 2; i++) {
+    data.set(at(i % side, Math.floor(i / side)), i * 4);
+  }
+  return { width: side, height: side, data };
 }
 const red = [255, 0, 0, 255];
 const nothing = [0, 0, 0, 0];
 
-/** The same, 40x40 pixels large. */
-const large = (at: (x: number, y: number) => number[]) => {
-  const data = new Uint8ClampedArray(6400);
-  for (let i = 0; i < 1600; i++) {
-    data.set(at(i % 40, Math.floor(i / 40)), i * 4);
-  }
-  return { width: 40, height: 40, data };
-};
+const large = (at: (x: number, y: number) => number[]) => picture(at, 40);
 
 describe("pictureDifference", () => {
   const same = (a: Picture, b: Picture) =>
@@ -75,12 +70,17 @@ describe("pictureDifference", () => {
     ).toBe(true);
   });
 
-  it("takes the mean of a square that is cut off over what is there", () => {
-    const { worst } = pictureDifference(
-      picture(() => grey(0)),
-      picture((x, y) => grey(x > 7 && y > 7 ? 40 : 0)),
-    );
-    expect(worst).toBeCloseTo(40);
+  it("takes the mean of a square that is cut off over the pixels it has", () => {
+    // The last squares of 11 pixels are 3 wide, or high, or both.
+    const black = picture(() => grey(0), 11);
+    for (const last of [
+      (x: number) => x > 7,
+      (_: number, y: number) => y > 7,
+      (x: number, y: number) => x > 7 && y > 7,
+    ]) {
+      const other = picture((x, y) => grey(last(x, y) ? 24 : 0), 11);
+      expect(pictureDifference(black, other).worst).toBe(24);
+    }
   });
 
   it("takes pictures of different sizes as all different", () => {

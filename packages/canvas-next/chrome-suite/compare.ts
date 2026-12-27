@@ -55,44 +55,42 @@ export const within = (
   limit: PictureDifference,
 ) => difference.worst <= limit.worst && difference.share <= limit.share;
 
-/** The mean of each square of the picture, as premultiplied colour. */
-function squaresOf({ width, height, data }: Picture): Float64Array {
+/**
+ * The sum of each square of the picture, as premultiplied colour, and how many
+ * pixels it has: one at the right or the bottom can be cut off.
+ */
+function squaresOf({ width, height, data }: Picture) {
   const columns = Math.ceil(width / SQUARE);
-  const squares = new Float64Array(columns * Math.ceil(height / SQUARE) * 4);
-  // Those at the right and the bottom can be cut off.
-  const sideAt = (at: number, end: number) =>
-    Math.min(SQUARE, end - (at - (at % SQUARE)));
+  const count = columns * Math.ceil(height / SQUARE);
+  const sums = new Float64Array(count * 4);
+  const pixels = new Float64Array(count);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const from = (y * width + x) * 4;
-      const to =
-        (Math.floor(y / SQUARE) * columns + Math.floor(x / SQUARE)) * 4;
-      const pixels = sideAt(x, width) * sideAt(y, height);
-      const alpha = data[from + 3]! / pixels;
+      const square = Math.floor(y / SQUARE) * columns + Math.floor(x / SQUARE);
+      const alpha = data[from + 3]!;
       for (let channel = 0; channel < 3; channel++) {
-        squares[to + channel]! += (data[from + channel]! * alpha) / 255;
+        sums[square * 4 + channel]! += (data[from + channel]! * alpha) / 255;
       }
-      squares[to + 3]! += alpha;
+      sums[square * 4 + 3]! += alpha;
+      pixels[square]!++;
     }
   }
-  return squares;
+  return { sums, pixels };
 }
 
-/** How far off each square of `a` is from that of `b`: its worst channel. */
+/** How far off the mean of each square of `a` is from that of `b`: its worst channel. */
 function squareDifferences(a: Picture, b: Picture): number[] {
-  const [squaresA, squaresB] = [squaresOf(a), squaresOf(b)];
-  const differences: number[] = [];
-  for (let i = 0; i < squaresA.length; i += 4) {
+  const { sums: sumsA, pixels } = squaresOf(a);
+  const { sums: sumsB } = squaresOf(b);
+  return Array.from(pixels, (count, square) => {
     let worst = 0;
-    for (let channel = i; channel < i + 4; channel++) {
-      worst = Math.max(
-        worst,
-        Math.abs(squaresA[channel]! - squaresB[channel]!),
-      );
+    for (let i = square * 4; i < square * 4 + 4; i++) {
+      worst = Math.max(worst, Math.abs(sumsA[i]! - sumsB[i]!));
     }
-    differences.push(worst);
-  }
-  return differences;
+    // Divided last, so that a whole number of levels stays one.
+    return worst / count;
+  });
 }
 
 export function pictureDifference(a: Picture, b: Picture): PictureDifference {

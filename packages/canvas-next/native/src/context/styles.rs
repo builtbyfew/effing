@@ -10,11 +10,15 @@ use napi::{
 use napi_derive::napi;
 use takumi_core::style::{Color as CssColor, FromCssStr};
 
-use super::{Context, geometry::DomMatrix, path::finite};
+use super::{
+    Context,
+    path::finite,
+    pixels::{Drawn, picture_of},
+    transform::DomMatrix,
+};
 use crate::{
     error,
-    image::Image,
-    skia::{Color, ColorStop, Gradient, Matrix, Paint, Point, Sampling, Shader, Spread},
+    skia::{Color, ColorStop, Gradient, Image, Matrix, Paint, Point, Sampling, Shader, Spread},
 };
 
 #[derive(Clone)]
@@ -44,7 +48,7 @@ impl Style {
             Self::Pattern(pattern) => pattern.shader(sampling),
         };
 
-        shader.map_or_else(|| Color::TRANSPARENT.into(), Paint::from)
+        shader.into()
     }
 }
 
@@ -114,19 +118,17 @@ impl CanvasGradient {
             premultiplied: false,
             matrix: Matrix::IDENTITY,
         };
-        let shader = match self.shape {
-            GradientShape::Linear { start, end } if start == end => return None,
-            GradientShape::Radial { start, end } if start == end => return None,
-            _ if stops.is_empty() => return None,
+        match self.shape {
+            GradientShape::Linear { start, end } if start == end => None,
+            GradientShape::Radial { start, end } if start == end => None,
+            _ if stops.is_empty() => None,
             GradientShape::Linear { start, end } => gradient.linear(start, end),
             GradientShape::Radial { start, end } => gradient.radial(start, end),
             GradientShape::Conic { center, start } => {
                 let turned = Matrix::translation(center.x, center.y) * Matrix::rotation(start);
                 Gradient { matrix: turned, ..gradient }.conic(Point::default(), 0.0, 360.0)
             }
-        };
-
-        (!shader.is_null()).then_some(shader)
+        }
     }
 }
 
@@ -134,7 +136,7 @@ impl CanvasGradient {
 #[napi]
 #[derive(Clone)]
 pub struct CanvasPattern {
-    bitmap: SharedPtr<crate::skia::Image>,
+    bitmap: SharedPtr<Image>,
     across: Spread,
     down: Spread,
     matrix: Rc<RefCell<Matrix>>,
@@ -154,7 +156,7 @@ impl CanvasPattern {
 
 impl CanvasPattern {
     fn shader(&self, sampling: Sampling) -> Option<SharedPtr<Shader>> {
-        Some(self.bitmap.shader(self.across, self.down, sampling, &self.matrix.borrow()))
+        self.bitmap.shader(self.across, self.down, sampling, &self.matrix.borrow())
     }
 }
 
@@ -196,24 +198,24 @@ impl Context {
         let [start, x, y] = all_finite([start, x, y])?;
         Ok(CanvasGradient::new(GradientShape::Conic { center: Point::new(x, y), start }))
     }
+}
 
-    #[napi]
-    pub fn create_pattern(
-        &self,
-        image: &Image,
-        #[napi(ts_arg_type = "Repetition | null")] repetition: Option<String>,
-    ) -> Result<CanvasPattern> {
-        let (across, down) = match repetition.as_deref().unwrap_or_default() {
-            "" | "repeat" => (Spread::Repeat, Spread::Repeat),
-            "repeat-x" => (Spread::Repeat, Spread::Decal),
-            "repeat-y" => (Spread::Decal, Spread::Repeat),
-            "no-repeat" => (Spread::Decal, Spread::Decal),
-            other => return Err(error(format!("A pattern can't repeat like {other:?}"))),
-        };
-        let bitmap = image.picture.bitmap(&self.fonts)?;
+#[napi]
+pub fn create_pattern(
+    context: &Context,
+    #[napi(ts_arg_type = "Image | Context")] image: Drawn,
+    #[napi(ts_arg_type = "Repetition | null")] repetition: Option<String>,
+) -> Result<CanvasPattern> {
+    let (across, down) = match repetition.as_deref().unwrap_or_default() {
+        "" | "repeat" => (Spread::Repeat, Spread::Repeat),
+        "repeat-x" => (Spread::Repeat, Spread::Decal),
+        "repeat-y" => (Spread::Decal, Spread::Repeat),
+        "no-repeat" => (Spread::Decal, Spread::Decal),
+        other => return Err(error(format!("A pattern can't repeat like {other:?}"))),
+    };
+    let bitmap = picture_of(&image, context)?.bitmap(&context.fonts)?;
 
-        Ok(CanvasPattern { bitmap, across, down, matrix: Rc::new(RefCell::new(Matrix::IDENTITY)) })
-    }
+    Ok(CanvasPattern { bitmap, across, down, matrix: Rc::new(RefCell::new(Matrix::IDENTITY)) })
 }
 
 fn all_finite<const N: usize>(numbers: [f64; N]) -> Result<[f32; N]> {

@@ -113,7 +113,7 @@ impl Painter<'_, '_> {
     fn draw_glyphs(&mut self, glyphs: &[Path], paint: &TakumiPaint, how: &Paint) {
         if how.blur > 0.0 {
             // The glyphs of a shadow blur into each other rather than over each other.
-            self.fill(&merged(glyphs), paint, how);
+            self.fill(&Path::merged(glyphs.iter().cloned()), paint, how);
         } else {
             // One by one, as Chrome does: where two overlap, half-transparent text is darker.
             for glyph in glyphs {
@@ -121,14 +121,6 @@ impl Painter<'_, '_> {
             }
         }
     }
-}
-
-fn merged(paths: &[Path]) -> Path {
-    let mut all = Path::new();
-    for path in paths {
-        all.add(path, &Matrix::IDENTITY);
-    }
-    all
 }
 
 impl From<&TakumiStroke> for Stroke {

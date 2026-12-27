@@ -1,10 +1,7 @@
 //! Text on a context, one line at a time.
 
-use std::str::FromStr;
-
 use napi::Result;
 use napi_derive::napi;
-use takumi_core::style::Style;
 
 use super::{
     Context,
@@ -14,9 +11,8 @@ use super::{
     state::State,
 };
 use crate::{
-    error,
     skia::{Matrix, Paint, Path, Rect},
-    text::{Line, TextStyle},
+    text::{Line, TextStyle, check},
 };
 
 /// How large a text would be, in distances from where it would be drawn.
@@ -78,13 +74,13 @@ impl Context {
             actual_bounding_box_right: (start + ink.right).into(),
             actual_bounding_box_ascent: (-ink.top - baseline).into(),
             actual_bounding_box_descent: (ink.bottom + baseline).into(),
-            font_bounding_box_ascent: (line.ascent - baseline).into(),
-            font_bounding_box_descent: (line.descent + baseline).into(),
-            em_height_ascent: (line.em_ascent - baseline).into(),
-            em_height_descent: (line.em_descent + baseline).into(),
+            font_bounding_box_ascent: (line.font.ascent - baseline).into(),
+            font_bounding_box_descent: (line.font.descent + baseline).into(),
+            em_height_ascent: (line.font.em_ascent - baseline).into(),
+            em_height_descent: (line.font.em_descent + baseline).into(),
             alphabetic_baseline: (-baseline).into(),
             hanging_baseline: (hanging(&line) - baseline).into(),
-            ideographic_baseline: (-line.descent - baseline).into(),
+            ideographic_baseline: (-line.font.descent - baseline).into(),
         })
     }
 
@@ -111,7 +107,7 @@ impl Context {
 
     #[napi(setter)]
     pub fn set_letter_spacing(&mut self, value: String) -> Result<()> {
-        check("letter-spacing", &value)?;
+        check("letterSpacing", &value)?;
         self.state_mut().text.letter_spacing = value;
         Ok(())
     }
@@ -123,7 +119,7 @@ impl Context {
 
     #[napi(setter)]
     pub fn set_word_spacing(&mut self, value: String) -> Result<()> {
-        check("word-spacing", &value)?;
+        check("wordSpacing", &value)?;
         self.state_mut().text.word_spacing = value;
         Ok(())
     }
@@ -135,7 +131,7 @@ impl Context {
 
     #[napi(setter, ts_args_type = "value: FontKerning")]
     pub fn set_font_kerning(&mut self, value: String) -> Result<()> {
-        check("font-kerning", &value)?;
+        check("fontKerning", &value)?;
         self.state_mut().text.kerning = value;
         Ok(())
     }
@@ -147,7 +143,7 @@ impl Context {
 
     #[napi(setter)]
     pub fn set_font_stretch(&mut self, value: String) -> Result<()> {
-        check("font-stretch", &value)?;
+        check("fontStretch", &value)?;
         self.state_mut().text.stretch = value;
         Ok(())
     }
@@ -159,7 +155,7 @@ impl Context {
 
     #[napi(setter)]
     pub fn set_font_variant_caps(&mut self, value: String) -> Result<()> {
-        check("font-variant-caps", &value)?;
+        check("fontVariantCaps", &value)?;
         self.state_mut().text.caps = value;
         Ok(())
     }
@@ -188,7 +184,7 @@ impl Context {
         let line = self.fonts.line(text, &self.state().text)?;
         let Some([x, y]) = finite(at) else { return Ok(()) };
         let squeeze = match max_width {
-            Some(width) if width.is_nan() || width <= 0.0 => return Ok(()),
+            Some(width) if !width.is_finite() || width <= 0.0 => return Ok(()),
             Some(width) => (width as f32 / line.width).min(1.0),
             None => 1.0,
         };
@@ -229,23 +225,16 @@ impl State {
     fn baseline_of(&self, line: &Line) -> f32 {
         match self.baseline {
             TextBaseline::Alphabetic => 0.0,
-            TextBaseline::Top => line.em_ascent,
+            TextBaseline::Top => line.font.em_ascent,
             TextBaseline::Hanging => hanging(line),
-            TextBaseline::Middle => (line.em_ascent - line.em_descent) / 2.0,
-            TextBaseline::Ideographic => -line.descent,
-            TextBaseline::Bottom => -line.em_descent,
+            TextBaseline::Middle => (line.font.em_ascent - line.font.em_descent) / 2.0,
+            TextBaseline::Ideographic => -line.font.descent,
+            TextBaseline::Bottom => -line.font.em_descent,
         }
     }
 }
 
 /// How far above the alphabetic baseline letters hang. Chrome doesn't look it up in the font.
 fn hanging(line: &Line) -> f32 {
-    0.8 * line.ascent
-}
-
-fn check(property: &str, value: &str) -> Result<()> {
-    match Style::from_str(&format!("{property}:{value}")) {
-        Ok(_) => Ok(()),
-        Err(_) => Err(error(format!("This isn't a CSS {property}: {value:?}"))),
-    }
+    0.8 * line.font.ascent
 }

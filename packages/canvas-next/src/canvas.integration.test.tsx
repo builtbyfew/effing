@@ -1,7 +1,10 @@
+import type { ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
 import {
   DOMMatrix,
+  ImageData,
+  Path2D,
   createCanvas,
   findLargestUsableFontSize,
   loadFonts,
@@ -61,7 +64,33 @@ describe("fonts", () => {
 
   it("fails on text without any fonts", () => {
     const ctx = createCanvas(100, 100).getContext("2d");
-    expect(() => ctx.fillText("Hi", 0, 50)).toThrow(/font/);
+    expect(() => ctx.fillText("Hi", 0, 50)).toThrow("There is no font");
+  });
+
+  it("knows how high its first font is, whatever text it measures", () => {
+    const ctx = newContext();
+    ctx.font = "100px sans-serif";
+    const { width, fontBoundingBoxAscent, emHeightAscent } =
+      ctx.measureText("");
+    expect(width).toBe(0);
+    expect(fontBoundingBoxAscent).toBeGreaterThan(80);
+    expect(ctx.measureText("Hi")).toMatchObject({
+      fontBoundingBoxAscent,
+      emHeightAscent,
+    });
+  });
+
+  it.each([
+    [{ weight: "heavy" }, "weight"],
+    [{ weight: 0 }, "weight"],
+    [{ style: "slanted" }, "style"],
+    [{ unicodeRange: "U+110000" }, "unicodeRange"],
+    [{ unicodeRange: "U+0-1000000" }, "unicodeRange"],
+  ])("fails on %o, naming the font", async (descriptor, name) => {
+    const src = fontData(SANS_FACES[0]!);
+    const loading = loadFonts([{ family: "House", src, ...descriptor }]);
+    await expect(loading).rejects.toThrow(name);
+    await expect(loading).rejects.toThrow("House");
   });
 
   it("fails on a file that isn't a font", async () => {
@@ -72,7 +101,9 @@ describe("fonts", () => {
 
 describe("images", () => {
   it("names the image that it can't read", async () => {
-    await expect(loadImage("./nowhere.png")).rejects.toThrow("nowhere.png");
+    await expect(loadImage("./nowhere.png")).rejects.toThrow(
+      "Can't get ./nowhere.png: ENOENT",
+    );
     const text = "data:text/plain,hello";
     await expect(loadImage(text)).rejects.toThrow(`Can't read ${text}`);
   });
@@ -108,12 +139,32 @@ describe("images", () => {
   });
 
   it("tries again after an image that didn't load", async () => {
-    vi.stubGlobal("fetch", async () => new Response(null, { status: 500 }));
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchSquare = vi
+      .fn(async () => new Response(svg))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+    vi.stubGlobal("fetch", fetchSquare);
     const imageCache = new Map();
     const image = <img src="https://example.com/square.svg" />;
-    const drawing = renderReactElement(newContext(), image, { imageCache });
+
+    const ctx = newContext();
+    const drawing = renderReactElement(ctx, image, { imageCache });
     await expect(drawing).rejects.toThrow("500");
-    expect(imageCache.size).toBe(0);
+    await renderReactElement(ctx, image, { imageCache });
+    expect(colorAt(ctx, 5, 5)).toEqual([0, 0, 255, 255]);
+  });
+
+  it("fails on text in an SVG that no font has", async () => {
+    const svg = (text: string) =>
+      `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><text y="40">${text}</text></svg>`)}`;
+    const ctx = newContext();
+    const image = await loadImage(svg("屋"));
+    expect(() => ctx.drawImage(image, 0, 0)).toThrow("屋");
+    const drawing = renderReactElement(ctx, <img src={svg("屋")} />);
+    await expect(drawing).rejects.toThrow("屋");
+    expect(isBlank(ctx)).toBe(true);
+    ctx.drawImage(await loadImage(svg("H")), 0, 0);
+    expect(isBlank(ctx)).toBe(false);
   });
 });
 
@@ -123,6 +174,7 @@ describe("JSX", () => {
     ["a value that isn't one", { color: "reddish" }, "reddish"],
     ["a filter that isn't there", { filter: "url(#blur)" }, "#blur"],
     ["a font that isn't there", { fontFamily: "Helvetica" }, "Helvetica"],
+    ["a prefixed style", { WebkitUserMode: "none" }, "WebkitUserMode"],
   ])("fails on %s", async (_, style, message) => {
     const ctx = newContext();
     const text = <p style={style as object}>Hi</p>;
@@ -166,6 +218,24 @@ describe("JSX", () => {
     });
     await expect(drawing).rejects.toThrow("🏡");
   });
+
+  it("says so when elements are nested too deep", async () => {
+    const nested = (depth: number): ReactElement =>
+      depth === 0 ? <b>Hi</b> : <div>{nested(depth - 1)}</div>;
+    const ctx = newContext();
+    await renderReactElement(ctx, nested(50));
+    expect(isBlank(ctx)).toBe(false);
+    await expect(renderReactElement(ctx, nested(1000))).rejects.toThrow("deep");
+  });
+
+  it("takes an option that is undefined for one that is left out", async () => {
+    const ctx = newContext();
+    const full = (
+      <div style={{ width: "100%", height: 9, background: "red" }} />
+    );
+    await renderReactElement(ctx, full, { width: undefined, emoji: undefined });
+    expect(colorAt(ctx, 99, 5)).toEqual([255, 0, 0, 255]);
+  });
 });
 
 describe("the context", () => {
@@ -208,6 +278,61 @@ describe("the context", () => {
     to.drawImage(from.canvas, 0, 0);
     from.reset();
     expect(colorAt(to, 50, 50)).toEqual([0, 0, 0, 255]);
+  });
+
+  it("draws and repeats a canvas on itself", () => {
+    const ctx = newContext();
+    ctx.fillRect(0, 0, 10, 10);
+    ctx.drawImage(ctx.canvas, 50, 0);
+    expect(colorAt(ctx, 55, 5)).toEqual([0, 0, 0, 255]);
+    ctx.fillStyle = ctx.createPattern(ctx.canvas, "repeat");
+    ctx.translate(0, 50);
+    ctx.fillRect(0, 0, 100, 50);
+    expect(colorAt(ctx, 5, 55)).toEqual([0, 0, 0, 255]);
+    expect(colorAt(ctx, 20, 55)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("takes a path or what was drawn last", () => {
+    const ctx = newContext();
+    const path = new Path2D("M 0 0 H 10 V 10 H 0 Z");
+    ctx.rect(50, 0, 10, 10);
+    expect(ctx.isPointInPath(path, 5, 5)).toBe(true);
+    expect(ctx.isPointInPath(5, 5)).toBe(false);
+    expect(ctx.isPointInPath(55, 5, "evenodd")).toBe(true);
+    ctx.fill(path);
+    expect(colorAt(ctx, 55, 5)[3]).toBe(0);
+    ctx.fill("evenodd");
+    expect(colorAt(ctx, 55, 5)[3]).toBe(255);
+  });
+
+  it("takes a matrix by the six names of a flat one", () => {
+    const ctx = newContext();
+    ctx.setTransform({ a: 2, e: 10 });
+    expect(ctx.getTransform()).toEqual(new DOMMatrix([2, 0, 0, 1, 10, 0]));
+  });
+
+  it("refuses a size that isn't one", () => {
+    expect(() => createCanvas(0, 10)).toThrow("width of a canvas");
+    expect(() => createCanvas(10, 1.5)).toThrow("1.5");
+  });
+});
+
+describe("pixels", () => {
+  it("reads a rectangle in either direction, and past the edges", () => {
+    const ctx = newContext(10, 10);
+    ctx.fillRect(0, 0, 10, 10);
+    const { data, width, height } = ctx.getImageData(5, 5, -10, -5);
+    expect([width, height]).toEqual([10, 5]);
+    expect(data[3]).toBe(0);
+    expect(data.at(-1)).toBe(255);
+  });
+
+  it("puts a part of them in place of what is there", () => {
+    const ctx = newContext(10, 10);
+    ctx.fillRect(0, 0, 10, 10);
+    ctx.putImageData(new ImageData(10, 10), 2.9, 0, 0, 0, 3, 10);
+    const alphas = [1, 2, 4, 5].map((x) => colorAt(ctx, x, 5)[3]);
+    expect(alphas).toEqual([255, 0, 0, 255]);
   });
 });
 

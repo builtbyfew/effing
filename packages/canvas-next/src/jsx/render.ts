@@ -1,3 +1,4 @@
+import { drawScene } from "@effing/canvas-native";
 import type { ReactNode } from "react";
 import type { CanvasRenderingContext2D } from "../context.ts";
 import { layOut } from "./scene.ts";
@@ -25,7 +26,9 @@ export async function renderReactElement(
   element: ReactNode,
   options: RenderOptions = {},
 ): Promise<void> {
-  const { width, height } = ctx.canvas;
-  const scene = await layOut(element, ctx.fonts, { width, height, ...options });
-  ctx.drawScene(scene);
+  const { canvas } = ctx;
+  const { width = canvas.width, height = canvas.height } = options;
+  const size = { width, height };
+  const scene = await layOut(element, canvas.fonts, { ...options, ...size });
+  drawScene(ctx, scene);
 }

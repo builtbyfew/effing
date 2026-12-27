@@ -33,18 +33,13 @@ export interface FontSource {
  * ```
  */
 export async function loadFonts(sources: FontSource[]): Promise<Fonts> {
-  const files = await Promise.all(sources.map(({ src }) => read(src)));
-  const fonts = new Fonts();
-
-  sources.forEach(({ family, weight, style, unicodeRange }, i) => {
-    const data = files[i]!;
-    fonts.add({
-      family,
-      data,
-      weight: weight?.toString(),
-      style,
-      unicodeRange,
-    });
-  });
-  return fonts;
+  return new Fonts(
+    await Promise.all(
+      sources.map(async ({ src, weight, ...source }) => ({
+        ...source,
+        weight: weight?.toString(),
+        data: await read(src),
+      })),
+    ),
+  );
 }

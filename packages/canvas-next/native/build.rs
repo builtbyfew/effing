@@ -32,12 +32,18 @@ fn main() {
     }
     bridge.compile("effing-canvas-bridge");
 
-    println!("cargo:rerun-if-changed=src/skia/bridge.h");
-    println!("cargo:rerun-if-changed=src/skia/bridge.cpp");
-    println!(
-        "cargo:rustc-link-search={}",
-        third_party.join("skia-library").join(&target).display()
-    );
+    let library = third_party.join("skia-library").join(&target);
+    // `compile.mts` writes the pins again whenever it fetches something.
+    for changes in [
+        Path::new("src/skia/bridge.rs"),
+        Path::new("src/skia/bridge.h"),
+        Path::new("src/skia/bridge.cpp"),
+        &third_party.join("skia/pins.json"),
+        &library.join("pins.json"),
+    ] {
+        println!("cargo:rerun-if-changed={}", changes.display());
+    }
+    println!("cargo:rustc-link-search={}", library.display());
     println!("cargo:rustc-link-lib=static=skia");
     if target.contains("apple") {
         println!("cargo:rustc-link-lib=framework=ApplicationServices");

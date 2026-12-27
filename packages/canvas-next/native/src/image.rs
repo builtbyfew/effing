@@ -1,20 +1,25 @@
 //! Pictures to draw: files that Skia reads, and SVGs, which Takumi lays out anew at every size.
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use cxx::SharedPtr;
-use napi::{Result, bindgen_prelude::Uint8Array};
+use napi::{
+    Env, Result,
+    bindgen_prelude::{ObjectFinalize, Uint8Array},
+};
 use napi_derive::napi;
 use takumi_core::{
     geometry::Size,
+    layout::node::{ImageData, ImageSourceInput, Node},
     resources::image::{EncodedBitmap, ImageSource, SvgPicture, SvgSource, is_svg_bytes},
 };
 
 use crate::{
     error,
-    fonts::Fonts,
+    fonts::{Fonts, whole_pixels},
     paint::draw_svg,
     skia::{self, BlendMode, Canvas, Layer, Matrix, Paint, Path, Point, Rect, Sampling, Surface},
+    styled::Supplies,
 };
 
 #[derive(Clone)]
@@ -23,7 +28,10 @@ pub enum Picture {
     Svg(Arc<SvgSource>),
 }
 
-#[napi]
+/// The pictures of a document, by the URL or the emoji they are for.
+pub type Pictures = HashMap<Arc<str>, Picture>;
+
+#[napi(custom_finalize)]
 pub struct Image {
     pub(crate) picture: Picture,
 }
@@ -32,7 +40,7 @@ pub struct Image {
 impl Image {
     /// Reads a PNG, JPEG, WebP or SVG file.
     #[napi(factory)]
-    pub fn decode(data: Uint8Array) -> Result<Self> {
+    pub fn decode(env: Env, data: Uint8Array) -> Result<Self> {
         let picture = if is_svg_bytes(&data) {
             let markup = str::from_utf8(&data).map_err(error)?;
             Picture::Svg(Arc::new(markup.parse().map_err(error)?))
@@ -42,7 +50,7 @@ impl Image {
             Picture::Bitmap(bitmap)
         };
 
-        Ok(Self { picture })
+        Self::new(env, picture)
     }
 
     #[napi(getter)]
@@ -56,10 +64,52 @@ impl Image {
     }
 }
 
+impl Image {
+    pub fn new(env: Env, picture: Picture) -> Result<Self> {
+        let image = Self { picture };
+        // Else JavaScript sees a small object, and is in no hurry to clean it up.
+        env.adjust_external_memory(image.bytes())?;
+        Ok(image)
+    }
+
+    fn bytes(&self) -> i64 {
+        match &self.picture {
+            // A third more is for the smaller versions that Skia draws it from when it shrinks.
+            Picture::Bitmap(bitmap) => {
+                4 * i64::from(bitmap.width()) * i64::from(bitmap.height()) * 4 / 3
+            }
+            Picture::Svg(_) => 0,
+        }
+    }
+}
+
+impl ObjectFinalize for Image {
+    fn finalize(self, env: Env) -> Result<()> {
+        env.adjust_external_memory(-self.bytes()).map(drop)
+    }
+}
+
 impl Picture {
     pub fn size(&self) -> Point {
         let (width, height) = self.source().dimensions();
         Point::new(width, height)
+    }
+
+    /// Fails when this is an SVG with text that can't be drawn in `fonts`.
+    pub fn check(&self, fonts: &Fonts) -> Result<()> {
+        match self {
+            Self::Bitmap(_) => Ok(()),
+            Self::Svg(_) => {
+                let image = ImageData {
+                    src: ImageSourceInput::Loaded(self.source()),
+                    width: None,
+                    height: None,
+                };
+                let supplies = Supplies { fonts, pictures: &Pictures::new(), emoji: &[] };
+                let (_, needed) = supplies.style(Node::image(image), whole_pixels(self.size()))?;
+                needed.no_emoji()
+            }
+        }
     }
 
     /// Draws the part `from` on `to`.

@@ -18,7 +18,7 @@ index 441a649a..306da0ab 100644
    ("article", "display:block"),
    ("aside", "display:block"),
 diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
-index 10bba250..2b471803 100644
+index 10bba250..2597f844 100644
 --- a/takumi-core/src/paint_tree/document.rs
 +++ b/takumi-core/src/paint_tree/document.rs
 @@ -1,8 +1,14 @@
@@ -36,19 +36,18 @@ index 10bba250..2b471803 100644
  use crate::style::IgnoredDeclaration;
  
  /// `[r, g, b, a]`, each `0..=255`, in sRGB.
-@@ -101,6 +107,11 @@ pub struct ImageSource {
+@@ -101,6 +107,10 @@ pub struct ImageSource {
    pub width: f32,
    /// The intrinsic height.
    pub height: f32,
-+  /// An SVG laid out at the size it is drawn at. It clips itself to that, unless its `overflow`
-+  /// is visible.
++  /// An SVG laid out at the size it is drawn at.
 +  #[cfg(feature = "svg")]
 +  #[serde(skip)]
 +  pub picture: Option<Arc<SvgPicture>>,
  }
  
  /// How an image samples its pixels.
-@@ -341,7 +352,7 @@ pub enum Drawable {
+@@ -341,7 +351,7 @@ pub enum Drawable {
      #[serde(skip_serializing_if = "Option::is_none")]
      stroke: Option<Stroke>,
    },
@@ -57,7 +56,7 @@ index 10bba250..2b471803 100644
    Image {
      /// What it is for.
      role: Role,
-@@ -349,8 +360,9 @@ pub enum Drawable {
+@@ -349,8 +359,9 @@ pub enum Drawable {
      image: ImageSource,
      /// Where it draws.
      rect: PaintRect,

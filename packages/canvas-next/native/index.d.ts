@@ -1,4 +1,5 @@
-/** What the properties of a context can be that are one of a few words. */
+/** What can be one of a few words, most of them the properties of a context. */
+export type ImageFormat = "png" | "jpeg" | "qoi";
 export type LineCap = "butt" | "round" | "square";
 export type LineJoin = "miter" | "round" | "bevel";
 export type SmoothingQuality = "low" | "medium" | "high";
@@ -56,15 +57,6 @@ export declare class CanvasPattern {
 }
 
 export declare class Context {
-  /**
-   * Takes the numbers that `drawImage` has after the image: `x, y`, `x, y, width, height`, or
-   * those four for a part of the image and then for where it goes.
-   */
-  drawPicture(image: Image, numbers: Array<number>): void
-  /** RGBA that isn't premultiplied, transparent outside the canvas. */
-  readPixels(x: number, y: number, width: number, height: number): Uint8ClampedArray
-  /** Replaces what is on the canvas at `x`, `y`. */
-  writePixels(data: Uint8ClampedArray, x: number, y: number, width: number, height: number): void
   get fillStyle(): string | CanvasGradient | CanvasPattern
   set fillStyle(value: string | CanvasGradient | CanvasPattern)
   get strokeStyle(): string | CanvasGradient | CanvasPattern
@@ -106,7 +98,6 @@ export declare class Context {
   createLinearGradient(x0: number, y0: number, x1: number, y1: number): CanvasGradient
   createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): CanvasGradient
   createConicGradient(start: number, x: number, y: number): CanvasGradient
-  createPattern(image: Image, repetition?: Repetition | null): CanvasPattern
   fillText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
   strokeText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
   measureText(text: string): TextMetrics
@@ -124,6 +115,9 @@ export declare class Context {
   set fontVariantCaps(value: string)
   get direction(): Direction
   set direction(value: Direction)
+  translate(x: number, y: number): void
+  scale(x: number, y: number): void
+  rotate(angle: number): void
   moveTo(x: number, y: number): void
   lineTo(x: number, y: number): void
   quadraticCurveTo(x1: number, y1: number, x: number, y: number): void
@@ -139,12 +133,6 @@ export declare class Context {
   restore(): void
   /** Makes the canvas as it was when it was new. */
   reset(): void
-  translate(x: number, y: number): void
-  scale(x: number, y: number): void
-  rotate(angle: number): void
-  matrix(): Matrix4x4
-  setMatrix(matrix: Matrix4x4): void
-  multiplyMatrix(matrix: Matrix4x4): void
   beginPath(): void
   /** Without a path these are about the current one. */
   fill(path?: Path2D | undefined | null, rule?: string | undefined | null): void
@@ -155,17 +143,11 @@ export declare class Context {
   fillRect(x: number, y: number, width: number, height: number): void
   strokeRect(x: number, y: number, width: number, height: number): void
   clearRect(x: number, y: number, width: number, height: number): void
-  /** Draws JSX from the origin, under everything that is set on the context. */
-  drawScene(scene: Scene): void
-  /** What is on the canvas now, as an image to draw. */
-  snapshot(): Image
-  /** `quality` goes from 0 to 100, and is for JPEG. */
-  encode(format: 'png' | 'jpeg' | 'qoi', quality: number): Promise<Buffer>
 }
 
 export declare class Fonts {
-  constructor()
-  add(face: FontFace): void
+  constructor(faces: Array<FontFace>)
+  /** The names of the fonts, in the order they were given. */
   get families(): Array<string>
 }
 
@@ -193,7 +175,7 @@ export declare class Path2D {
 }
 
 /**
- * Elements in a box of a given size. First it says which pictures it lacks, and once it has been
+ * Elements in a box of a given size. First it says which pictures it needs, and once it has been
  * given those it can be laid out and drawn.
  */
 export declare class Scene {
@@ -203,9 +185,9 @@ export declare class Scene {
    */
   constructor(elements: string, width: number, height: number, fonts: Fonts)
   /** The URLs of the pictures it needs, `data:` URLs included. */
-  get missingPictures(): Array<string>
+  get neededPictures(): Array<string>
   /** The emoji that no font has, which are drawn as pictures too. */
-  get missingEmoji(): Array<string>
+  get neededEmoji(): Array<string>
   addPicture(url: string, image: Image): void
   addEmoji(emoji: string, image: Image): void
   layOut(): void
@@ -219,6 +201,21 @@ export interface CornerRadius {
   y?: number
 }
 
+export declare function createPattern(context: Context, image: Image | Context, repetition?: Repetition | null): CanvasPattern
+
+/**
+ * Takes the numbers that a browser's `drawImage` has after the image: `x, y`,
+ * `x, y, width, height`, or those four for a part of the image and then for where it goes. The
+ * canvas of the context itself is drawn as a `snapshot`.
+ */
+export declare function drawImage(context: Context, image: Image | Context, numbers: Array<number>): void
+
+/** Draws JSX from the origin, under everything that is set on the context. */
+export declare function drawScene(context: Context, scene: Scene): void
+
+/** The canvas as a file. `quality` goes from 0 to 100, and is for JPEG. */
+export declare function encode(context: Context, format: ImageFormat, quality: number): Promise<Buffer>
+
 /** A font file, with the descriptors of an `@font-face` rule. */
 export interface FontFace {
   family: string
@@ -228,6 +225,8 @@ export interface FontFace {
   style?: string
   unicodeRange?: string
 }
+
+export declare function getMatrix(context: Context): Matrix4x4
 
 /** Where layout put something, in pixels from the top left of the scene. */
 export interface LaidOutBox {
@@ -259,6 +258,16 @@ export interface Matrix4x4 {
   m44: number
 }
 
+export declare function multiplyMatrix(context: Context, matrix: Matrix4x4): void
+
+/** RGBA that isn't premultiplied, transparent outside the canvas. */
+export declare function readPixels(context: Context, x: number, y: number, width: number, height: number): Uint8ClampedArray
+
+export declare function setMatrix(context: Context, matrix: Matrix4x4): void
+
+/** What is on the canvas now, as an image to draw. */
+export declare function snapshot(context: Context): Image
+
 /** How large a text would be, in distances from where it would be drawn. */
 export interface TextMetrics {
   width: number
@@ -274,3 +283,6 @@ export interface TextMetrics {
   hangingBaseline: number
   ideographicBaseline: number
 }
+
+/** Replaces what is on the canvas at `x`, `y`. */
+export declare function writePixels(context: Context, data: Uint8ClampedArray, x: number, y: number, width: number, height: number): void

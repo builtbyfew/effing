@@ -10,6 +10,10 @@ export class DOMPoint {
   ) {}
 }
 
+/** What a method that takes a matrix can do with less than a `DOMMatrix`. */
+export type MatrixLike =
+  Matrix4x4 | Partial<Record<"a" | "b" | "c" | "d" | "e" | "f", number>>;
+
 /**
  * A 4x4 matrix, as in a browser: `new DOMMatrix().rotate(0, 30)` turns the
  * canvas around its y axis, and an `m34` of -1 / 800 has it seen from 800
@@ -49,7 +53,7 @@ export class DOMMatrix implements Matrix4x4 {
     }
   }
 
-  static fromMatrix(matrix: Matrix4x4): DOMMatrix {
+  static fromMatrix(matrix: MatrixLike): DOMMatrix {
     return new DOMMatrix(numbersOf(matrix));
   }
 
@@ -101,7 +105,7 @@ export class DOMMatrix implements Matrix4x4 {
     return numbersOf(this).every((n, i) => n === (i % 5 === 0 ? 1 : 0));
   }
 
-  multiply(other: Matrix4x4): DOMMatrix {
+  multiply(other: MatrixLike): DOMMatrix {
     return DOMMatrix.fromMatrix(this).multiplySelf(other);
   }
 
@@ -147,11 +151,11 @@ export class DOMMatrix implements Matrix4x4 {
     return DOMMatrix.fromMatrix(this).invertSelf();
   }
 
-  multiplySelf(other: Matrix4x4): this {
+  multiplySelf(other: MatrixLike): this {
     return this.#set(product(numbersOf(this), numbersOf(other)));
   }
 
-  preMultiplySelf(other: Matrix4x4): this {
+  preMultiplySelf(other: MatrixLike): this {
     return this.#set(product(numbersOf(other), numbersOf(this)));
   }
 
@@ -246,7 +250,11 @@ const NAMES = [1, 2, 3, 4].flatMap((column) =>
   [1, 2, 3, 4].map((row) => `m${column}${row}` as keyof Matrix4x4),
 );
 
-function numbersOf(matrix: Matrix4x4): number[] {
+function numbersOf(matrix: MatrixLike): number[] {
+  if (!("m11" in matrix)) {
+    const { a = 1, b = 0, c = 0, d = 1, e = 0, f = 0 } = matrix;
+    return [a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, e, f, 0, 1];
+  }
   return NAMES.map((name) => matrix[name]);
 }
 

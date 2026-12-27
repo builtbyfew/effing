@@ -43,6 +43,11 @@ const known: Record<string, KnownDifference> = {
     layout: true,
   },
   "text / vertical text": { why: "Takumi has no `writing-mode`" },
+  "text / trimmed in the first and last of its blocks": {
+    why: "`text-box` only trims the lines of the element itself, not those of the blocks in it",
+    picture: { worst: 255, share: 31 },
+    layout: true,
+  },
   "paint / rounded borders": smallCorners,
   "paint / rounded and bordered images": smallCorners,
   "canvas 2d / text at each baseline": {

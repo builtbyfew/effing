@@ -5,7 +5,7 @@ mod matrix;
 
 use std::pin::Pin;
 
-use cxx::{SharedPtr, UniquePtr};
+use cxx::{SharedPtr, UniquePtr, memory::SharedPtrTarget};
 
 use self::bridge::ffi;
 pub use self::{
@@ -17,8 +17,7 @@ pub use self::{
     matrix::Matrix,
 };
 
-// SAFETY: Skia's images and filters never change after they are made, and count their owners
-// atomically.
+// SAFETY: an image never changes after it is made, and Skia counts its owners atomically.
 unsafe impl Send for Image {}
 unsafe impl Sync for Image {}
 
@@ -42,16 +41,13 @@ impl Surface {
     }
 
     /// What is on the surface now; it doesn't change when the surface does.
-    pub fn snapshot(&mut self) -> SharedPtr<Image> {
-        self.0.pin_mut().snapshot()
+    pub fn snapshot(&self) -> SharedPtr<Image> {
+        self.0.snapshot()
     }
 
-    /// The pixels in a rectangle, transparent where it is outside the surface.
-    pub fn read(&mut self, x: i32, y: i32, width: i32, height: i32) -> Pixels {
-        let data = vec![0; 4 * width as usize * height as usize];
-        let mut pixels = Pixels { width, height, data };
-        self.0.pin_mut().read(x, y, &mut pixels);
-        pixels
+    /// Reads the pixels at `x`, `y`. Those outside the surface stay as they are.
+    pub fn read(&mut self, x: i32, y: i32, pixels: &mut Pixels) {
+        self.0.pin_mut().read(x, y, pixels);
     }
 
     pub fn write(&mut self, x: i32, y: i32, pixels: &Pixels) {
@@ -145,6 +141,16 @@ impl Path {
         path
     }
 
+    /// All of them as one, with the fill rule of the first.
+    pub fn merged(paths: impl IntoIterator<Item = Self>) -> Self {
+        (paths.into_iter())
+            .reduce(|mut all, path| {
+                all.add(&path, &Matrix::IDENTITY);
+                all
+            })
+            .unwrap_or_default()
+    }
+
     pub fn with_fill_rule(mut self, rule: FillRule) -> Self {
         self.set_fill_rule(rule);
         self
@@ -223,9 +229,9 @@ impl Path {
         Self(self.0.emboldened(width))
     }
 
-    /// The outline of what `stroke` covers.
-    pub fn stroked(&self, stroke: &Stroke) -> Self {
-        Self(self.0.stroked(stroke))
+    /// The outline of what `stroke` covers, as precise as it takes to draw it with `matrix`.
+    pub fn stroked(&self, stroke: &Stroke, matrix: &Matrix) -> Self {
+        Self(self.0.stroked(stroke, &matrix.0))
     }
 }
 
@@ -377,9 +383,13 @@ impl From<Color> for Paint {
     }
 }
 
-impl From<SharedPtr<Shader>> for Paint {
-    fn from(shader: SharedPtr<Shader>) -> Self {
-        Self { shader, ..Self::default() }
+/// Paints with a shader, and without one nothing.
+impl From<Option<SharedPtr<Shader>>> for Paint {
+    fn from(shader: Option<SharedPtr<Shader>>) -> Self {
+        match shader {
+            Some(shader) => Self { shader, ..Self::default() },
+            None => Color::TRANSPARENT.into(),
+        }
     }
 }
 
@@ -397,7 +407,12 @@ impl Default for Layer {
     }
 }
 
-/// The colours of a gradient and how they go on.
+/// What Skia made, or `None` when it wouldn't.
+fn made<T: SharedPtrTarget>(object: SharedPtr<T>) -> Option<SharedPtr<T>> {
+    (!object.is_null()).then_some(object)
+}
+
+/// The colours of a gradient and how they go on. Without any there is no shader.
 pub struct Gradient<'a> {
     pub stops: &'a [ColorStop],
     pub spread: Spread,
@@ -407,9 +422,9 @@ pub struct Gradient<'a> {
 }
 
 impl Gradient<'_> {
-    pub fn linear(&self, start: Point, end: Point) -> SharedPtr<Shader> {
+    pub fn linear(&self, start: Point, end: Point) -> Option<SharedPtr<Shader>> {
         let matrix = &self.matrix.0;
-        ffi::linear_gradient(start, end, self.stops, self.spread, self.premultiplied, matrix)
+        made(ffi::linear_gradient(start, end, self.stops, self.spread, self.premultiplied, matrix))
     }
 
     /// Goes from one circle to another.
@@ -417,8 +432,8 @@ impl Gradient<'_> {
         &self,
         (start, start_radius): (Point, f32),
         (end, end_radius): (Point, f32),
-    ) -> SharedPtr<Shader> {
-        ffi::radial_gradient(
+    ) -> Option<SharedPtr<Shader>> {
+        made(ffi::radial_gradient(
             start,
             start_radius,
             end,
@@ -427,20 +442,36 @@ impl Gradient<'_> {
             self.spread,
             self.premultiplied,
             &self.matrix.0,
-        )
+        ))
     }
 
     /// Goes round from one angle to another, in degrees clockwise from the right.
-    pub fn conic(&self, center: Point, start: f32, end: f32) -> SharedPtr<Shader> {
+    pub fn conic(&self, center: Point, start: f32, end: f32) -> Option<SharedPtr<Shader>> {
         let matrix = &self.matrix.0;
-        ffi::conic_gradient(center, start, end, self.stops, self.spread, self.premultiplied, matrix)
+        let Self { stops, spread, premultiplied, .. } = *self;
+        made(ffi::conic_gradient(center, start, end, stops, spread, premultiplied, matrix))
+    }
+}
+
+impl Pixels {
+    /// Transparent ones, or `None` for a size that is negative or takes gigabytes.
+    pub fn new(width: i32, height: i32) -> Option<Self> {
+        let [across, down] = [width, height].map(usize::try_from);
+        let bytes = across.ok()?.checked_mul(down.ok()?)?.checked_mul(4)?;
+        (bytes <= i32::MAX as usize).then(|| Self { width, height, data: vec![0; bytes] })
     }
 }
 
 impl Image {
     /// Reads a PNG, JPEG or WebP file, turned the way its EXIF orientation says.
     pub fn decode(data: &[u8]) -> Option<SharedPtr<Self>> {
-        Some(ffi::decode(data)).filter(|image| !image.is_null())
+        made(ffi::decode(data))
+    }
+
+    pub fn pixels(&self) -> Option<Pixels> {
+        let mut pixels = Pixels::new(self.width(), self.height())?;
+        self.read(&mut pixels);
+        Some(pixels)
     }
 
     pub fn from_pixels(pixels: &Pixels) -> SharedPtr<Self> {
@@ -453,8 +484,8 @@ impl Image {
         down: Spread,
         sampling: Sampling,
         matrix: &Matrix,
-    ) -> SharedPtr<Shader> {
-        ffi::image_shader(self, across, down, sampling, &matrix.0)
+    ) -> Option<SharedPtr<Shader>> {
+        made(ffi::image_shader(self, across, down, sampling, &matrix.0))
     }
 }
 
@@ -466,8 +497,8 @@ impl Shader {
         octaves: i32,
         seed: f32,
         tile: Point,
-    ) -> SharedPtr<Self> {
-        ffi::noise(fractal, frequency, octaves, seed, tile)
+    ) -> Option<SharedPtr<Self>> {
+        made(ffi::noise(fractal, frequency, octaves, seed, tile))
     }
 }
 
@@ -480,8 +511,8 @@ impl Picture {
     }
 
     /// Repeats the picture, `tile` by `tile`.
-    pub fn shader(&self, tile: &Rect, matrix: &Matrix) -> SharedPtr<Shader> {
-        ffi::picture_shader(self, tile, &matrix.0)
+    pub fn shader(&self, tile: &Rect, matrix: &Matrix) -> Option<SharedPtr<Shader>> {
+        made(ffi::picture_shader(self, tile, &matrix.0))
     }
 }
 

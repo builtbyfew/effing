@@ -1,9 +1,13 @@
+import * as native from "@effing/canvas-native";
 import { Context, Image, Path2D } from "@effing/canvas-native";
-import type { CanvasPattern, Fonts, Repetition } from "@effing/canvas-native";
-import { Canvas } from "./canvas.ts";
-import { ImageData } from "./image-data.ts";
+import type { CanvasPattern, Repetition } from "@effing/canvas-native";
+import type { Canvas } from "./canvas.ts";
+import { ImageData, partOf } from "./image-data.ts";
 import { DOMMatrix } from "./matrix.ts";
+import type { MatrixLike } from "./matrix.ts";
+import { checkSize } from "./size.ts";
 
+type Rectangle = [x: number, y: number, width: number, height: number];
 type FillRule = "nonzero" | "evenodd";
 
 /**
@@ -13,18 +17,15 @@ type FillRule = "nonzero" | "evenodd";
  * that no font has, or a value that isn't one.
  */
 export class CanvasRenderingContext2D extends Context {
-  constructor(
-    readonly canvas: Canvas,
-    readonly fonts: Fonts,
-  ) {
-    super(canvas.width, canvas.height, fonts);
+  constructor(readonly canvas: Canvas) {
+    super(canvas.width, canvas.height, canvas.fonts);
   }
 
   getTransform(): DOMMatrix {
-    return DOMMatrix.fromMatrix(this.matrix());
+    return DOMMatrix.fromMatrix(native.getMatrix(this));
   }
 
-  setTransform(matrix?: DOMMatrix): void;
+  setTransform(matrix?: MatrixLike): void;
   setTransform(
     a: number,
     b: number,
@@ -33,12 +34,12 @@ export class CanvasRenderingContext2D extends Context {
     e: number,
     f: number,
   ): void;
-  setTransform(...matrix: [DOMMatrix?] | number[]): void {
-    this.setMatrix(toMatrix(matrix));
+  setTransform(...matrix: MatrixArguments): void {
+    native.setMatrix(this, toMatrix(matrix));
   }
 
   /** Unlike a browser's, this also takes a matrix, which can be a 3D one. */
-  transform(matrix: DOMMatrix): void;
+  transform(matrix: MatrixLike): void;
   transform(
     a: number,
     b: number,
@@ -47,12 +48,12 @@ export class CanvasRenderingContext2D extends Context {
     e: number,
     f: number,
   ): void;
-  transform(...matrix: [DOMMatrix?] | number[]): void {
-    this.multiplyMatrix(toMatrix(matrix));
+  transform(...matrix: MatrixArguments): void {
+    native.multiplyMatrix(this, toMatrix(matrix));
   }
 
   resetTransform(): void {
-    this.setMatrix(new DOMMatrix());
+    native.setMatrix(this, new DOMMatrix());
   }
 
   override fill(rule?: FillRule): void;
@@ -109,28 +110,40 @@ export class CanvasRenderingContext2D extends Context {
     height: number,
   ): void;
   drawImage(image: Image | Canvas, ...numbers: number[]): void {
-    this.drawPicture(toImage(image), numbers);
+    native.drawImage(this, this.#pictureOf(image), numbers);
   }
 
-  override createPattern(
+  createPattern(
     image: Image | Canvas,
     repetition?: Repetition | null,
   ): CanvasPattern {
-    return super.createPattern(toImage(image), repetition);
+    return native.createPattern(this, this.#pictureOf(image), repetition);
+  }
+
+  /** The addon can't draw a context on itself, but it can an image of it. */
+  #pictureOf(image: Image | Canvas): Image | Context {
+    if (image instanceof Image) return image;
+    const context = image.getContext("2d");
+    return context === this ? native.snapshot(this) : context;
   }
 
   createImageData(width: number, height: number): ImageData;
   createImageData(like: ImageData): ImageData;
   createImageData(size: number | ImageData, height = 0): ImageData {
-    return typeof size === "number"
-      ? new ImageData(Math.abs(size), Math.abs(height))
-      : new ImageData(size.width, size.height);
+    if (typeof size !== "number") return new ImageData(size.width, size.height);
+    return new ImageData(
+      Math.abs(Math.trunc(size)),
+      Math.abs(Math.trunc(height)),
+    );
   }
 
-  getImageData(x: number, y: number, width: number, height: number): ImageData {
+  getImageData(...rectangle: Rectangle): ImageData {
+    let [x, y, width, height] = rectangle.map(Math.trunc) as Rectangle;
     if (width < 0) [x, width] = [x + width, -width];
     if (height < 0) [y, height] = [y + height, -height];
-    return new ImageData(this.readPixels(x, y, width, height), width, height);
+    checkSize("ImageData", width, height);
+    const data = native.readPixels(this, x, y, width, height);
+    return new ImageData(data, width, height);
   }
 
   /** Puts pixels in place of what is there, or only those in a part of `image`. */
@@ -143,18 +156,21 @@ export class CanvasRenderingContext2D extends Context {
     partWidth = image.width,
     partHeight = image.height,
   ): void {
-    const part = image.part(partX, partY, partWidth, partHeight);
+    const rectangle = [partX, partY, partWidth, partHeight];
+    const part = partOf(image, ...(rectangle.map(Math.trunc) as Rectangle));
     if (!part) return;
     const { data, width, height } = part.image;
-    this.writePixels(data, x + part.x, y + part.y, width, height);
+    const [left, top] = [Math.trunc(x) + part.x, Math.trunc(y) + part.y];
+    native.writePixels(this, data, left, top, width, height);
   }
 }
 
-function toMatrix(matrix: [DOMMatrix?] | number[]): DOMMatrix {
-  const [first] = matrix;
+type MatrixArguments = [MatrixLike?] | number[];
+
+function toMatrix([first, ...more]: MatrixArguments): DOMMatrix {
   return typeof first === "number"
-    ? new DOMMatrix(matrix as number[])
-    : (first ?? new DOMMatrix());
+    ? new DOMMatrix([first, ...(more as number[])])
+    : DOMMatrix.fromMatrix(first ?? {});
 }
 
 /** The arguments of a method that can start with a path: `undefined` when it doesn't. */
@@ -164,8 +180,4 @@ function withPath<Rest extends unknown[]>(
   return args[0] instanceof Path2D
     ? (args as [Path2D, ...Rest])
     : [undefined, ...(args as Rest)];
-}
-
-function toImage(image: Image | Canvas): Image {
-  return image instanceof Canvas ? image.getContext("2d").snapshot() : image;
 }

@@ -1,6 +1,3 @@
-import type { Image } from "@effing/canvas-native";
-import { loadImage } from "../image.ts";
-
 /** Who drew the emoji. */
 export type EmojiStyle =
   "twemoji" | "openmoji" | "blobmoji" | "noto" | "fluent" | "fluentFlat";
@@ -27,24 +24,7 @@ const URLS: Record<EmojiStyle, (emoji: string) => string> = {
     `${CDN}/gh/shuding/fluentui-emoji-unicode/assets/${encodeURIComponent(emoji)}_flat.svg`,
 };
 
-const loaded = new Map<string, Promise<Image>>();
-
-/** Loads the picture of one emoji, once. */
-export function loadEmoji(style: EmojiStyle, emoji: string): Promise<Image> {
-  const url = emojiUrl(style, emoji);
-  const known = loaded.get(url);
-  if (known) return known;
-
-  const image = loadImage(url).catch((cause: Error) => {
-    loaded.delete(url);
-    throw new Error(
-      `There is no ${style} picture of ${emoji}: ${cause.message}`,
-    );
-  });
-  loaded.set(url, image);
-  return image;
-}
-
+/** Where the picture of an emoji is. */
 export function emojiUrl(style: EmojiStyle, emoji: string): string {
   return URLS[style](inFull(emoji));
 }
@@ -60,7 +40,7 @@ function inFull(emoji: string): string {
     .split(ZWJ)
     .map((part) =>
       part.replace(
-        /^(?!\p{Emoji_Presentation})[\p{Emoji}\p{Extended_Pictographic}](?!\p{Emoji_Modifier})/u,
+        /^(?!\p{Emoji_Presentation})\p{Emoji}(?!\p{Emoji_Modifier})/u,
         `$&${FE0F}`,
       ),
     )

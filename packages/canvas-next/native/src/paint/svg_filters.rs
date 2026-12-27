@@ -161,13 +161,14 @@ impl Graph<'_> {
             Kind::Turbulence(noise) => {
                 let area = primitive.subregion;
                 let tile = Point::new(area.right - area.left, area.bottom - area.top);
-                filter::shader(&Shader::noise(
+                let noise = Shader::noise(
                     noise.fractal_noise,
                     Point::new(noise.base_frequency_x, noise.base_frequency_y),
                     noise.num_octaves as i32,
                     noise.seed as f32,
                     if noise.stitch_tiles { tile } else { Point::default() },
-                ))
+                );
+                noise.map_or_else(SharedPtr::null, |noise| filter::shader(&noise))
             }
         };
 

@@ -39,14 +39,14 @@ await writeFile("house.png", await canvas.encode("png"));
 A canvas has the fonts that it is given and no others, so a picture is the same on every machine. Load them once with `loadFonts` and give them to every canvas. Each has what an `@font-face` rule has:
 
 - `family`, the name to use in `fontFamily` and `ctx.font`
-- `src`, a TTF, OTF, WOFF or WOFF2 file: a URL, a path or bytes
+- `src`, a TTF, OTF, WOFF or WOFF2 file: a URL, a path or bytes. Its letters have to be outlines, so an emoji font made of pictures won't do
 - `weight`, `style` and `unicodeRange`, for which the file itself is asked when they are left out
 
-The first is for text that names no font. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an error too.
+The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an error too.
 
 ## JSX
 
-`renderReactElement(ctx, element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. It lays out in the size of the canvas, or in the `width` and `height` of the options.
+`renderReactElement(ctx, element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. React itself doesn't run, so there are no hooks, no context and no class components. The styles and their values are checked, the attributes in an `<svg>` aren't. It lays out in the size of the canvas, or in the `width` and `height` of the options.
 
 For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
 

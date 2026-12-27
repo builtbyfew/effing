@@ -1,4 +1,5 @@
-/** What the properties of a context can be that are one of a few words. */
+/** What can be one of a few words, most of them the properties of a context. */
+export type ImageFormat = "png" | "jpeg" | "qoi";
 export type LineCap = "butt" | "round" | "square";
 export type LineJoin = "miter" | "round" | "bevel";
 export type SmoothingQuality = "low" | "medium" | "high";

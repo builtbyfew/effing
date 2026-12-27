@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ImageData } from "./image-data.ts";
+import { ImageData, partOf } from "./image-data.ts";
 
 /** Pixels that are all different: the nth has n in each of its channels. */
 function numbered(width: number, height: number) {
@@ -25,22 +25,24 @@ describe("ImageData", () => {
     expect(() => new ImageData(0, 2)).toThrow("width");
     expect(() => new ImageData(1.5, 2)).toThrow("width");
   });
+});
 
-  it("gives the part in a rectangle, and where it starts", () => {
-    const { image, x, y } = numbered(4, 4).part(1, 2, 2, 5)!;
+describe("partOf", () => {
+  it("gives what is in a rectangle, and where that starts", () => {
+    const { image, x, y } = partOf(numbered(4, 4), 1, 2, 2, 5)!;
     expect([x, y, image.width, image.height]).toEqual([1, 2, 2, 2]);
     const pixels = image.data.filter((_, i) => i % 4 === 0);
     expect(Array.from(pixels)).toEqual([9, 10, 13, 14]);
   });
 
   it("takes a rectangle with a negative size", () => {
-    const { x, y, image } = numbered(4, 4).part(3, 3, -2, -1)!;
+    const { x, y, image } = partOf(numbered(4, 4), 3, 3, -2, -1)!;
     expect([x, y, image.width, image.height]).toEqual([1, 2, 2, 1]);
   });
 
   it("gives itself for all of it, and nothing for a rectangle outside", () => {
     const image = numbered(4, 4);
-    expect(image.part(0, 0, 4, 4)!.image).toBe(image);
-    expect(image.part(4, 0, 2, 2)).toBeUndefined();
+    expect(partOf(image, 0, 0, 4, 4)!.image).toBe(image);
+    expect(partOf(image, 4, 0, 2, 2)).toBeUndefined();
   });
 });

@@ -9,14 +9,24 @@ export async function read(
 ): Promise<Uint8Array> {
   if (source instanceof ArrayBuffer) return new Uint8Array(source);
   if (source instanceof Uint8Array) return source;
-  const place = String(source);
+  try {
+    return await get(String(source), request);
+  } catch (error) {
+    // Why a `fetch` failed is in the cause of its error.
+    const { message, cause } = error as Error;
+    const why =
+      cause instanceof Error ? `${message}: ${cause.message}` : message;
+    throw new Error(`Can't get ${nameOf(source)}: ${why}`, { cause: error });
+  }
+}
+
+async function get(place: string, request?: RequestInit): Promise<Uint8Array> {
   if (/^file:/i.test(place)) return readFile(new URL(place));
   if (!/^(https?|data):/i.test(place)) return readFile(place);
 
   const response = await fetch(place, request);
   if (!response.ok) {
-    const { status, statusText } = response;
-    throw new Error(`Can't get ${nameOf(place)}: ${status} ${statusText}`);
+    throw new Error(`${response.status} ${response.statusText}`.trim());
   }
   return new Uint8Array(await response.arrayBuffer());
 }

@@ -5,20 +5,10 @@ Subject: [PATCH] Say in the paint tree how the layers of a mask are composed
 
 
 diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
-index 2b471803..c4ce081c 100644
+index 2597f844..c4ce081c 100644
 --- a/takumi-core/src/paint_tree/document.rs
 +++ b/takumi-core/src/paint_tree/document.rs
-@@ -107,8 +107,7 @@ pub struct ImageSource {
-   pub width: f32,
-   /// The intrinsic height.
-   pub height: f32,
--  /// An SVG laid out at the size it is drawn at. It clips itself to that, unless its `overflow`
--  /// is visible.
-+  /// An SVG laid out at the size it is drawn at.
-   #[cfg(feature = "svg")]
-   #[serde(skip)]
-   pub picture: Option<Arc<SvgPicture>>,
-@@ -294,7 +293,8 @@ pub enum Drawable {
+@@ -293,7 +293,8 @@ pub enum Drawable {
      shape: Shape,
      /// What fills it.
      paint: Paint,

@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 15:29:06 +0000
+Subject: [PATCH] Paint a render tree that is already styled
+
+
+diff --git a/takumi-core/src/paint_tree/mod.rs b/takumi-core/src/paint_tree/mod.rs
+index 6d34e265..6a233c05 100644
+--- a/takumi-core/src/paint_tree/mod.rs
++++ b/takumi-core/src/paint_tree/mod.rs
+@@ -92,8 +92,8 @@ impl PaintTree {
+ }
+ 
+ impl PaintTreeOptions<'_> {
+-  /// The styled render tree of `node`.
+-  fn into_render_tree(self) -> RenderNode {
++  /// The styled render tree of `node`, which [`RenderNode::needs`] and [`paint_render_tree`] take.
++  pub fn into_render_tree(self) -> RenderNode {
+     let context = RenderContext::builder()
+       .fonts(
+         self
+@@ -121,8 +121,12 @@ pub fn paint_tree_needs(options: PaintTreeOptions<'_>) -> RenderNeeds {
+ /// Lays out `options.node` and records what painting it would draw.
+ pub fn paint_tree(options: PaintTreeOptions<'_>) -> Result<PaintTree> {
+   let viewport = options.viewport;
+-  let root = options.into_render_tree();
+ 
++  paint_render_tree(options.into_render_tree(), viewport)
++}
++
++/// [`paint_tree`] for a tree that is already styled.
++pub fn paint_render_tree(root: RenderNode, viewport: Viewport) -> Result<PaintTree> {
+   Omissions::default().report(&root);
+ 
+   let scene = Scene::lay_out(root, viewport, false)?;

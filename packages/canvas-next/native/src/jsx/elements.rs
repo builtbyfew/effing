@@ -36,7 +36,10 @@ enum Child {
 
 /// The nodes of an element in JSON.
 pub fn read(json: &str) -> Result<Node> {
-    serde_json::from_str::<Element>(json).map_err(error)?.into_node(&StylePresets::chromium())
+    let element: Element = serde_json::from_str(json).map_err(|cause| {
+        error(format!("Can't read the elements. Are they more than 60 levels deep? {cause}"))
+    })?;
+    element.into_node(&StylePresets::chromium())
 }
 
 impl Element {
@@ -48,8 +51,8 @@ impl Element {
             "br" => Node::text("\n"),
             "img" => Node::image(ImageData {
                 src: ImageSourceInput::Url(attrs.remove("src").unwrap_or_default().into()),
-                width: pixels(&attrs, "width"),
-                height: pixels(&attrs, "height"),
+                width: None,
+                height: None,
             }),
             "svg" => inline_svg(&attrs, children)?,
             _ => match (children.pop(), &children[..]) {
@@ -106,15 +109,9 @@ fn inline_svg(attrs: &Attributes, children: Vec<Child>) -> Result<Node> {
 
     Ok(Node::image(ImageData {
         src: ImageSourceInput::Loaded(ImageSource::from(source)),
-        width: pixels(attrs, "width"),
-        height: pixels(attrs, "height"),
+        width: None,
+        height: None,
     }))
-}
-
-/// An attribute that is a number of pixels.
-fn pixels(attrs: &Attributes, name: &str) -> Option<f32> {
-    let value = attrs.get(name)?.parse::<f32>().ok()?;
-    (value.is_finite() && value >= 0.0).then_some(value)
 }
 
 /// A child is a string or an object; derived, serde would hold each in memory to try both.

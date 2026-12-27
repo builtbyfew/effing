@@ -6,7 +6,7 @@ Subject: [PATCH] Report a missing font family only when it leaves its text
 
 
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
-index 8a061ca6..ab0ed9f8 100644
+index 2b5ab132..c793fe3d 100644
 --- a/takumi-core/src/layout/needs.rs
 +++ b/takumi-core/src/layout/needs.rs
 @@ -49,7 +49,8 @@ pub struct RenderNeeds {

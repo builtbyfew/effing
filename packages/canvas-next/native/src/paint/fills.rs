@@ -13,9 +13,10 @@ use takumi_core::{
 
 use super::{Painter, shapes::color, svg};
 use crate::{
-    image::Picture,
+    image,
     skia::{
-        ColorStop, Gradient, Image, Matrix, Paint, Path, Point, Rect, Sampling, Shader, Spread,
+        ColorStop, Gradient, Image, Matrix, Paint, Path, Picture, Point, Rect, Sampling, Shader,
+        Spread,
     },
 };
 
@@ -27,11 +28,11 @@ impl<'a> Painter<'a, '_> {
     pub(super) fn fill(&mut self, path: &Path, with: &CssPaint, how: &Paint) {
         match with {
             CssPaint::Image { image, sampling } => {
-                let path = area_of(path, how);
+                let path = self.area_of(path, how);
                 self.fill_with_picture(&path, image, &path.bounds(), *sampling);
             }
             CssPaint::Pattern { tile, x, y, tile_width, tile_height, area } => {
-                let path = area_of(path, how);
+                let path = self.area_of(path, how);
                 let size = Point::new(*tile_width, *tile_height);
                 let tiles = Tiles { paint: tile, size, x, y, area: (*area).into() };
                 self.fill_with_tiles(&path, &tiles);
@@ -54,7 +55,7 @@ impl<'a> Painter<'a, '_> {
         if to.contains(&path.bounds())
             && let Some(shader) = self.shader(image, to, sampling, Spread::Pad)
         {
-            self.canvas.draw(path, &shader.into());
+            self.canvas.draw(path, &Some(shader).into());
         } else {
             self.canvas.save();
             self.canvas.clip(path);
@@ -80,18 +81,14 @@ impl<'a> Painter<'a, '_> {
 
     fn fill_with_tiles(&mut self, path: &Path, tiles: &Tiles) {
         let bounds = path.bounds();
-        let clipped = !tiles.area.contains(&bounds);
-
         self.canvas.save();
-        if clipped {
-            self.canvas.clip(&Path::rect(&tiles.area));
-        }
+        self.clip_to(&tiles.area, &bounds);
+
         if let Some(tile) = tiles.only().filter(|tile| tile.contains(&bounds)) {
             self.fill_with_tile(path, tiles.paint, &tile);
-        } else if let CssPaint::Image { image, sampling } = tiles.paint
-            && let Some(first) = tiles.first_without_gaps()
-            && let Some(shader) = self.shader(image, &first, *sampling, Spread::Repeat)
-        {
+        } else if let Some((first, all)) = tiles.without_gaps() {
+            self.clip_to(&all, &bounds);
+            let shader = self.tile_shader(tiles.paint, &first);
             self.canvas.draw(path, &shader.into());
         } else {
             self.canvas.clip(path);
@@ -100,6 +97,13 @@ impl<'a> Painter<'a, '_> {
             }
         }
         self.canvas.restore();
+    }
+
+    /// Clips to `area`, unless that takes nothing off what is in `bounds`.
+    fn clip_to(&mut self, area: &Rect, bounds: &Rect) {
+        if !area.contains(bounds) {
+            self.canvas.clip(&Path::rect(area));
+        }
     }
 
     /// Fills a path with the paint of one tile, which is on `tile` and may be larger.
@@ -118,6 +122,23 @@ impl<'a> Painter<'a, '_> {
         self.canvas.restore();
     }
 
+    /// A paint that is repeated from `tile` on.
+    fn tile_shader(&mut self, paint: &CssPaint, tile: &Rect) -> Option<SharedPtr<Shader>> {
+        if let CssPaint::Image { image, sampling } = paint
+            && let Some(shader) = self.shader(image, tile, *sampling, Spread::Repeat)
+        {
+            return Some(shader);
+        }
+        let Self { tree, pictures, .. } = *self;
+        let whole = Rect::sized(0.0, 0.0, tile.width(), tile.height());
+
+        Picture::record(whole.right, whole.bottom, |canvas| {
+            let mut painter = Painter { canvas, tree, pictures, origin: Matrix::IDENTITY };
+            painter.fill_with_tile(&Path::rect(&whole), paint, &whole);
+        })
+        .shader(&whole, &Matrix::translation(tile.left, tile.top))
+    }
+
     /// A bitmap that is stretched over `to`.
     fn shader(
         &self,
@@ -128,13 +149,22 @@ impl<'a> Painter<'a, '_> {
     ) -> Option<SharedPtr<Shader>> {
         let bitmap = self.bitmap(image)?;
         let size = Point::new(bitmap.width() as f32, bitmap.height() as f32);
-        Some(bitmap.shader(spread, spread, sampling.into(), &stretched(size, to)))
+        bitmap.shader(spread, spread, sampling.into(), &stretched(size, to))
+    }
+
+    /// What `how` covers of a path: its inside or its stroke.
+    fn area_of<'p>(&self, path: &'p Path, how: &Paint) -> Cow<'p, Path> {
+        if how.stroke.width > 0.0 {
+            Cow::Owned(path.stroked(&how.stroke, &self.canvas.matrix()))
+        } else {
+            Cow::Borrowed(path)
+        }
     }
 
     fn bitmap(&self, image: &ImageSource) -> Option<&'a Image> {
         match self.pictures.get(image.src.as_str())? {
-            Picture::Bitmap(bitmap) => Some(bitmap),
-            Picture::Svg(_) => None,
+            image::Picture::Bitmap(bitmap) => Some(bitmap),
+            image::Picture::Svg(_) => None,
         }
     }
 }
@@ -174,24 +204,22 @@ impl Tiles<'_> {
         }
     }
 
-    /// The first tile, when each starts where the one before it ends.
-    fn first_without_gaps(&self) -> Option<Rect> {
+    /// The first tile and the area of all, when each tile starts where the one before it ends.
+    fn without_gaps(&self) -> Option<(Rect, Rect)> {
         let touch = |starts: &[f32], size: f32| {
-            starts.len() > 1 && starts.windows(2).all(|two| (two[1] - two[0] - size).abs() < 1e-3)
+            starts.windows(2).all(|two| (two[1] - two[0] - size).abs() < 1e-3)
         };
+        let first = self.at(*self.x.first()?, *self.y.first()?);
+        let last = self.at(*self.x.last()?, *self.y.last()?);
+
         (touch(self.x, self.size.x) && touch(self.y, self.size.y))
-            .then(|| self.at(self.x[0], self.y[0]))
+            .then(|| (first, first.union(last)))
     }
 }
 
 /// Puts something of `size` on `to`.
 fn stretched(size: Point, to: &Rect) -> Matrix {
     Matrix::translation(to.left, to.top) * Matrix::scale(to.width() / size.x, to.height() / size.y)
-}
-
-/// What `how` covers of a path: its inside or its stroke.
-fn area_of<'a>(path: &'a Path, how: &Paint) -> Cow<'a, Path> {
-    if how.stroke.width > 0.0 { Cow::Owned(path.stroked(&how.stroke)) } else { Cow::Borrowed(path) }
 }
 
 /// The colour or the gradient that a paint is.

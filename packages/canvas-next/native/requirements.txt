@@ -1,0 +1,3 @@
+# The compiler for Linux: `pip install --requirement requirements.txt`.
+cargo-zigbuild==0.25.1
+ziglang==0.17.1

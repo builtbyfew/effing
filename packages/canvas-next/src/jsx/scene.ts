@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { loadImage } from "../image.ts";
 import { flatten } from "./elements.ts";
 import type { PlainElement } from "./elements.ts";
-import { loadEmoji } from "./emoji.ts";
+import { emojiUrl } from "./emoji.ts";
 import type { EmojiStyle } from "./emoji.ts";
 
 export interface SceneOptions {
@@ -24,7 +24,7 @@ export interface SceneOptions {
    * Keeps the images of `<img>` and `url()`, by URL. Give the frames of an
    * animation the same `new Map()`, and they load each image once.
    */
-  imageCache?: Map<string, Promise<Image>>;
+  imageCache?: ImageCache;
   /** The User-Agent to ask servers for images with. */
   userAgent?: string;
 }
@@ -35,7 +35,8 @@ export async function layOut(
   fonts: Fonts,
   options: SceneOptions & { width: number; height: number },
 ): Promise<Scene> {
-  const { width, height, emoji: emojiStyle = "twemoji" } = options;
+  const { width, height, userAgent } = options;
+  const { emoji: style = "twemoji", imageCache = new Map() } = options;
   const page: PlainElement = {
     tag: "div",
     style: { width, height },
@@ -43,36 +44,40 @@ export async function layOut(
   };
   const scene = new Scene(JSON.stringify(page), width, height, fonts);
 
-  const emoji = scene.missingEmoji;
-  if (emojiStyle === "none") {
-    if (emoji.length > 0) throw new Error(`No font has ${emoji.join(" ")}`);
-  } else {
-    const pictures = emoji.map((one) => loadEmoji(emojiStyle, one));
-    (await Promise.all(pictures)).forEach((picture, i) =>
-      scene.addEmoji(emoji[i]!, picture),
-    );
+  const emoji = scene.neededEmoji;
+  if (style === "none" && emoji.length > 0) {
+    throw new Error(`No font has the emoji ${emoji.join(" ")}`);
   }
-
-  const urls = scene.missingPictures;
-  const images = urls.map((url) => cached(url, options));
-  (await Promise.all(images)).forEach((image, i) =>
-    scene.addPicture(urls[i]!, image),
-  );
+  await Promise.all([
+    ...emoji.map(async (emoji) => {
+      const url = emojiUrl(style as EmojiStyle, emoji);
+      scene.addEmoji(emoji, await loadOnce(url, emojiCache));
+    }),
+    ...scene.neededPictures.map(async (url) =>
+      scene.addPicture(url, await loadOnce(url, imageCache, userAgent)),
+    ),
+  ]);
 
   scene.layOut();
   return scene;
 }
 
-function cached(
+type ImageCache = Map<string, Promise<Image>>;
+
+/** The pictures of emoji are the same whoever asks for them. */
+const emojiCache: ImageCache = new Map();
+
+function loadOnce(
   url: string,
-  { imageCache = new Map(), userAgent }: SceneOptions,
+  cache: ImageCache,
+  userAgent?: string,
 ): Promise<Image> {
-  const known = imageCache.get(url);
+  const known = cache.get(url);
   if (known) return known;
 
   const image = loadImage(url, { userAgent });
-  imageCache.set(url, image);
+  cache.set(url, image);
   // Another try may do better.
-  image.catch(() => imageCache.delete(url));
+  image.catch(() => cache.delete(url));
   return image;
 }

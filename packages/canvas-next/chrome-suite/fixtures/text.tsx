@@ -349,6 +349,22 @@ const group: FixtureGroup = {
       { fontSize: 34 },
     ),
     text(
+      "trimmed in the first and last of its blocks",
+      <div
+        style={
+          {
+            display: "flow-root",
+            background: "#ffb703",
+            textBox: "trim-both cap alphabetic",
+          } as CSSProperties
+        }
+      >
+        <div>A title</div>
+        <div>in two blocks</div>
+      </div>,
+      { fontSize: 34 },
+    ),
+    text(
       "right to left",
       "\u05d1\u05d9\u05ea \u05dc\u05de\u05db\u05d9\u05e8\u05d4 \u05d1\u05e2\u05d9\u05e8",
       { direction: "rtl", fontSize: 26 },

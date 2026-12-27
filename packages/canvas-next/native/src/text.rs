@@ -4,22 +4,25 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use napi::Result;
+use serde::{
+    Deserialize,
+    de::value::{Error, MapDeserializer},
+};
 use skrifa::{FontRef, raw::TableProvider};
 use takumi_core::{
     layout::node::Node,
-    paint_tree::{
-        Drawable, NodeKind, Paint, PaintTree, PaintTreeOptions, TextRun, paint_render_tree,
-    },
-    style::{Style, StyleDeclarationBlock},
+    paint_tree::{Drawable, NodeKind, Paint, PaintTree, TextRun, paint_render_tree},
+    style::Style,
     viewport::Viewport,
 };
 
 use crate::{
     error,
     fonts::Fonts,
-    jsx::Missing,
+    image::Pictures,
     paint::{color, path},
     skia::{Color, Path, Point, Rect},
+    styled::Supplies,
 };
 
 /// The properties of a context that say how its text is shaped, each as CSS.
@@ -50,22 +53,38 @@ impl Default for TextStyle {
 
 impl TextStyle {
     /// The style of an element that is as wide as its text and starts at its left edge.
-    fn css(&self) -> Style {
+    fn css(&self) -> Result<Style> {
         let Self { font, letter_spacing, word_spacing, kerning, stretch, caps, direction } = self;
-        let mut css = format!(
-            "position:absolute;left:0;top:0;white-space:pre;font:{font};\
-             letter-spacing:{letter_spacing};word-spacing:{word_spacing};\
-             font-kerning:{kerning};direction:{direction};"
-        );
-        // Either can be part of `font` too.
-        if stretch != "normal" {
-            css += &format!("font-stretch:{stretch};");
-        }
-        if caps != "normal" {
-            css += &format!("font-variant-caps:{caps};");
-        }
-        StyleDeclarationBlock::parse_loosy(&css).into()
+        // These two can be part of `font` too.
+        let more = [("fontStretch", stretch), ("fontVariantCaps", caps)];
+        let more = more.into_iter().filter(|(_, value)| *value != "normal");
+
+        css([
+            ("position", "absolute"),
+            ("left", "0"),
+            ("top", "0"),
+            ("whiteSpace", "pre"),
+            ("font", font),
+            ("letterSpacing", letter_spacing),
+            ("wordSpacing", word_spacing),
+            ("fontKerning", kerning),
+            ("direction", direction),
+        ]
+        .into_iter()
+        .chain(more.map(|(name, value)| (name, value.as_str()))))
     }
+}
+
+/// Fails unless `value` can be the value of a CSS property, by its name in JavaScript.
+pub fn check(property: &str, value: &str) -> Result<()> {
+    if css([(property, value)])?.declarations.ignored.is_empty() {
+        return Ok(());
+    }
+    Err(error(format!("This can't be the {property} of a context: {value:?}")))
+}
+
+fn css<'a>(properties: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<Style> {
+    Style::deserialize(MapDeserializer::<_, Error>::new(properties.into_iter())).map_err(error)
 }
 
 /// A shaped line, its baseline on y = 0 and its left edge on x = 0.
@@ -76,7 +95,13 @@ pub struct Line {
     /// What a colour font draws in colours of its own.
     pub colored: Vec<(Path, Color)>,
     pub width: f32,
-    /// How far the font reaches above and below the baseline.
+    pub font: FontHeights,
+}
+
+/// How far the first font of a style reaches above and below the baseline, whichever fonts the
+/// characters of a text come from.
+#[derive(Clone, Copy, Default)]
+pub struct FontHeights {
     pub ascent: f32,
     pub descent: f32,
     /// The same for the em box, which is as high as the font size.
@@ -84,47 +109,48 @@ pub struct Line {
     pub em_descent: f32,
 }
 
+/// A text without a width or anything to see, that is in the first font: a zero-width space.
+const NOTHING: &str = "\u{200B}";
+
 impl Line {
     fn shape(text: &str, style: &TextStyle, fonts: &Fonts) -> Result<Self> {
-        let viewport = Viewport::new((u32::from(u16::MAX), u32::from(u16::MAX)));
-        let styled = PaintTreeOptions::builder()
-            .viewport(viewport)
-            .fonts(fonts.registry())
-            .font_families(fonts.default_family())
-            .node(Node::text(text).with_style(style.css()))
-            .build()
-            .into_render_tree();
-
-        if let Some(emoji) = Missing::from(styled.needs())?.emoji.first() {
-            return Err(error(format!(
-                "No font has the emoji {emoji}, and only JSX can do without"
-            )));
+        if fonts.is_empty() {
+            return Err(error("There is no font: give createCanvas one"));
         }
-        Self::read(&paint_render_tree(styled, viewport).map_err(error)?)
-            .ok_or_else(|| error("There is no font: give createCanvas one"))
+        let viewport = Viewport::new((u32::from(u16::MAX), u32::from(u16::MAX)));
+        let node = Node::text(text).with_style(style.css()?);
+        let supplies = Supplies { fonts, pictures: &Pictures::new(), emoji: &[] };
+        let (styled, needed) = supplies.style(node, viewport)?;
+        needed.no_emoji()?;
+
+        let mut line = Self::read(&paint_render_tree(styled, viewport).map_err(error)?);
+        if text != NOTHING {
+            line.font = fonts.line(NOTHING, style)?.font;
+        }
+        Ok(line)
     }
 
-    fn read(tree: &PaintTree) -> Option<Self> {
-        let (index, node, runs) =
-            tree.document.nodes.iter().enumerate().find_map(|(i, node)| match &node.kind {
-                NodeKind::Text { runs, .. } => Some((i, node, runs)),
-                _ => None,
-            })?;
-        let left = runs.iter().map(|run| run.x).reduce(f32::min)?;
-        let right = runs.iter().map(|run| run.x + run.width).reduce(f32::max)?;
-        let first = runs.first()?;
-        let (em_ascent, em_descent) = em_box(tree, first);
-
+    /// Reads the one text of a document. At a font size of 0 there is none.
+    fn read(tree: &PaintTree) -> Self {
         let mut line = Self {
             glyphs: Vec::new(),
             ink: Rect::NOTHING,
             colored: Vec::new(),
-            width: right - left,
-            ascent: first.ascent.round(),
-            descent: first.descent.round(),
-            em_ascent,
-            em_descent,
+            width: 0.0,
+            font: FontHeights::default(),
         };
+        let nodes = tree.document.nodes.iter().enumerate();
+        let text = nodes.into_iter().find_map(|(i, node)| match &node.kind {
+            NodeKind::Text { runs, .. } => Some((i, node, runs, runs.first()?)),
+            _ => None,
+        });
+        let Some((index, node, runs, first)) = text else { return line };
+
+        let left = runs.iter().map(|run| run.x).fold(f32::INFINITY, f32::min);
+        let right = runs.iter().map(|run| run.x + run.width).fold(f32::NEG_INFINITY, f32::max);
+        line.width = right - left;
+        line.font = FontHeights::of(tree, first);
+
         for drawable in &node.drawables {
             match drawable {
                 Drawable::Glyphs { run: at, stroke, .. } => {
@@ -148,7 +174,7 @@ impl Line {
                 _ => {}
             }
         }
-        Some(line)
+        line
     }
 
     fn push(&mut self, mut glyph: Path, at: Point) {
@@ -161,18 +187,25 @@ impl Line {
     }
 }
 
-/// How the font size is divided above and below the baseline, by the font's typographic metrics.
-fn em_box(tree: &PaintTree, run: &TextRun) -> (f32, f32) {
-    let face = tree.document.fonts[run.font].face_index;
-    let (ascent, descent) = (tree.font_data(run.font))
-        .and_then(|data| FontRef::from_index(data, face).ok()?.os2().ok())
-        .map(|os2| (f32::from(os2.s_typo_ascender()), -f32::from(os2.s_typo_descender())))
-        .filter(|(ascent, descent)| *ascent >= 0.0 && ascent + descent > 0.0)
-        .unwrap_or((run.ascent, run.descent));
-    // Chrome has it in 64ths of a pixel.
-    let above = (run.font_size * ascent / (ascent + descent) * 64.0).round() / 64.0;
+impl FontHeights {
+    fn of(tree: &PaintTree, run: &TextRun) -> Self {
+        // The font size is divided above and below the baseline as the typographic metrics are.
+        let face = tree.document.fonts[run.font].face_index;
+        let (ascent, descent) = (tree.font_data(run.font))
+            .and_then(|data| FontRef::from_index(data, face).ok()?.os2().ok())
+            .map(|os2| (f32::from(os2.s_typo_ascender()), -f32::from(os2.s_typo_descender())))
+            .filter(|(ascent, descent)| *ascent >= 0.0 && ascent + descent > 0.0)
+            .unwrap_or((run.ascent, run.descent));
+        // Chrome has it in 64ths of a pixel.
+        let em_ascent = (run.font_size * ascent / (ascent + descent) * 64.0).round() / 64.0;
 
-    (above, run.font_size - above)
+        Self {
+            ascent: run.ascent.round(),
+            descent: run.descent.round(),
+            em_ascent,
+            em_descent: run.font_size - em_ascent,
+        }
+    }
 }
 
 /// The lines that were shaped last, as an animation asks for the same ones in every frame.
@@ -184,7 +217,10 @@ impl Lines {
 
     pub fn get(&self, text: &str, style: &TextStyle, fonts: &Fonts) -> Result<Rc<Line>> {
         // Every white space is a space, line breaks too.
-        let text = text.replace(|c: char| c.is_ascii_whitespace(), " ");
+        let text = match text {
+            "" => NOTHING.into(),
+            _ => text.replace(|c: char| c.is_ascii_whitespace(), " "),
+        };
         let key = (text, style.clone());
 
         if let Some(line) = self.0.borrow().get(&key) {

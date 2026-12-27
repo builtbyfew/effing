@@ -77,6 +77,23 @@ describe("flatten", () => {
     });
   });
 
+  it.each([
+    ["pointsAtX", "pointsAtX"],
+    ["preserveAlpha", "preserveAlpha"],
+    ["floodOpacity", "flood-opacity"],
+    ["xlinkHref", "xlink:href"],
+    ["xmlnsXlink", "xmlns:xlink"],
+    ["xmlSpace", "xml:space"],
+    ["xmlns", "xmlns"],
+  ])("names %s %s", (name, attribute) => {
+    const [svg] = flatten(<svg {...{ [name]: "x" }} />);
+    expect(svg).toMatchObject({ attrs: { [attribute]: "x" } });
+  });
+
+  it("has U+FFFD for half a character", () => {
+    expect(flatten("a\ud83d")).toEqual(["a\ufffd"]);
+  });
+
   it("is HTML again in a foreignObject", () => {
     const [svg] = flatten(
       <svg>

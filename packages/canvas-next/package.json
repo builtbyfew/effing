@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src",
     "test": "vitest run --exclude '**/*.integration.test.*'",
     "test:integration": "vitest run integration",
     "chrome:install": "pnpm dlx @puppeteer/browsers@3.3.3 install chrome-headless-shell@156.0.8078.4 --path node_modules/.cache/chrome",

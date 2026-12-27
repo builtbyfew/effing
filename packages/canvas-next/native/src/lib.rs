@@ -11,6 +11,7 @@ mod image;
 mod jsx;
 mod paint;
 mod skia;
+mod styled;
 mod text;
 
 /// An error that JavaScript throws.

@@ -7,8 +7,7 @@ use takumi_core::paint_tree::PaintTree;
 use super::{Context, state::State};
 use crate::{
     fonts::Fonts,
-    image::Picture,
-    jsx::Pictures,
+    image::{Picture, Pictures},
     paint::paint,
     skia::{BlendMode, Canvas, Color, Layer, Matrix, Paint, Path, Rect, Sampling},
 };
@@ -50,19 +49,15 @@ impl Drawing<'_> {
     }
 
     /// The outline of a drawing that is all of one colour, and how opaque it is.
-    fn silhouette(&self) -> Option<(Path, f32)> {
+    fn silhouette(&self, matrix: &Matrix) -> Option<(Path, f32)> {
         let Self::Paths(paths, paint) = self else { return None };
 
         paint.shader.is_null().then(|| {
-            let mut outline = Path::new();
-            for path in *paths {
-                if paint.stroke.width > 0.0 {
-                    outline.add(&path.stroked(&paint.stroke), &Matrix::IDENTITY);
-                } else {
-                    outline.add(path, &Matrix::IDENTITY);
-                }
-            }
-            (outline, paint.color.a)
+            let outlines = paths.iter().map(|path| match &paint.stroke {
+                stroke if stroke.width > 0.0 => path.stroked(stroke, matrix),
+                _ => path.clone(),
+            });
+            (Path::merged(outlines), paint.color.a)
         })
     }
 }
@@ -77,7 +72,7 @@ impl Context {
 
         if filter.is_null() && !reaches_everything(blend) {
             if shadow.is_visible() {
-                if let Some((outline, opacity)) = drawing.silhouette() {
+                if let Some((outline, opacity)) = drawing.silhouette(&canvas.matrix()) {
                     draw_shadow(canvas, state, outline, opacity * alpha);
                 } else {
                     let filter = shadow.filter(true, &SharedPtr::null());

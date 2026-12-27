@@ -20,6 +20,7 @@ export async function loadImage(
   } catch (cause) {
     throw new Error(
       `Can't read ${nameOf(source)}: ${(cause as Error).message}`,
+      { cause },
     );
   }
 }

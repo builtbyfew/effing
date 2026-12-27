@@ -1,6 +1,12 @@
 //! Draws an SVG that Takumi has laid out: a list of operations, some of which open a group that a
 //! `Pop` closes.
 
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    sync::{Arc, Weak},
+};
+
 use cxx::SharedPtr;
 use takumi_core::{
     geometry::PathCommand,
@@ -17,8 +23,8 @@ use super::{
     svg_filters,
 };
 use crate::skia::{
-    BlendMode, Canvas, Color, ColorStop, FillRule, Gradient, Image, Layer, LineCap, LineJoin,
-    Paint, Path, Picture, Pixels, Point, Rect, Sampling, Spread, Stroke,
+    BlendMode, Canvas, ColorStop, FillRule, Gradient, Image, Layer, LineCap, LineJoin, Paint, Path,
+    Picture, Pixels, Point, Rect, Sampling, Spread, Stroke,
 };
 
 pub fn draw(canvas: &mut Canvas, ops: &[SvgOp]) {
@@ -87,7 +93,7 @@ pub fn draw(canvas: &mut Canvas, ops: &[SvgOp]) {
 
 fn draw_image(canvas: &mut Canvas, data: &SvgImageData, to: Rect, scaling: ImageScalingAlgorithm) {
     let image = match data {
-        SvgImageData::Encoded(file) => Image::decode(file),
+        SvgImageData::Encoded(file) => decoded(file),
         SvgImageData::Bitmap(bitmap) => {
             let (pixels, _) = bitmap.data().as_chunks();
             Some(Image::from_pixels(&Pixels {
@@ -105,6 +111,27 @@ fn draw_image(canvas: &mut Canvas, data: &SvgImageData, to: Rect, scaling: Image
     };
 
     canvas.draw_image(&image, &from, &to, sampling, &Paint::default());
+}
+
+/// Pictures by where their files are in memory, with a sign of whether those still are there.
+type Decoded = HashMap<*const Vec<u8>, (Weak<Vec<u8>>, SharedPtr<Image>)>;
+
+thread_local! {
+    /// The pictures in SVGs. Takumi keeps their files as long as the SVG, which is drawn again in
+    /// every frame.
+    static DECODED: RefCell<Decoded> = RefCell::default();
+}
+
+fn decoded(file: &Arc<Vec<u8>>) -> Option<SharedPtr<Image>> {
+    DECODED.with_borrow_mut(|decoded| {
+        if let Some((_, image)) = decoded.get(&Arc::as_ptr(file)) {
+            return Some(image.clone());
+        }
+        decoded.retain(|_, (file, _)| file.strong_count() > 0);
+        let image = Image::decode(file)?;
+        decoded.insert(Arc::as_ptr(file), (Arc::downgrade(file), image.clone()));
+        Some(image)
+    })
 }
 
 fn shape(outline: &[PathCommand], evenodd: bool) -> Path {
@@ -130,11 +157,8 @@ fn paint(paint: &SvgOpPaint, opacity: f32) -> Paint {
         }
     };
 
-    // A gradient without stops, or a pattern without a size.
-    if shader.is_null() {
-        return Paint { color: Color::TRANSPARENT, ..Paint::default() };
-    }
-    Paint { color: Color::BLACK.faded(opacity), shader, ..Paint::default() }
+    let paint = Paint::from(shader);
+    Paint { color: paint.color.faded(opacity), ..paint }
 }
 
 fn gradient<'a>(gradient: &SvgGradient, stops: &'a [ColorStop]) -> Gradient<'a> {

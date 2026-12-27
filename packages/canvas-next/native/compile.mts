@@ -86,26 +86,29 @@ await fetchSkiaLibrary(options.target, target);
 compile(options.target, target, options.release);
 
 async function fetchTakumi() {
-  const names = readdirSync(join(HERE, "patches")).sort();
-  const patches = names.map((name) => join(HERE, "patches", name));
+  const patches = readdirSync(join(HERE, "patches"))
+    .filter((name) => name.endsWith(".patch"))
+    .sort()
+    .map((name) => join(HERE, "patches", name));
   const hashes = patches.map((patch) => sha256(readFileSync(patch)));
 
-  await once("takumi", [TAKUMI.commit, ...hashes].join("\n"), (folder) => {
+  await once("takumi", { ...TAKUMI, hashes }, (folder) => {
     checkOut(TAKUMI, folder);
     run("git", ["apply", ...patches], folder);
   });
 }
 
 async function fetchSkiaHeaders() {
-  await once("skia", SKIA.commit, (folder) => checkOut(SKIA, folder));
+  await once("skia", SKIA, (folder) => checkOut(SKIA, folder));
 }
 
 async function fetchSkiaLibrary(
   name: string,
   { library, sha256: pin }: Target,
 ) {
-  await once(`skia-library/${name}`, pin, async (folder) => {
-    const response = await fetch(`${SKIA.release}/${library}`);
+  const url = `${SKIA.release}/${library}`;
+  await once(`skia-library/${name}`, { url, pin }, async (folder) => {
+    const response = await fetch(url);
     if (!response.ok) {
       throw new Error(`Can't get ${library}: ${response.status}`);
     }
@@ -127,17 +130,17 @@ function compile(name: string, { glibc }: Target, release: boolean) {
   run("napi", args, HERE);
 }
 
-/** Fills a folder of `third-party`, unless it has that version already. */
+/** Fills a folder of `third-party`, unless it is of these pins already. */
 async function once(
   name: string,
-  version: string,
+  pins: object,
   fill: (folder: string) => void | Promise<void>,
 ) {
   const folder = join(HERE, "third-party", name);
-  const stamp = `${folder}.version`;
+  const stamp = join(folder, "pins.json");
+  const version = JSON.stringify(pins, null, 2);
   if (existsSync(stamp) && readFileSync(stamp, "utf8") === version) return;
 
-  rmSync(stamp, { force: true });
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   await fill(folder);

@@ -17,6 +17,13 @@ describe("DOMMatrix", () => {
     expect(() => new DOMMatrix([1, 2, 3])).toThrow("6 or 16 numbers, not 3");
   });
 
+  it("takes another by its numbers, or by the six of a flat one", () => {
+    const matrix = new DOMMatrix().translate(1, 2).rotate(10, 20, 30);
+    expect(DOMMatrix.fromMatrix(matrix)).toEqual(matrix);
+    const flat = new DOMMatrix([2, 0, 0, 1, 5, 0]);
+    expect(DOMMatrix.fromMatrix({ a: 2, e: 5 })).toEqual(flat);
+  });
+
   it("applies a change before what is there already", () => {
     const { x, y } = new DOMMatrix()
       .translate(100, 0)
@@ -45,6 +52,13 @@ describe("DOMMatrix", () => {
     const { x, y } = new DOMMatrix().rotate(90).transformPoint({ x: 1 });
     expect(x).toBeCloseTo(0);
     expect(y).toBeCloseTo(1);
+  });
+
+  it("turns around x with a second angle, a 0 too", () => {
+    const { x, y, z } = new DOMMatrix().rotate(90, 0).transformPoint({ y: 1 });
+    expect(x).toBe(0);
+    expect(y).toBeCloseTo(0);
+    expect(z).toBeCloseTo(1);
   });
 
   it("turns around x first, then y, then z", () => {

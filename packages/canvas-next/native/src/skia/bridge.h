@@ -3,6 +3,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkImage.h"
@@ -52,7 +53,7 @@ struct Image {
 
   int width() const { return sk->width(); }
   int height() const { return sk->height(); }
-  Pixels pixels() const;
+  void read(Pixels& pixels) const;
   rust::Vec<uint8_t> png() const;
   rust::Vec<uint8_t> jpeg(int quality) const;
 };
@@ -62,7 +63,7 @@ class Surface {
   explicit Surface(sk_sp<SkSurface> surface) : sk(std::move(surface)) {}
 
   Canvas& canvas() { return *sk->getCanvas(); }
-  std::shared_ptr<Image> snapshot();
+  std::shared_ptr<Image> snapshot() const;
   void read(int x, int y, Pixels& pixels);
   void write(int x, int y, const Pixels& pixels);
 
@@ -94,7 +95,7 @@ class Path {
   bool is_empty() const { return sk.isEmpty(); }
   Rect bounds() const;
   bool contains(float x, float y) const { return drawn().contains(x, y); }
-  std::unique_ptr<Path> stroked(const Stroke& stroke) const;
+  std::unique_ptr<Path> stroked(const Stroke& stroke, const Matrix& matrix) const;
   std::unique_ptr<Path> emboldened(float width) const;
 
   void set_fill_rule(FillRule rule);

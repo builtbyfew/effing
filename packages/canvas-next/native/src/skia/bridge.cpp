@@ -109,7 +109,7 @@ SkImageInfo rgba(int width, int height, SkAlphaType alpha) {
 
 SkPixmap pixmap(const Pixels& pixels) {
   return SkPixmap(rgba(pixels.width, pixels.height, kUnpremul_SkAlphaType), pixels.data.data(),
-                  pixels.width * 4);
+                  size_t(4) * pixels.width);
 }
 
 // The colours of a gradient, in the form Skia takes them, for as long as it needs them.
@@ -169,7 +169,7 @@ std::unique_ptr<Surface> new_surface(int width, int height) {
   return surface ? std::make_unique<Surface>(std::move(surface)) : nullptr;
 }
 
-std::shared_ptr<Image> Surface::snapshot() { return shared<Image>(sk->makeImageSnapshot()); }
+std::shared_ptr<Image> Surface::snapshot() const { return shared<Image>(sk->makeImageSnapshot()); }
 
 void Surface::read(int x, int y, Pixels& pixels) { sk->readPixels(pixmap(pixels), x, y); }
 
@@ -257,10 +257,12 @@ Rect Path::bounds() const {
   return {bounds.fLeft, bounds.fTop, bounds.fRight, bounds.fBottom};
 }
 
-std::unique_ptr<Path> Path::stroked(const Stroke& stroke) const {
+std::unique_ptr<Path> Path::stroked(const Stroke& stroke, const Matrix& matrix) const {
   SkPaint paint;
   set_stroke(paint, stroke);
-  return std::make_unique<Path>(skpathutils::FillPathWithPaint(drawn(), paint));
+  SkPathBuilder outline;
+  skpathutils::FillPathWithPaint(drawn(), paint, &outline, nullptr, to_sk33(matrix));
+  return std::make_unique<Path>(outline.detach());
 }
 
 std::unique_ptr<Path> Path::emboldened(float width) const {
@@ -276,16 +278,16 @@ void Path::add_arc(const Ellipse& ellipse, float start, float sweep) {
   const SkPoint center = to_sk(ellipse.center);
   const SkRect oval = SkRect::MakeLTRB(center.fX - ellipse.radii.x, center.fY - ellipse.radii.y,
                                        center.fX + ellipse.radii.x, center.fY + ellipse.radii.y);
-  SkPathBuilder& path = change();
-  if (ellipse.rotation != 0) path.transform(SkMatrix::RotateDeg(-ellipse.rotation, center));
+  SkPathBuilder arc;
   // Skia draws nothing for a whole turn at once.
   if (std::abs(sweep) >= 360) {
-    path.arcTo(oval, start, std::copysign(180, sweep), false);
-    path.arcTo(oval, start + 180, std::copysign(180, sweep), false);
+    arc.arcTo(oval, start, std::copysign(180, sweep), false);
+    arc.arcTo(oval, start + 180, std::copysign(180, sweep), false);
   } else {
-    path.arcTo(oval, start, sweep, false);
+    arc.arcTo(oval, start, sweep, false);
   }
-  if (ellipse.rotation != 0) path.transform(SkMatrix::RotateDeg(ellipse.rotation, center));
+  const SkMatrix turned = SkMatrix::RotateDeg(ellipse.rotation, center);
+  change().addPath(arc.detach(), turned, SkPath::kExtend_AddPathMode);
 }
 
 void Path::add_rect(const Rect& rect) { change().addRect(to_sk(rect)); }
@@ -483,13 +485,7 @@ std::shared_ptr<Image> image_from_pixels(const Pixels& pixels) {
   return shared<Image>(SkImages::RasterFromPixmapCopy(pixmap(pixels)));
 }
 
-Pixels Image::pixels() const {
-  Pixels pixels = {width(), height(), {}};
-  pixels.data.reserve(size_t(4) * width() * height());
-  std::fill_n(std::back_inserter(pixels.data), size_t(4) * width() * height(), 0);
-  sk->readPixels(nullptr, pixmap(pixels), 0, 0);
-  return pixels;
-}
+void Image::read(Pixels& pixels) const { sk->readPixels(nullptr, pixmap(pixels), 0, 0); }
 
 rust::Vec<uint8_t> Image::png() const {
   return encode(sk, SkPngEncoder::Options{}, SkPngEncoder::Encode);

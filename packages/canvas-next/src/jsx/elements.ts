@@ -26,10 +26,12 @@ function add(
   if (node == null || typeof node === "boolean" || node === "") return;
 
   if (typeof node === "string" || typeof node === "number") {
+    // Half of a surrogate pair is no character: U+FFFD, as in a browser.
+    const text = String(node).toWellFormed();
     // Texts next to each other are one text, that can wrap anywhere.
     const last = to.length - 1;
-    if (typeof to[last] === "string") to[last] += String(node);
-    else to.push(String(node));
+    if (typeof to[last] === "string") to[last] += text;
+    else to.push(text);
   } else if (isValidElement(node)) {
     const { type, props } = node as ReactElement<Props>;
     if (typeof type === "string") to.push(plain(type, props, inSvg));
@@ -116,17 +118,27 @@ const RENAMED: Record<string, string> = { className: "class", htmlFor: "for" };
 /** The attributes of SVG that aren't kebab-case. */
 const CAMEL_CASE = new Set(
   `baseFrequency clipPathUnits diffuseConstant edgeMode filterUnits
-  gradientTransform gradientUnits kernelMatrix lengthAdjust markerHeight
-  markerUnits markerWidth maskContentUnits maskUnits numOctaves pathLength
-  patternContentUnits patternTransform patternUnits preserveAspectRatio
-  primitiveUnits refX refY specularConstant specularExponent spreadMethod
-  startOffset stdDeviation stitchTiles surfaceScale tableValues textLength
-  viewBox xChannelSelector yChannelSelector`.split(/\s+/),
+  gradientTransform gradientUnits kernelMatrix kernelUnitLength lengthAdjust
+  limitingConeAngle markerHeight markerUnits markerWidth maskContentUnits
+  maskUnits numOctaves pathLength patternContentUnits patternTransform
+  patternUnits pointsAtX pointsAtY pointsAtZ preserveAlpha preserveAspectRatio
+  primitiveUnits refX refY requiredExtensions specularConstant specularExponent
+  spreadMethod startOffset stdDeviation stitchTiles surfaceScale systemLanguage
+  tableValues targetX targetY textLength viewBox xChannelSelector
+  yChannelSelector`.split(/\s+/),
 );
+
+/** Those that are in a namespace: `xlinkHref` is `xlink:href`. */
+const NAMESPACED = /^(xlink|xml|xmlns)([A-Z])/;
 
 function svgAttribute(name: string): string {
   if (CAMEL_CASE.has(name)) return name;
-  if (name === "xlinkHref") return "xlink:href";
+  if (NAMESPACED.test(name)) {
+    return name.replace(
+      NAMESPACED,
+      (_, space, letter) => `${space}:${letter.toLowerCase()}`,
+    );
+  }
   return RENAMED[name] ?? kebab(name);
 }
 

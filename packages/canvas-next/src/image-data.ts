@@ -1,3 +1,5 @@
+import { checkSize } from "./size.ts";
+
 /** Pixels as RGBA, 8 bits each, not premultiplied. */
 export class ImageData {
   readonly data: Uint8ClampedArray;
@@ -11,46 +13,49 @@ export class ImageData {
   constructor(
     ...args: [number, number] | [Uint8ClampedArray, number, number?]
   ) {
-    if (typeof args[0] === "number") {
-      const [width, height] = args as [number, number];
-      this.width = positive("width", width);
-      this.height = positive("height", height);
-      this.data = new Uint8ClampedArray(4 * width * height);
+    const [first, second, third] = args;
+    if (typeof first === "number") {
+      checkSize("ImageData", first, second);
+      [this.width, this.height] = [first, second];
+      this.data = new Uint8ClampedArray(4 * first * second);
       return;
     }
-    const [data, width, height] = args as [Uint8ClampedArray, number, number?];
-    this.data = data;
-    this.width = positive("width", width);
-    this.height = positive("height", height ?? data.length / 4 / width);
-    if (data.length !== 4 * this.width * this.height) {
+    const height = third ?? first.length / 4 / second;
+    checkSize("ImageData", second, height);
+    if (first.length !== 4 * second * height) {
       throw new Error(
-        `${data.length} bytes aren't the pixels of ${this.width} by ${this.height}`,
+        `${first.length} bytes aren't the pixels of ${second} by ${height}`,
       );
     }
-  }
-
-  /** What is in a rectangle, and where that starts; nothing if it is outside. */
-  part(x: number, y: number, width: number, height: number) {
-    const left = Math.max(0, Math.min(x, x + width));
-    const top = Math.max(0, Math.min(y, y + height));
-    const right = Math.min(this.width, Math.max(x, x + width));
-    const bottom = Math.min(this.height, Math.max(y, y + height));
-    if (left >= right || top >= bottom) return undefined;
-    if (right - left === this.width && bottom - top === this.height) {
-      return { image: this as ImageData, x: 0, y: 0 };
-    }
-
-    const image = new ImageData(right - left, bottom - top);
-    for (let row = 0; row < image.height; row++) {
-      const start = 4 * ((top + row) * this.width + left);
-      const pixels = this.data.subarray(start, start + 4 * image.width);
-      image.data.set(pixels, 4 * row * image.width);
-    }
-    return { image, x: left, y: top };
+    [this.data, this.width, this.height] = [first, second, height];
   }
 }
 
-function positive(name: string, size: number): number {
-  if (Number.isInteger(size) && size > 0) return size;
-  throw new Error(`The ${name} of ImageData has to be a whole number: ${size}`);
+/**
+ * What of `image` is in a rectangle, which can have a negative size, and where
+ * that starts. Nothing when the rectangle is outside.
+ */
+export function partOf(
+  image: ImageData,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): { image: ImageData; x: number; y: number } | undefined {
+  const left = Math.max(0, Math.min(x, x + width));
+  const top = Math.max(0, Math.min(y, y + height));
+  const right = Math.min(image.width, Math.max(x, x + width));
+  const bottom = Math.min(image.height, Math.max(y, y + height));
+  if (left >= right || top >= bottom) return undefined;
+  if (right - left === image.width && bottom - top === image.height) {
+    return { image, x: 0, y: 0 };
+  }
+
+  const part = new ImageData(right - left, bottom - top);
+  for (let row = 0; row < part.height; row++) {
+    const start = 4 * ((top + row) * image.width + left);
+    const pixels = image.data.subarray(start, start + 4 * part.width);
+    part.data.set(pixels, 4 * row * part.width);
+  }
+  return { image: part, x: left, y: top };
 }

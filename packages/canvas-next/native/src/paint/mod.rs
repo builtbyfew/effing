@@ -21,7 +21,7 @@ pub use self::{
     svg::draw as draw_svg,
 };
 use crate::{
-    jsx::Pictures,
+    image::Pictures,
     skia::{Canvas, Matrix},
 };
 

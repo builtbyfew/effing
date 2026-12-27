@@ -229,7 +229,7 @@ pub mod ffi {
         fn new_surface(width: i32, height: i32) -> UniquePtr<Surface>;
         fn canvas(self: Pin<&mut Surface>) -> Pin<&mut Canvas>;
         /// What is on the surface now. Shares its pixels until either is drawn on.
-        fn snapshot(self: Pin<&mut Surface>) -> SharedPtr<Image>;
+        fn snapshot(self: &Surface) -> SharedPtr<Image>;
         /// Reads the pixels at `x`, `y` into `pixels`; those outside the surface stay as they are.
         fn read(self: Pin<&mut Surface>, x: i32, y: i32, pixels: &mut Pixels);
         /// Replaces the pixels at `x`, `y`.
@@ -287,8 +287,8 @@ pub mod ffi {
         fn close(self: Pin<&mut Path>);
         /// Moves every point, with perspective if the matrix has any.
         fn transform(self: Pin<&mut Path>, matrix: &[f32; 16]);
-        /// The outline of the path's stroke.
-        fn stroked(self: &Path, stroke: &Stroke) -> UniquePtr<Path>;
+        /// The outline of the path's stroke, as precise as it takes to draw it with `matrix`.
+        fn stroked(self: &Path, stroke: &Stroke, matrix: &[f32; 16]) -> UniquePtr<Path>;
         /// The outline of the path and a stroke of `width` together.
         fn emboldened(self: &Path, width: f32) -> UniquePtr<Path>;
 
@@ -390,7 +390,9 @@ pub mod ffi {
         fn image_from_pixels(pixels: &Pixels) -> SharedPtr<Image>;
         fn width(self: &Image) -> i32;
         fn height(self: &Image) -> i32;
-        fn pixels(self: &Image) -> Pixels;
+        /// Reads as many pixels as there is room for in `pixels`.
+        fn read(self: &Image, pixels: &mut Pixels);
+        /// Empty when Skia can't make one of this image.
         fn png(self: &Image) -> Vec<u8>;
         /// `quality` goes from 0 to 100.
         fn jpeg(self: &Image, quality: i32) -> Vec<u8>;

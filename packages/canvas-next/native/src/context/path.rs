@@ -5,7 +5,7 @@ use std::f64::consts::TAU;
 use napi::{Either, Result, bindgen_prelude::ClassInstance};
 use napi_derive::napi;
 
-use super::geometry::{Corners, DomMatrix, corners};
+use super::transform::DomMatrix;
 use crate::{
     error,
     skia::{Ellipse, FillRule, Matrix, Path, Point, Rect},
@@ -24,18 +24,18 @@ impl Path2D {
     pub fn new(from: Option<Either<ClassInstance<Path2D>, String>>) -> Result<Self> {
         let path = match from {
             None => Path::new(),
-            Some(Either::A(other)) => other.path.0.clone(),
+            Some(Either::A(other)) => other.path.path.clone(),
             Some(Either::B(data)) => Path::from_svg(&data)
                 .ok_or_else(|| error(format!("This isn't SVG path data: {data:?}")))?,
         };
-        Ok(Self { path: CanvasPath(path) })
+        Ok(Self { path: CanvasPath { path, frozen: false } })
     }
 
     #[napi]
     pub fn add_path(&mut self, other: &Path2D, matrix: Option<DomMatrix>) {
         let matrix = matrix.map_or(Some(Matrix::IDENTITY), |matrix| matrix.read());
         if let Some(matrix) = matrix {
-            self.path.0.add(&other.path.0, &matrix);
+            self.path.path.add(&other.path.path, &matrix);
         }
     }
 }
@@ -63,6 +63,41 @@ pub fn rect([x, y, width, height]: [f32; 4]) -> Rect {
         right: x.max(x + width),
         bottom: y.max(y + height),
     }
+}
+
+/// How round a corner is: across and down.
+#[napi(object)]
+#[derive(Clone, Copy)]
+pub struct CornerRadius {
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+}
+
+pub type Corner = Either<f64, CornerRadius>;
+
+/// The radii that `roundRect` takes: a list of up to four as CSS's `border-radius` has it, or one.
+/// The list comes first, as it is an object too.
+pub type Corners = Either<Vec<Corner>, Corner>;
+
+/// The radii of the four corners, clockwise from the first, each across and down.
+pub fn corners(radii: Option<Corners>) -> Result<[[f64; 2]; 4]> {
+    let radii = match radii {
+        None => vec![Either::A(0.0)],
+        Some(Either::A(radii)) => radii,
+        Some(Either::B(radius)) => vec![radius],
+    };
+    let order = match radii.len() {
+        1 => [0, 0, 0, 0],
+        2 => [0, 1, 0, 1],
+        3 => [0, 1, 2, 1],
+        4 => [0, 1, 2, 3],
+        n => return Err(error(format!("roundRect takes 1 to 4 radii, not {n}"))),
+    };
+
+    Ok(order.map(|i| match radii[i] {
+        Either::A(radius) => [radius, radius],
+        Either::B(CornerRadius { x, y }) => [x.unwrap_or(0.0), y.unwrap_or(0.0)],
+    }))
 }
 
 /// Gives a class the methods of [`CanvasPath`], on its `path`.
@@ -140,15 +175,14 @@ macro_rules! canvas_path {
                 self.path.rect([x, y, width, height]);
             }
 
-            #[napi]
+            #[napi(ts_args_type = "x: number, y: number, width: number, height: number, radii?: number | CornerRadius | Array<number | CornerRadius>")]
             pub fn round_rect(
                 &mut self,
                 x: f64,
                 y: f64,
                 width: f64,
                 height: f64,
-                #[napi(ts_arg_type = "number | CornerRadius | Array<number | CornerRadius>")]
-                        radii: Option<Corners>,
+                radii: Option<Corners>,
             ) -> Result<()> {
                 self.path.round_rect([x, y, width, height], corners(radii)?)
             }
@@ -166,52 +200,58 @@ canvas_path!(Path2D);
 
 /// A path as the methods of `CanvasPath` build it: like `skia::Path`, but with the rules of the web.
 #[derive(Clone, Default)]
-pub struct CanvasPath(pub Path);
+pub struct CanvasPath {
+    pub path: Path,
+    /// Whether it takes no points now, which is so for a context whose matrix flattens everything.
+    pub frozen: bool,
+}
 
 impl CanvasPath {
     pub fn move_to(&mut self, to: [f64; 2]) {
-        if let Some([x, y]) = finite(to) {
-            self.0.move_to(Point::new(x, y));
+        if let Some([x, y]) = self.points(to) {
+            self.path.move_to(Point::new(x, y));
         }
     }
 
     pub fn line_to(&mut self, to: [f64; 2]) {
-        if let Some([x, y]) = finite(to) {
+        if let Some([x, y]) = self.points(to) {
             let to = Point::new(x, y);
             self.start_at(to);
-            self.0.line_to(to);
+            self.path.line_to(to);
         }
     }
 
     pub fn quadratic_curve_to(&mut self, points: [f64; 4]) {
-        if let Some([x1, y1, x, y]) = finite(points) {
+        if let Some([x1, y1, x, y]) = self.points(points) {
             let control = Point::new(x1, y1);
             self.start_at(control);
-            self.0.quad_to(control, Point::new(x, y));
+            self.path.quad_to(control, Point::new(x, y));
         }
     }
 
     pub fn bezier_curve_to(&mut self, points: [f64; 6]) {
-        if let Some([x1, y1, x2, y2, x, y]) = finite(points) {
+        if let Some([x1, y1, x2, y2, x, y]) = self.points(points) {
             let control = Point::new(x1, y1);
             self.start_at(control);
-            self.0.cubic_to(control, Point::new(x2, y2), Point::new(x, y));
+            self.path.cubic_to(control, Point::new(x2, y2), Point::new(x, y));
         }
     }
 
     pub fn arc_to(&mut self, numbers: [f64; 5]) -> Result<()> {
-        let Some([x1, y1, x2, y2, radius]) = finite(numbers) else { return Ok(()) };
+        let Some([x1, y1, x2, y2, radius]) = self.points(numbers) else { return Ok(()) };
         not_negative(radius)?;
 
         let corner = Point::new(x1, y1);
         self.start_at(corner);
-        self.0.arc_to(corner, Point::new(x2, y2), radius);
+        self.path.arc_to(corner, Point::new(x2, y2), radius);
         Ok(())
     }
 
     /// Part of the ellipse `[x, y, radius_x, radius_y, rotation]`, with the angles in radians.
     pub fn ellipse(&mut self, ellipse: [f64; 5], angles: [f64; 2], back: bool) -> Result<()> {
-        let Some([x, y, radius_x, radius_y, rotation]) = finite(ellipse) else { return Ok(()) };
+        let Some([x, y, radius_x, radius_y, rotation]) = self.points(ellipse) else {
+            return Ok(());
+        };
         let Some([start, _]) = finite(angles) else { return Ok(()) };
         not_negative(radius_x)?;
         not_negative(radius_y)?;
@@ -221,31 +261,30 @@ impl CanvasPath {
             radii: Point::new(radius_x, radius_y),
             rotation: rotation.to_degrees(),
         };
-        self.0.add_arc(&ellipse, start.to_degrees(), sweep(angles, back).to_degrees() as f32);
+        self.path.add_arc(&ellipse, start.to_degrees(), sweep(angles, back).to_degrees() as f32);
         Ok(())
     }
 
     pub fn rect(&mut self, numbers: [f64; 4]) {
-        let Some([x, y, width, height]) = finite(numbers) else { return };
+        let Some([x, y, width, height]) = self.points(numbers) else { return };
 
         // By its corners, since the direction it goes round in counts for the fill rule.
-        self.0.move_to(Point::new(x, y));
-        self.0.line_to(Point::new(x + width, y));
-        self.0.line_to(Point::new(x + width, y + height));
-        self.0.line_to(Point::new(x, y + height));
-        self.0.close();
+        self.path.move_to(Point::new(x, y));
+        self.path.line_to(Point::new(x + width, y));
+        self.path.line_to(Point::new(x + width, y + height));
+        self.path.line_to(Point::new(x, y + height));
+        self.path.close();
     }
 
     /// The radii go clockwise from the corner at `x`, `y`.
     pub fn round_rect(&mut self, numbers: [f64; 4], radii: [[f64; 2]; 4]) -> Result<()> {
-        let numbers = finite(numbers);
+        let Some(numbers) = self.points(numbers) else { return Ok(()) };
         let mut corners = [Point::default(); 4];
         for (corner, radius) in corners.iter_mut().zip(radii) {
             let Some([x, y]) = finite(radius) else { return Ok(()) };
             not_negative(x.min(y))?;
             *corner = Point::new(x, y);
         }
-        let Some(numbers) = numbers else { return Ok(()) };
 
         let [_, _, width, height] = numbers;
         if width < 0.0 {
@@ -254,18 +293,22 @@ impl CanvasPath {
         if height < 0.0 {
             corners = [3, 2, 1, 0].map(|i| corners[i]);
         }
-        self.0.add_rounded_rect(&rect(numbers), &corners);
+        self.path.add_rounded_rect(&rect(numbers), &corners);
         Ok(())
     }
 
     pub fn close(&mut self) {
-        self.0.close();
+        self.path.close();
+    }
+
+    fn points<const N: usize>(&self, numbers: [f64; N]) -> Option<[f32; N]> {
+        finite(numbers).filter(|_| !self.frozen)
     }
 
     /// A path that has no point yet starts at `point`.
     fn start_at(&mut self, point: Point) {
-        if self.0.is_empty() {
-            self.0.move_to(point);
+        if self.path.is_empty() {
+            self.path.move_to(point);
         }
     }
 }

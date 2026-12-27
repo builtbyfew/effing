@@ -5,6 +5,19 @@ Subject: [PATCH] Look every image up, `data:` URLs too, and let one be known
  by its size only
 
 
+diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
+index 8a061ca6..2b5ab132 100644
+--- a/takumi-core/src/layout/needs.rs
++++ b/takumi-core/src/layout/needs.rs
+@@ -34,7 +34,7 @@ use crate::{
+ #[derive(Debug, Default, Clone, PartialEq, Eq)]
+ #[non_exhaustive]
+ pub struct RenderNeeds {
+-  /// The image URLs the tree looks up, except `data:` URIs and inline SVG.
++  /// The image URLs the tree looks up, `data:` ones included.
+   pub images: BTreeSet<String>,
+   /// The ids of the [pending faces](crate::Fonts::register_pending) font fallback would load.
+   pub faces: BTreeSet<usize>,
 diff --git a/takumi-core/src/layout/node/image.rs b/takumi-core/src/layout/node/image.rs
 index de36b2da..f9a1bcdf 100644
 --- a/takumi-core/src/layout/node/image.rs

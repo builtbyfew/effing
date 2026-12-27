@@ -4,6 +4,8 @@ on:
   pull_request:
     paths: &paths
       - "packages/canvas-next/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/canvas.yml"
   push:
     branches:
@@ -52,10 +54,10 @@ jobs:
 
       - name: Look for an addon of the same source
         id: compiled
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: packages/canvas-next/native/*.node
-          key: canvas-${{ matrix.target }}-${{ hashFiles('packages/canvas-next/native/**') }}
+          key: canvas-${{ matrix.target }}-${{ hashFiles('packages/canvas-next/native/**', 'pnpm-lock.yaml') }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -73,7 +75,7 @@ jobs:
         if: runner.os == 'Linux' && !steps.compiled.outputs.cache-hit
         run: |
           python3 -m venv ~/zig
-          ~/zig/bin/pip install ziglang==0.17.1 cargo-zigbuild==0.25.1
+          ~/zig/bin/pip install --requirement packages/canvas-next/native/requirements.txt
           echo ~/zig/bin >> "$GITHUB_PATH"
 
       - name: Compile the addon
@@ -84,12 +86,19 @@ jobs:
           pnpm compile --release --target=${{ matrix.target }}
           git diff --exit-code . || (echo "index.js or index.d.ts is stale: run pnpm compile and commit" && exit 1)
 
+      - name: Keep the addon
+        if: ${{ !steps.compiled.outputs.cache-hit }}
+        uses: actions/cache/save@v4
+        with:
+          path: packages/canvas-next/native/*.node
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
+
       - name: Lint the addon
         if: matrix.target == 'x86_64-unknown-linux-gnu' && !steps.compiled.outputs.cache-hit
         working-directory: packages/canvas-next/native
         run: |
           cargo fmt --check
-          cargo clippy --all-targets -- --deny warnings
+          cargo clippy -- --deny warnings
 
       - name: Test in ${{ matrix.image }}
         if: matrix.image

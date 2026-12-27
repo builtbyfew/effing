@@ -23,15 +23,21 @@ impl Task for Encode {
     type JsValue = Buffer;
 
     fn compute(&mut self) -> Result<Vec<u8>> {
-        match self.format {
-            Format::Png => Ok(self.image.png()),
-            Format::Jpeg(quality) => Ok(self.image.jpeg(quality)),
-            Format::Qoi => {
-                let pixels = self.image.pixels();
-                qoi::encode_to_vec(&pixels.data, pixels.width as u32, pixels.height as u32)
-                    .map_err(error)
-            }
+        let (width, height) = (self.image.width(), self.image.height());
+        let file = match self.format {
+            Format::Png => self.image.png(),
+            Format::Jpeg(quality) => self.image.jpeg(quality),
+            Format::Qoi => (self.image.pixels())
+                .and_then(|pixels| {
+                    qoi::encode_to_vec(pixels.data, width as u32, height as u32).ok()
+                })
+                .unwrap_or_default(),
+        };
+
+        if file.is_empty() {
+            return Err(error(format!("{width} by {height} pixels is too large for this format")));
         }
+        Ok(file)
     }
 
     fn resolve(&mut self, _: Env, file: Vec<u8>) -> Result<Buffer> {

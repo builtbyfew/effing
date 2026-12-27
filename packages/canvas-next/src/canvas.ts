@@ -1,5 +1,7 @@
-import { Fonts } from "@effing/canvas-native";
+import { Fonts, encode } from "@effing/canvas-native";
+import type { ImageFormat } from "@effing/canvas-native";
 import { CanvasRenderingContext2D } from "./context.ts";
+import { checkSize } from "./size.ts";
 
 export interface CanvasOptions {
   /**
@@ -10,18 +12,19 @@ export interface CanvasOptions {
   fonts?: Fonts;
 }
 
-export type ImageFormat = "png" | "jpeg" | "qoi";
-
 /** A picture in memory to draw on. */
 export class Canvas {
+  readonly fonts: Fonts;
   readonly #context: CanvasRenderingContext2D;
 
   constructor(
     readonly width: number,
     readonly height: number,
-    { fonts = new Fonts() }: CanvasOptions = {},
+    { fonts = new Fonts([]) }: CanvasOptions = {},
   ) {
-    this.#context = new CanvasRenderingContext2D(this, fonts);
+    checkSize("a canvas", width, height);
+    this.fonts = fonts;
+    this.#context = new CanvasRenderingContext2D(this);
   }
 
   /** The context to draw with: the same one every time. */
@@ -37,7 +40,7 @@ export class Canvas {
    * @param quality - From 0 to 100, for JPEG
    */
   encode(format: ImageFormat, quality = 92): Promise<Buffer> {
-    return this.#context.encode(format, quality);
+    return encode(this.#context, format, quality);
   }
 }
 

@@ -20,7 +20,7 @@ index c4ce081c..7d7f409a 100644
    pub glyphs: Vec<PaintGlyph>,
    /// Present when `text-fit` scales the line; applies on top of the node's transform.
 diff --git a/takumi-core/src/paint_tree/record.rs b/takumi-core/src/paint_tree/record.rs
-index 164a38af..75b261cd 100644
+index 164a38af..8194b623 100644
 --- a/takumi-core/src/paint_tree/record.rs
 +++ b/takumi-core/src/paint_tree/record.rs
 @@ -511,7 +511,7 @@ impl Recorder {
@@ -65,6 +65,34 @@ index 164a38af..75b261cd 100644
      }
  
      for glyph in run.placed_glyphs(frame.layout) {
+@@ -609,16 +592,17 @@ impl Recorder {
+             blend_mode: None,
+             clips: Vec::new(),
+           });
+-          for width in [Some(stroke_width), embolden].into_iter().flatten() {
+-            if width > 0.0 {
+-              self.drawables.push(Drawable::Stroke {
+-                role: self.role,
+-                shape: shape(paths),
+-                stroke: Stroke::outline(width, join),
+-                paint: paint.clone(),
+-                clips: Vec::new(),
+-              });
+-            }
++          // Skia widens the stroke of a bold, rather than stroke what is already bold.
++          let width = stroke_width + embolden.unwrap_or_default();
++
++          if width > 0.0 {
++            self.drawables.push(Drawable::Stroke {
++              role: self.role,
++              shape: shape(paths),
++              stroke: Stroke::outline(width, join),
++              paint: paint.clone(),
++              clips: Vec::new(),
++            });
+           }
+         }
+         GlyphPaint::Layers(layers) => {
 diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
 index 988c5087..d91e1310 100644
 --- a/takumi-core/src/paint_tree/walk.rs
@@ -78,24 +106,87 @@ index 988c5087..d91e1310 100644
              .glyphs
              .iter()
 diff --git a/takumi-core/src/svg/layout/text/paint.rs b/takumi-core/src/svg/layout/text/paint.rs
-index a9adcd77..bebce609 100644
+index a9adcd77..801651c4 100644
 --- a/takumi-core/src/svg/layout/text/paint.rs
 +++ b/takumi-core/src/svg/layout/text/paint.rs
-@@ -396,7 +396,7 @@ impl TextPainter<'_> {
-       .zip(element.fill.as_ref())
-       .map(|(width, fill)| Stroke {
-         paint: fill.paint.clone(),
+@@ -10,17 +10,18 @@ use super::{
+ };
+ use crate::{
+   fonts::{font_custom_platform_data::FontCustomPlatformData, simple_font_data::SimpleFontData},
+-  geometry::{PathCommand, Rect},
++  geometry::{PathCommand, Point, Rect},
+   layout::inline::decorations::{DecoratingBox, DecorationFont},
++  path,
+   resources::{
+     cache::Cache,
+     font::{RunFace, RunSynthesis},
+-    glyph::{ResolvedGlyph, ResolvedOutlineGlyph},
++    glyph::{ResolvedGlyph, ResolvedOutlineGlyph, synthesis_embolden_strength},
+     image::SvgImageData,
+   },
+   style::{
+-    Affine, Color, ImageScalingAlgorithm, LineCap, LineJoin, SizedTextDecorationThickness,
+-    TextDecorationLines, TextUnderlinePosition,
++    Affine, Color, ImageScalingAlgorithm, SizedTextDecorationThickness, TextDecorationLines,
++    TextUnderlinePosition,
+   },
+   svg::layout::{
+     budget::Budget,
+@@ -28,9 +29,6 @@ use crate::{
+   },
+ };
+ 
+-/// The miter limit of the outline of a synthetic bold glyph.
+-const BOLD_MITER_LIMIT: f32 = 4.0;
+-
+ /// A face at the size and variation coordinates a glyph was shaped with.
+ struct ResolvedFont {
+   typeface: Arc<FontCustomPlatformData>,
+@@ -389,26 +387,19 @@ impl TextPainter<'_> {
+     let path = place(outline.paths(), transform);
+     let element = span.element;
+     let layers = element.color_layer_fills(outline, &font);
+-    // Synthetic bold strokes the glyph in its own fill, as the raster backend does.
+-    let bold = outline
+-      .embolden()
+-      .filter(|width| *width > 0.0)
+-      .zip(element.fill.as_ref())
+-      .map(|(width, fill)| Stroke {
+-        paint: fill.paint.clone(),
 -        opacity: fill.opacity,
-+        opacity: 1.0,
-         width,
-         miter_limit: BOLD_MITER_LIMIT,
-         cap: LineCap::Butt,
-@@ -417,11 +417,17 @@ impl TextPainter<'_> {
+-        width,
+-        miter_limit: BOLD_MITER_LIMIT,
+-        cap: LineCap::Butt,
+-        join: LineJoin::Miter,
+-        dash: None,
+-        context: fill.context,
+-        user_space: None,
+-      });
+-
+-    if layers.is_empty() && bold.is_none() {
+-      if self.charge(path.len()) {
+-        outlines.extend(path);
++    let scale = self.abs_transform.root_mean_square_scale();
++    // How much wider a synthetic bold is goes by the size of the font on the screen, as Blink's
++    // `LayoutSVGInlineText::ComputeNewScaledFontForStyle` has it. A color glyph has none.
++    let extra = match outline.embolden() {
++      Some(_) if scale > 0.0 => synthesis_embolden_strength(glyph.font.size * scale) / scale,
++      _ => 0.0,
++    };
++    let filled = embolden(outline.paths(), extra, scale)
++      .map_or_else(|| path.clone(), |bold| place(&bold, transform));
++
++    if layers.is_empty() && (extra == 0.0 || element.stroke.is_none()) {
++      if self.charge(filled.len()) {
++        outlines.extend(filled);
+       }
+ 
+       return;
+@@ -417,26 +408,31 @@ impl TextPainter<'_> {
      self.flush(span, outlines);
  
      let (visible, stroke_first) = (element.visible, element.stroke_first);
-+    // Skia makes the stroke of a bold wider, rather than stroke what is already bold.
-+    let extra = bold.as_ref().map_or(0.0, |bold| bold.width);
++    // Skia widens the stroke of a bold, rather than stroke what is already bold.
 +    let stroke = element.stroke.clone().map(|stroke| Stroke {
 +      width: stroke.width + extra,
 +      ..stroke
@@ -109,16 +200,17 @@ index a9adcd77..bebce609 100644
        stroke_first,
        path.clone(),
      );
-@@ -430,18 +436,39 @@ impl TextPainter<'_> {
+ 
++    if layers.is_empty() {
++      self.push(visible, element.text_fill(), None, false, filled);
++    }
+     for (fill, layer) in layers {
        self.push(visible, Some(fill), None, false, place(&layer, transform));
      }
  
 -    let fill = element.text_fill().filter(|_| bold.is_some());
 -
 -    self.push(visible, fill, bold, stroke_first, path.clone());
-+    if let Some((fill, bold)) = element.text_fill().zip(bold) {
-+      self.paint_bold(visible, fill, bold, path.clone());
-+    }
      self.push(
        visible,
        None,
@@ -127,29 +219,55 @@ index a9adcd77..bebce609 100644
        stroke_first,
        path,
      );
-   }
- 
-+  /// Paints `path` and the stroke that makes it bold as one: the fill's opacity is for the two of
-+  /// them together, so that it doesn't show where they overlap.
-+  fn paint_bold(&mut self, visible: bool, fill: Fill, bold: Stroke, path: Vec<PathCommand>) {
-+    let opacity = fill.opacity;
-+    let opaque = Fill {
-+      opacity: 1.0,
-+      ..fill
+@@ -533,3 +529,51 @@ fn place(commands: &[PathCommand], transform: Affine) -> Vec<PathCommand> {
+     .map(|command| command.transformed(transform))
+     .collect()
+ }
++
++/// `outline` with a stroke of `width` around it, as a Skia paint has it that fills and strokes, for
++/// a drawing at `scale`. None for no width.
++fn embolden(outline: &[PathCommand], width: f32, scale: f32) -> Option<Vec<PathCommand>> {
++  let stroke = path::Stroke {
++    width,
++    ..path::Stroke::default()
++  };
++  // The stroke has to turn the way the outline does, or the one cuts out of the other. It turns
++  // clockwise, and the other way around what is mirrored.
++  let mirror = Affine::scale(if is_clockwise(outline) { 1.0 } else { -1.0 }, 1.0);
++  let around = PathCommand::build_path(&place(outline, mirror))?.stroke(&stroke, scale)?;
++
++  Some(
++    around
++      .segments()
++      .map(|command| command.transformed(mirror))
++      .chain(outline.iter().copied())
++      .collect(),
++  )
++}
++
++/// Whether `outline` turns clockwise, by the area its points enclose. The holes in a glyph turn the
++/// other way than the glyph and are smaller.
++fn is_clockwise(outline: &[PathCommand]) -> bool {
++  let (mut start, mut last) = (Point::ZERO, Point::ZERO);
++  let mut area = 0.0;
++
++  for command in outline {
++    let points = match *command {
++      PathCommand::MoveTo(to) => {
++        (start, last) = (to, to);
++        continue;
++      }
++      PathCommand::LineTo(to) => [to; 3],
++      PathCommand::QuadTo(control, to) => [control, to, to],
++      PathCommand::CubicTo(first, second, to) => [first, second, to],
++      PathCommand::Close => [start; 3],
 +    };
-+    let outside = self.objects.len();
 +
-+    self.push(visible, Some(opaque), Some(bold), false, path);
-+    if opacity < 1.0 {
-+      let mut group = Container::new(self.abs_transform);
-+
-+      group.opacity = opacity;
-+      group.children = self.objects.split_off(outside);
-+      group.finish();
-+      self.objects.push(LayoutObject::Container(Box::new(group)));
++    for point in points {
++      area += last.x * point.y - point.x * last.y;
++      last = point;
 +    }
 +  }
 +
-   /// Paints the bitmap `glyph` in the span's fill opacity, as Skia draws a color glyph.
-   fn paint_bitmap(&mut self, span: &LaidOutSpan<'_>, glyph: &ResolvedGlyph, transform: Affine) {
-     let ResolvedGlyph::Bitmap(bitmap) = glyph else {
++  area >= 0.0
++}

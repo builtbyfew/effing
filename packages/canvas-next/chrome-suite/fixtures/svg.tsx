@@ -455,20 +455,45 @@ const svg: FixtureGroup = {
       )),
     ),
     page(
-      "see-through letters in a made-up bold",
-      [220, 110],
-      <svg width={220} height={110} fontFamily={SANS} fontWeight={700}>
-        <text x={10} y={42} fontSize={36} fill="#1d3557" fillOpacity={0.4}>
+      "letters in a made-up bold",
+      [330, 160],
+      <svg
+        width={330}
+        height={160}
+        fontFamily={SANS}
+        fontWeight={700}
+        fontSize={36}
+      >
+        <linearGradient id="fade">
+          <stop stopColor="#e63946" stopOpacity={0.6} />
+          <stop offset={1} stopColor="#1d3557" stopOpacity={0.4} />
+        </linearGradient>
+        <clipPath id="letters">
+          <text x={180} y={92}>
+            Glass
+          </text>
+        </clipPath>
+        <text x={10} y={42} fill="#1d3557" fillOpacity={0.4}>
           Glass
         </text>
-        <text
-          x={10}
-          y={92}
-          fontSize={36}
-          fill="#a8dadc"
-          stroke="#e63946"
-          strokeOpacity={0.6}
-        >
+        <text x={180} y={42} fill="url(#fade)">
+          Glass
+        </text>
+        <text x={10} y={92} fill="#a8dadc" stroke="#e63946" strokeOpacity={0.6}>
+          Glass
+        </text>
+        <rect
+          x={170}
+          y={60}
+          width={150}
+          height={40}
+          fill="#2a9d8f"
+          clipPath="url(#letters)"
+        />
+        <text x={10} y={142} fill="none" stroke="#6d597a">
+          Glass
+        </text>
+        <text transform="translate(180 142) scale(4)" fontSize={9}>
           Glass
         </text>
       </svg>,

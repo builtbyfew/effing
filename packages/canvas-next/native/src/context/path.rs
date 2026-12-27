@@ -277,9 +277,9 @@ impl CanvasPath {
     }
 
     /// The radii go clockwise from the corner at `x`, `y`. It starts at the top left, whichever
-    /// corner that is, and so does what is drawn after it.
-    pub fn round_rect(&mut self, sides: [f64; 4], radii: [[f64; 2]; 4]) -> Result<()> {
-        let Some(numbers) = self.points(sides) else { return Ok(()) };
+    /// corner that is, and so does what is drawn after it. Without a width or height it is `rect`.
+    pub fn round_rect(&mut self, numbers: [f64; 4], radii: [[f64; 2]; 4]) -> Result<()> {
+        let Some(sides @ [_, _, width, height]) = self.points(numbers) else { return Ok(()) };
         let mut corners = [Point::default(); 4];
         for (corner, radius) in corners.iter_mut().zip(radii) {
             let Some([x, y]) = finite(radius) else { return Ok(()) };
@@ -287,9 +287,8 @@ impl CanvasPath {
             *corner = Point::new(x, y);
         }
 
-        let [_, _, width, height] = numbers;
         if width == 0.0 || height == 0.0 {
-            self.rect(sides);
+            self.rect(numbers);
             return Ok(());
         }
         if width < 0.0 {
@@ -298,7 +297,7 @@ impl CanvasPath {
         if height < 0.0 {
             corners = [3, 2, 1, 0].map(|i| corners[i]);
         }
-        let rect = rect(numbers);
+        let rect = rect(sides);
         self.path.add_rounded_rect(&rect, &corners, (width < 0.0) == (height < 0.0));
         self.path.move_to(Point::new(rect.left, rect.top));
         Ok(())

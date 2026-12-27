@@ -48,6 +48,11 @@ const group: FixtureGroup = {
         { color: "#1d355766" },
         { textShadow: "4px 4px 0 #ffb703" },
         { WebkitTextStroke: "1px #e63946" },
+        {
+          color: "transparent",
+          WebkitTextStroke: "2px transparent",
+          background: "linear-gradient(90deg, #e63946, #1d3557) text",
+        },
       ].map((style) => ({ ...style, fontWeight: 700 })),
       [REGULAR],
     ),

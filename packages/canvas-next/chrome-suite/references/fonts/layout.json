@@ -185,7 +185,7 @@
     "x": 0,
     "y": 0,
     "width": 260,
-    "height": 110
+    "height": 140
    },
    {
     "name": "<div> 2",
@@ -205,6 +205,13 @@
     "name": "<div> 4",
     "x": 10,
     "y": 70,
+    "width": 240,
+    "height": 30
+   },
+   {
+    "name": "<div> 5",
+    "x": 10,
+    "y": 100,
     "width": 240,
     "height": 30
    }
@@ -228,6 +235,13 @@
     "text": "Hamburgefonstiv",
     "x": 10,
     "y": 72,
+    "width": 166.31,
+    "height": 25
+   },
+   {
+    "text": "Hamburgefonstiv",
+    "x": 10,
+    "y": 102,
     "width": 166.31,
     "height": 25
    }

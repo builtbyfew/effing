@@ -260,9 +260,19 @@ const group: FixtureGroup = {
         >
           Outside
         </div>,
+        <div
+          key="c"
+          style={{
+            WebkitTextStroke: "2px #e63946",
+            color: "#fff",
+            textShadow: "8px 6px 1px #457b9d99",
+          }}
+        >
+          Shadow
+        </div>,
       ],
       { fontSize: 44, fontWeight: 700 },
-      [240, 130],
+      [240, 190],
     ),
     text("half transparent text that overlaps", "AVAVA", {
       fontSize: 60,

@@ -327,14 +327,14 @@
   ],
   "lines": []
  },
- "see-through letters in a made-up bold": {
+ "letters in a made-up bold": {
   "boxes": [
    {
     "name": "<svg> 1",
     "x": 0,
     "y": 0,
-    "width": 220,
-    "height": 110
+    "width": 330,
+    "height": 160
    }
   ],
   "lines": []

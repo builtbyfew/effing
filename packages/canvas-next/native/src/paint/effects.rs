@@ -9,7 +9,7 @@ use takumi_core::{
 
 use super::{
     Painter,
-    shapes::{blend_mode, color},
+    shapes::{blend_mode, color, matrix},
 };
 use crate::{
     fonts::Fonts,
@@ -37,17 +37,23 @@ impl<'a> Painter<'a, '_> {
         let filter = filter(&effects.filters, SharedPtr::null());
         let opacity = effects.opacity;
         let blend = blend_mode(&effects.blend_mode);
+        // A layer as small as can be saves the most time there is to save here.
+        let bounds = self.bounds(steps).unwrap_or_default();
         if effects.filters.is_empty() {
-            // A layer as small as can be saves the most time there is to save here.
-            let bounds = self.bounds(steps).unwrap_or_default();
             self.canvas.set_matrix(&self.origin);
             self.canvas.begin_layer(&Layer { bounds, opacity, blend, ..Layer::default() });
-        } else if effects.mask.is_none() {
-            self.canvas.begin_layer(&Layer { opacity, blend, filter, ..Layer::default() });
+            return;
+        }
+
+        // A filter goes by the space of the box: it turns and grows along.
+        let place = matrix(&self.node(node).transform);
+        let bounds = place.inverse().map(|back| back.map_rect(&bounds)).unwrap_or_default();
+        if effects.mask.is_none() {
+            self.canvas.begin_layer(&Layer { bounds, opacity, blend, filter, ..Layer::default() });
         } else {
             // The mask is not to be filtered, so what it masks has a layer to itself.
             self.canvas.begin_layer(&Layer { opacity, blend, ..Layer::default() });
-            self.canvas.begin_layer(&Layer { filter, ..Layer::default() });
+            self.canvas.begin_layer(&Layer { bounds, filter, ..Layer::default() });
         }
     }
 

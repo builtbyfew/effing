@@ -16,7 +16,7 @@ What it has no code for is as much a part of it. Skia never sees a font: Takumi 
 | `styled.rs` | Gives elements their styles, and says which fonts and pictures they lack                                            |
 | `text.rs`   | A line of text for the context                                                                                      |
 | `image.rs`  | Images                                                                                                              |
-| `encode.rs` | A canvas as a PNG, JPEG or QOI file                                                                                 |
+| `encode/`   | A canvas as a PNG, JPEG or QOI file                                                                                 |
 
 `index.js` and `index.d.ts` are written by the compile step, from what is marked `#[napi]`; `words.d.ts` has the types of strings that can be one of a few words.
 

@@ -14,6 +14,12 @@ mod skia;
 mod styled;
 mod text;
 
+/// Runs when Node.js loads the addon.
+#[napi_derive::module_init]
+fn init() {
+    skia::init();
+}
+
 /// An error that JavaScript throws.
 fn error(message: impl std::fmt::Display) -> napi::Error {
     napi::Error::from_reason(message.to_string())

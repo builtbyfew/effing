@@ -53,6 +53,9 @@ impl Painter<'_, '_> {
             Drawable::Glyphs { run: index, paint, offset, blur, stroke, .. } => {
                 if let NodeKind::Text { runs, .. } = &self.node(node).kind {
                     let run = &runs[*index];
+                    if let Some(transform) = &run.transform {
+                        self.canvas.concat(&shapes::matrix(transform));
+                    }
                     let glyphs = self.glyphs(node, *index, run, (*offset).into());
                     let glyphs: Vec<_> = match stroke {
                         None => glyphs.iter().map(Glyph::filled).collect(),
@@ -100,11 +103,14 @@ impl Painter<'_, '_> {
         }
     }
 
-    /// The glyphs of a run, where the run is in its node but for `offset`.
-    fn glyphs(&mut self, node: usize, index: usize, run: &TextRun, offset: Point) -> Vec<Glyph> {
-        if let Some(transform) = &run.transform {
-            self.canvas.concat(&shapes::matrix(transform));
-        }
+    /// The glyphs of a run, where the run is in its node but for `offset` and its own transform.
+    pub(super) fn glyphs(
+        &self,
+        node: usize,
+        index: usize,
+        run: &TextRun,
+        offset: Point,
+    ) -> Vec<Glyph> {
         let start = Point::new(run.x + offset.x, run.y + offset.y);
 
         (self.tree.glyphs(node, index))

@@ -1,5 +1,7 @@
+import { PNG } from "pngjs";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { decodeQoi } from "../../annie-player/src/qoi.ts";
 import { SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
 import {
   DOMMatrix,
@@ -217,6 +219,75 @@ describe("JSX", () => {
     await renderReactElement(ctx, box);
     expect(colorAt(ctx, 40, 5)).toEqual([0, 0, 0, 0]);
     expect(colorAt(ctx, 60, 5)).toEqual([255, 0, 0, 128]);
+  });
+
+  it("doesn't cut what a filter is on", async () => {
+    const accents = `Z${"\u0301".repeat(20)}g${"\u0323".repeat(20)}`;
+    const style = { position: "absolute", left: 40, top: 140 } as const;
+    const rows = async (filter?: string) => {
+      const ctx = newContext(100, 300);
+      const text = <p style={{ ...style, filter }}>{accents}</p>;
+      await renderReactElement(ctx, text);
+      const { data } = ctx.getImageData(0, 0, 100, 300);
+      const inked = Array.from({ length: 300 }, (_, y) =>
+        data.subarray(400 * y, 400 * (y + 1)).some((level) => level > 0),
+      );
+      return [inked.indexOf(true), inked.lastIndexOf(true)];
+    };
+    const [top, bottom] = await rows();
+    expect(bottom! - top!).toBeGreaterThan(80);
+    expect(await rows("invert(1)")).toEqual([top, bottom]);
+  });
+
+  it("filters a filtered backdrop as far as it reaches", async () => {
+    const ctx = newContext();
+    const at = { position: "absolute", left: 0, top: 0 } as const;
+    await renderReactElement(
+      ctx,
+      <div style={{ filter: "invert(1)" }}>
+        <div style={{ ...at, width: 20, height: 20, background: "#0ff" }} />
+        <div
+          style={{ ...at, width: 80, height: 80, backdropFilter: "blur(8px)" }}
+        />
+      </div>,
+    );
+    expect(colorAt(ctx, 26, 10)[3]).toBeGreaterThan(20);
+  });
+
+  it("draws photos that are in the elements themselves", async () => {
+    const pixels = Uint8ClampedArray.from({ length: 40_000 }, (_, i) =>
+      i % 4 === 3 ? 255 : (i * i) % 251,
+    );
+    const photo = newContext();
+    photo.putImageData(new ImageData(pixels, 100, 100), 0, 0);
+    const url = `data:image/png;base64,${(await photo.canvas.encode("png")).toString("base64")}`;
+    const size = { width: 100, height: 100 };
+    const elements = {
+      image: <img src={url} style={size} />,
+      backgroundImage: (
+        <div style={{ ...size, backgroundImage: `url("${url}")` }} />
+      ),
+      backgrounds: (
+        <div style={{ ...size, background: `url(${url}), url(${url})` }} />
+      ),
+      svg: (
+        <svg {...size}>
+          <image href={url} {...size} />
+        </svg>
+      ),
+      svgImage: (
+        <img
+          src={`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><image href='${url}' width='100' height='100'/></svg>`}
+        />
+      ),
+      wrapped: <img src={url.replaceAll(/.{76}/g, "$&\n")} style={size} />,
+    };
+    for (const [name, element] of Object.entries(elements)) {
+      const ctx = newContext();
+      await renderReactElement(ctx, element);
+      const { data } = ctx.getImageData(0, 0, 100, 100);
+      expect(Buffer.from(data).equals(Buffer.from(pixels)), name).toBe(true);
+    }
   });
 
   it("lays out in the size it is given", async () => {
@@ -504,10 +575,34 @@ describe("encode", () => {
         expect(Math.abs(level - [64, 128, 192, 255][i]!)).toBeLessThan(3),
       );
     }
-    const qoi = await ctx.canvas.encode("qoi");
-    expect(qoi.toString("latin1", 0, 4)).toBe("qoif");
-    expect([qoi.readUInt32BE(4), qoi.readUInt32BE(8)]).toEqual([20, 10]);
   });
+
+  it.each(["png", "qoi"] as const)(
+    "keeps every pixel in %s",
+    async (format) => {
+      for (const alpha of [1, 0.4]) {
+        const ctx = newContext(300, 200);
+        const colors = ctx.createLinearGradient(0, 0, 300, 100);
+        ["#f00", "#0f08", "#00f0", "#fff"].forEach((color, i) =>
+          colors.addColorStop(i / 3, color),
+        );
+        ctx.fillStyle = "#123";
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(0, 0, 300, alpha === 1 ? 200 : 150);
+        ctx.fillStyle = colors;
+        ctx.fillRect(0, 50, 300, 50);
+        ctx.font = `90px "${SANS}"`;
+        ctx.fillText("Hello", 20, 140);
+
+        const file = await ctx.canvas.encode(format);
+        const { width, height, data } =
+          format === "png" ? PNG.sync.read(file) : decodeQoi(file);
+        expect([width, height]).toEqual([300, 200]);
+        const { data: drawn } = ctx.getImageData(0, 0, 300, 200);
+        expect(data.every((n, i) => Math.abs(n - drawn[i]!) <= 1)).toBe(true);
+      }
+    },
+  );
 
   it("has the canvas as it was when it was called", async () => {
     const ctx = newContext();

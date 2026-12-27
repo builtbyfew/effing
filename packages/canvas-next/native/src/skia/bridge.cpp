@@ -12,6 +12,7 @@
 #include "include/core/SkBlendMode.h"
 #include "include/core/SkBlurTypes.h"
 #include "include/core/SkColorFilter.h"
+#include "include/core/SkGraphics.h"
 #include "include/core/SkM44.h"
 #include "include/core/SkMaskFilter.h"
 #include "include/core/SkPathEffect.h"
@@ -26,7 +27,6 @@
 #include "include/effects/SkLumaColorFilter.h"
 #include "include/effects/SkPerlinNoiseShader.h"
 #include "include/encode/SkJpegEncoder.h"
-#include "include/encode/SkPngEncoder.h"
 #include "include/utils/SkParsePath.h"
 
 namespace effing {
@@ -162,21 +162,9 @@ using ShadowFilter = sk_sp<SkImageFilter>(SkScalar, SkScalar, SkScalar, SkScalar
                                           sk_sp<SkColorSpace>, sk_sp<SkImageFilter>,
                                           const SkImageFilters::CropRect&);
 
-template <typename Options>
-rust::Vec<uint8_t> encode(const sk_sp<SkImage>& image, const Options& options,
-                          bool (*encoder)(SkWStream*, const SkPixmap&, const Options&)) {
-  SkPixmap pixels;
-  SkDynamicMemoryWStream stream;
-  rust::Vec<uint8_t> bytes;
-  if (image->peekPixels(&pixels) && encoder(&stream, pixels, options)) {
-    const sk_sp<SkData> data = stream.detachAsData();
-    bytes.reserve(data->size());
-    std::copy_n(data->bytes(), data->size(), std::back_inserter(bytes));
-  }
-  return bytes;
-}
-
 }  // namespace
+
+void init() { SkGraphics::Init(); }
 
 // Surfaces and recordings
 
@@ -531,16 +519,25 @@ std::shared_ptr<Image> image_from_pixels(const Pixels& pixels) {
   return shared<Image>(SkImages::RasterFromPixmapCopy(pixmap(pixels)));
 }
 
-void Image::read(Pixels& pixels) const { sk->readPixels(nullptr, pixmap(pixels), 0, 0); }
-
-rust::Vec<uint8_t> Image::png() const {
-  return encode(sk, SkPngEncoder::Options{}, SkPngEncoder::Encode);
+rust::Slice<const uint8_t> Image::premultiplied() const {
+  SkPixmap pixels;
+  // The rows are next to each other, as `rgba` images are made.
+  if (!sk->peekPixels(&pixels) || pixels.rowBytes() != pixels.info().minRowBytes()) return {};
+  return {static_cast<const uint8_t*>(pixels.addr()), pixels.computeByteSize()};
 }
 
 rust::Vec<uint8_t> Image::jpeg(int quality) const {
+  SkPixmap pixels;
   SkJpegEncoder::Options options;
   options.fQuality = quality;
-  return encode(sk, options, SkJpegEncoder::Encode);
+  SkDynamicMemoryWStream stream;
+  rust::Vec<uint8_t> file;
+  if (sk->peekPixels(&pixels) && SkJpegEncoder::Encode(&stream, pixels, options)) {
+    const sk_sp<SkData> data = stream.detachAsData();
+    file.reserve(data->size());
+    std::copy_n(data->bytes(), data->size(), std::back_inserter(file));
+  }
+  return file;
 }
 
 }  // namespace effing

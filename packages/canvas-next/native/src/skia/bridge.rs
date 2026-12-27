@@ -212,6 +212,9 @@ pub mod ffi {
     unsafe extern "C++" {
         include!("effing-canvas/src/skia/bridge.h");
 
+        /// Has Skia use the instructions of this processor, rather than those that all have.
+        fn init();
+
         /// A picture in memory that can be drawn on.
         type Surface;
         type Canvas;
@@ -389,11 +392,9 @@ pub mod ffi {
         fn image_from_pixels(pixels: &Pixels) -> SharedPtr<Image>;
         fn width(self: &Image) -> i32;
         fn height(self: &Image) -> i32;
-        /// Reads as many pixels as there is room for in `pixels`.
-        fn read(self: &Image, pixels: &mut Pixels);
-        /// Empty when Skia can't make one of this image.
-        fn png(self: &Image) -> Vec<u8>;
-        /// `quality` goes from 0 to 100.
+        /// The red, green, blue and alpha of each pixel, multiplied by that alpha.
+        fn premultiplied(self: &Image) -> &[u8];
+        /// `quality` goes from 0 to 100. Empty when Skia can't make one of this image.
         fn jpeg(self: &Image, quality: i32) -> Vec<u8>;
     }
 }

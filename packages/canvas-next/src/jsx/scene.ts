@@ -46,6 +46,7 @@ export async function layOut(
     style: { width, height },
     children: flatten(element),
   };
+  const inlineImages = nameInlineImages(page);
   const scene = new Scene(JSON.stringify(page), width, height, fonts);
 
   // Without pictures for them, `layOut` has the error.
@@ -54,13 +55,44 @@ export async function layOut(
     ...emoji.map(async (emoji) =>
       scene.addEmoji(emoji, await loadOnce(urlOf!(emoji), emojiCache)),
     ),
-    ...scene.neededPictures.map(async (url) =>
-      scene.addPicture(url, await loadOnce(url, imageCache, userAgent)),
-    ),
+    ...scene.neededPictures.map(async (name) => {
+      const url = inlineImages.get(name) ?? name;
+      scene.addPicture(name, await loadOnce(url, imageCache, userAgent));
+    }),
   ]);
 
   scene.layOut();
   return scene;
+}
+
+/** An attribute, or what is in a `url()`, that is an image in base64. */
+const INLINE_IMAGE =
+  /(^|url\(\s*["']?)(data:[\w/+.-]+;base64,[\w/+=]+)(?=$|["']?\s*\))/g;
+
+/**
+ * Gives the images that are in the elements themselves a short name, since the
+ * addon would copy and compare their megabytes many times over. Those in an SVG
+ * stay, as they are part of its drawing.
+ */
+function nameInlineImages(
+  { tag, style = {}, attrs = {}, children = [] }: PlainElement,
+  images = new Map<string, string>(),
+): Map<string, string> {
+  if (tag === "svg") return images;
+  for (const values of [style, attrs]) {
+    for (const [key, value] of Object.entries(values)) {
+      if (typeof value !== "string" || value.length < 1000) continue;
+      values[key] = value.replace(INLINE_IMAGE, (_, start, url) => {
+        const name = `data:${images.size}`;
+        images.set(name, url);
+        return start + name;
+      });
+    }
+  }
+  for (const child of children) {
+    if (typeof child !== "string") nameInlineImages(child, images);
+  }
+  return images;
 }
 
 /** The pictures of emoji are the same whoever asks for them. */

@@ -12,7 +12,7 @@ pub use self::{
     bridge::ffi::{
         BlendMode, Color, ColorStop, Ellipse, FillRule, Filter, Image, Kernel, Layer, LightKind,
         Lighting, LineCap, LineJoin, Paint, Picture, Pixels, Point, Rect, Sampling, Shader, Spread,
-        Stroke,
+        Stroke, init,
     },
     matrix::Matrix,
 };
@@ -495,10 +495,9 @@ impl Image {
         made(ffi::decode(data))
     }
 
-    pub fn pixels(&self) -> Option<Pixels> {
-        let mut pixels = Pixels::new(self.width(), self.height())?;
-        self.read(&mut pixels);
-        Some(pixels)
+    /// The red, green, blue and alpha of each pixel, multiplied by that alpha.
+    pub fn pixels(&self) -> &[[u8; 4]] {
+        self.premultiplied().as_chunks().0
     }
 
     /// How much memory it takes.

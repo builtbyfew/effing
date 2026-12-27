@@ -53,8 +53,7 @@ struct Image {
 
   int width() const { return sk->width(); }
   int height() const { return sk->height(); }
-  void read(Pixels& pixels) const;
-  rust::Vec<uint8_t> png() const;
+  rust::Slice<const uint8_t> premultiplied() const;
   rust::Vec<uint8_t> jpeg(int quality) const;
 };
 
@@ -125,6 +124,7 @@ class Path {
   mutable std::optional<SkPath> cached;
 };
 
+void init();
 std::unique_ptr<Surface> new_surface(int width, int height);
 std::unique_ptr<Recorder> new_recorder(const Rect& area);
 

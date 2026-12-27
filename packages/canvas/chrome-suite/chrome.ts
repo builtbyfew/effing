@@ -23,7 +23,7 @@ function pageOf(fixture: PageFixture | CanvasFixture, body: string): string {
   const faces = fixture.fonts.map(
     (face) => `@font-face {
       font-family: "${face.family}";
-      src: url(data:font/woff;base64,${fontData(face).toString("base64")});
+      src: url(data:font;base64,${fontData(face).toString("base64")});
       ${face.weight ? `font-weight: ${face.weight};` : ""}
       ${face.style ? `font-style: ${face.style};` : ""}
       ${face.unicodeRange ? `unicode-range: ${face.unicodeRange};` : ""}
@@ -55,7 +55,19 @@ async function drawOnCanvas(page: Page, fixture: CanvasFixture) {
       const canvas = createCanvas(width, height);
       canvas.style.display = "block";
       document.body.append(canvas);
-      await run(canvas.getContext("2d")!, {
+      const ctx = canvas.getContext("2d")!;
+      // Its text, for `refuseInstalledFonts`.
+      for (const method of ["fillText", "strokeText", "measureText"] as const) {
+        const own = ctx[method] as (...args: unknown[]) => TextMetrics & void;
+        ctx[method] = (text: string, ...rest: unknown[]) => {
+          const copy = document.createElement("template");
+          copy.dataset.font = ctx.font;
+          copy.dataset.text = text;
+          document.body.append(copy);
+          return own.call(ctx, text, ...rest);
+        };
+      }
+      await run(ctx, {
         width,
         height,
         images,
@@ -85,8 +97,19 @@ async function drawOnCanvas(page: Page, fixture: CanvasFixture) {
  */
 const FINE = 4;
 
-/** Chrome fills in for a missing character or font with whatever it has. */
+/**
+ * Chrome fills in for a missing character or font with whatever it has. What
+ * a drawing says is put on the page for this.
+ */
 async function refuseInstalledFonts(page: Page, name: string) {
+  await page.evaluate(() => {
+    for (const { dataset } of document.querySelectorAll("template")) {
+      const span = document.createElement("span");
+      span.style.font = dataset.font!;
+      span.textContent = dataset.text!;
+      document.body.append(span);
+    }
+  });
   const session = await page.context().newCDPSession(page);
   await session.send("DOM.enable");
   await session.send("CSS.enable");
@@ -181,8 +204,8 @@ export async function openChrome(): Promise<Chrome> {
             requestAnimationFrame(() => requestAnimationFrame(resolve)),
           ),
       );
-      await refuseInstalledFonts(page, fixture.name);
       let png = await page.screenshot({ omitBackground: true });
+      await refuseInstalledFonts(page, fixture.name);
       let picture = fromPng(png);
       if (inSpace) {
         picture = shrink(picture, FINE);

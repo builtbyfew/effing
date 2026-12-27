@@ -13,55 +13,113 @@ export interface Line extends Box {
   text: string;
 }
 
-/** Where layout puts everything, in document order. */
+/** Where layout puts everything on the page, transforms included. */
 export interface Layout {
-  /** Every element with a box of its own; `name` says which. */
+  /**
+   * The border box of every element that has one: not of an inline element,
+   * unless it is an image. `name` says which it is.
+   */
   boxes: (Box & { name: string })[];
+  /**
+   * Each piece of text between two tags or line breaks, with the spaces it
+   * starts and ends with, as high as its font.
+   */
   lines: Line[];
 }
 
 /** How far a box or line may be from Chrome's, in pixels. */
 export const LAYOUT_TOLERANCE = 0.5;
 
-/** How far a channel may be from Chrome's, of 255, before it shows. */
-const VISIBLE = 32;
+/**
+ * Pictures are compared by squares of this many pixels. The edges of shapes
+ * and letters differ a bit from pixel to pixel, but not on average; anything
+ * else does.
+ */
+const SQUARE = 4;
 
-/** The share of a picture's pixels, in percent, that may visibly differ. */
-export const PIXEL_TOLERANCE = 0.5;
-
-/** The largest difference of a pixel's channels, as premultiplied colour. */
-function differenceAt(a: Picture, b: Picture, i: number): number {
-  const alphaA = a.data[i + 3]!;
-  const alphaB = b.data[i + 3]!;
-  let most = Math.abs(alphaA - alphaB);
-  for (let channel = i; channel < i + 3; channel++) {
-    const difference =
-      (a.data[channel]! * alphaA - b.data[channel]! * alphaB) / 255;
-    most = Math.max(most, Math.abs(difference));
-  }
-  return most;
+/** How a picture differs from another, in levels of a channel, of 255. */
+export interface PictureDifference {
+  /** How far off the worst square is. */
+  worst: number;
+  /** The share of squares that are off by more than `OFF`, in percent. */
+  share: number;
 }
 
-/** The share of pixels, in percent, that visibly differ. */
-export function pixelDifference(a: Picture, b: Picture): number {
-  if (a.width !== b.width || a.height !== b.height) return 100;
-  let differing = 0;
-  for (let i = 0; i < a.data.length; i += 4) {
-    if (differenceAt(a, b, i) > VISIBLE) differing++;
+const OFF = 12;
+
+/** What still counts as the same picture. */
+export const PICTURE_TOLERANCE: PictureDifference = { worst: 24, share: 2 };
+
+export const within = (
+  difference: PictureDifference,
+  limit: PictureDifference,
+) => difference.worst <= limit.worst && difference.share <= limit.share;
+
+/** The mean of each square of the picture, as premultiplied colour. */
+function squaresOf({ width, height, data }: Picture): Float64Array {
+  const columns = Math.ceil(width / SQUARE);
+  const squares = new Float64Array(columns * Math.ceil(height / SQUARE) * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = (y * width + x) * 4;
+      const to =
+        (Math.floor(y / SQUARE) * columns + Math.floor(x / SQUARE)) * 4;
+      const alpha = data[from + 3]!;
+      for (let channel = 0; channel < 3; channel++) {
+        squares[to + channel]! += (data[from + channel]! * alpha) / 255;
+      }
+      squares[to + 3]! += alpha;
+    }
   }
-  return (100 * differing) / (a.width * a.height);
+  return squares.map((sum) => sum / SQUARE ** 2);
 }
 
-/** A picture of where `a` and `b` differ, black where they don't. */
+/** How far off each square of `a` is from that of `b`: its worst channel. */
+function squareDifferences(a: Picture, b: Picture): number[] {
+  const [squaresA, squaresB] = [squaresOf(a), squaresOf(b)];
+  const differences: number[] = [];
+  for (let i = 0; i < squaresA.length; i += 4) {
+    let worst = 0;
+    for (let channel = i; channel < i + 4; channel++) {
+      worst = Math.max(
+        worst,
+        Math.abs(squaresA[channel]! - squaresB[channel]!),
+      );
+    }
+    differences.push(worst);
+  }
+  return differences;
+}
+
+export function pictureDifference(a: Picture, b: Picture): PictureDifference {
+  if (a.width !== b.width || a.height !== b.height) {
+    return { worst: 255, share: 100 };
+  }
+  const squares = squareDifferences(a, b);
+  return {
+    worst: Math.max(...squares),
+    share: (100 * squares.filter((off) => off > OFF).length) / squares.length,
+  };
+}
+
+/** A picture of the squares where `a` and `b` differ, black where they don't. */
 export function differencePicture(a: Picture, b: Picture): Picture {
-  const data = new Uint8ClampedArray(a.width * a.height * 4);
-  for (let i = 0; i < data.length; i += 4) {
-    const difference = differenceAt(a, b, i);
-    data[i] = difference > VISIBLE ? 255 : difference * 4;
-    data[i + 1] = data[i + 2] = difference > VISIBLE ? 60 : difference * 4;
-    data[i + 3] = 255;
+  const { width, height } = a;
+  const data = new Uint8ClampedArray(width * height * 4);
+  const squares = squareDifferences(a, b);
+  const columns = Math.ceil(width / SQUARE);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const off =
+        squares[Math.floor(y / SQUARE) * columns + Math.floor(x / SQUARE)]!;
+      const others = off > OFF ? 60 : off * 4;
+      data.set(
+        [off > OFF ? 255 : off * 4, others, others, 255],
+        (y * width + x) * 4,
+      );
+    }
   }
-  return { width: a.width, height: a.height, data };
+  return { width, height, data };
 }
 
 const at = ({ x, y, width, height }: Box) =>

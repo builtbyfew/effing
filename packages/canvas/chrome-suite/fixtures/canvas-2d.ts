@@ -204,6 +204,17 @@ const canvas2d: FixtureGroup = {
       },
     ),
     drawing(
+      "transparent and SVG images",
+      [260, 110],
+      async (ctx, { loadImage, images }) => {
+        ctx.fillStyle = "#ffb703";
+        ctx.fillRect(0, 30, 260, 40);
+        ctx.drawImage(await loadImage(images.ring), 10, 10, 90, 90);
+        ctx.globalAlpha = 0.7;
+        ctx.drawImage(await loadImage(images.logo), 110, 10, 140, 84);
+      },
+    ),
+    drawing(
       "an image scaled up, smooth and not",
       [220, 110],
       async (ctx, { loadImage, images }) => {

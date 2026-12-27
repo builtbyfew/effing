@@ -3,7 +3,7 @@ import { IMAGES, page } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
 import { SANS } from "../fonts.ts";
 
-const drawing = (name: string, children: ReactNode, viewBox = "0 0 100 60") =>
+const shapes = (name: string, children: ReactNode, viewBox = "0 0 100 60") =>
   page(
     name,
     [220, 140],
@@ -20,7 +20,7 @@ const drawing = (name: string, children: ReactNode, viewBox = "0 0 100 60") =>
 const svg: FixtureGroup = {
   name: "svg",
   fixtures: [
-    drawing(
+    shapes(
       "shapes",
       <>
         <rect x={2} y={2} width={24} height={16} rx={4} fill="#e63946" />
@@ -36,7 +36,7 @@ const svg: FixtureGroup = {
         <polygon points="90,28 98,52 82,44" fill="#6d597a" />
       </>,
     ),
-    drawing(
+    shapes(
       "paths, with arcs and holes",
       <>
         <path d="M4 30a14 14 0 1 1 28 0v20h-28z" fill="#457b9d" />
@@ -53,7 +53,7 @@ const svg: FixtureGroup = {
         />
       </>,
     ),
-    drawing(
+    shapes(
       "strokes: caps, joins and dashes",
       <g fill="none" stroke="#1d3557" strokeWidth={6}>
         <path d="M10 10h30" strokeLinecap="round" />
@@ -70,7 +70,7 @@ const svg: FixtureGroup = {
         />
       </g>,
     ),
-    drawing(
+    shapes(
       "gradients",
       <>
         <defs>
@@ -98,7 +98,7 @@ const svg: FixtureGroup = {
         <rect x={70} width={30} height={50} fill="url(#c)" />
       </>,
     ),
-    drawing(
+    shapes(
       "clip path and mask",
       <>
         <defs>
@@ -121,7 +121,7 @@ const svg: FixtureGroup = {
         />
       </>,
     ),
-    drawing(
+    shapes(
       "groups: transforms and opacity",
       <>
         <g transform="translate(20 25) rotate(20) scale(1.2)" opacity={0.5}>
@@ -134,7 +134,7 @@ const svg: FixtureGroup = {
         </g>
       </>,
     ),
-    drawing(
+    shapes(
       "patterns, symbols and use",
       <>
         <defs>
@@ -156,7 +156,7 @@ const svg: FixtureGroup = {
         <use href="#g" x={72} y={10} width={26} height={40} fill="#457b9d" />
       </>,
     ),
-    drawing(
+    shapes(
       "text",
       <>
         <text x={4} y={16} fontSize={14} fontFamily={SANS}>
@@ -178,7 +178,7 @@ const svg: FixtureGroup = {
         </text>
       </>,
     ),
-    drawing(
+    shapes(
       "the view box fitted by ratio",
       <>
         <rect width={50} height={50} fill="#ffb703" />
@@ -258,7 +258,6 @@ const svg: FixtureGroup = {
           style={{
             width: 60,
             height: 60,
-            objectFit: "contain",
             background: "#ddd",
           }}
         />
@@ -297,7 +296,7 @@ const svg: FixtureGroup = {
         />
       </svg>,
     ),
-    drawing(
+    shapes(
       "filters: blur, shadow and colour",
       <>
         <defs>

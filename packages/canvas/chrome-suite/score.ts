@@ -9,11 +9,11 @@ import { pathToFileURL } from "node:url";
 import type { CanvasUnderTest } from "./canvases/canvas.ts";
 import { differencePicture } from "./compare.ts";
 import { slugOf } from "./fixture.ts";
-import { groups } from "./fixtures/index.ts";
+import { groups, groupsNamed } from "./fixtures/index.ts";
 import { judge } from "./judge.ts";
 import type { Verdict } from "./judge.ts";
 import { toPng } from "./pictures.ts";
-import { chromeFixturesOf, referencesOf } from "./reference-files.ts";
+import { hasReference, referencesOf } from "./reference-files.ts";
 import type { Reference } from "./reference-files.ts";
 
 const args = process.argv.slice(2);
@@ -60,15 +60,13 @@ const labels = new Set(
 );
 let total = 0;
 console.log(canvas.name);
-for (const group of groups) {
-  if (only.length > 0 && !only.includes(group.name)) continue;
-  const compared = new Set<unknown>(chromeFixturesOf(group));
-  const referenceOf = compared.size > 0 ? referencesOf(group.name) : undefined;
+for (const group of groupsNamed(only)) {
+  const referenceOf = referencesOf(group.name);
   let passed = 0;
   for (const fixture of group.fixtures) {
     const label = `${group.name} / ${fixture.name}`;
-    const reference = compared.has(fixture)
-      ? referenceOf?.(fixture.name)
+    const reference = hasReference(fixture)
+      ? referenceOf(fixture.name)
       : undefined;
     const verdict = await judge(canvas, label, fixture, reference);
     if (verdict.passed) passed++;

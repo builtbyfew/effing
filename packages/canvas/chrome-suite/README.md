@@ -9,34 +9,33 @@ It is written for the next version of the canvas, which has Chrome as its target
 ```sh
 pnpm --filter @effing/canvas chrome:score                   # today's canvas, every group
 pnpm --filter @effing/canvas chrome:score text "canvas 2d"  # some groups
-pnpm --filter @effing/canvas chrome:score --canvas=path.ts  # another canvas, by its path from here (packages/canvas)
+pnpm --filter @effing/canvas chrome:score --canvas=path.ts  # another canvas, by its path from packages/canvas
 ```
 
-It prints how many fixtures pass and what is wrong with the others, and writes a page to `chrome-suite/report/` with Chrome's picture, the canvas's and their difference next to each other.
+It prints how many fixtures pass and what is wrong with the others, which makes it fail, and writes a page to `chrome-suite/report/` with Chrome's picture, the canvas's and their difference next to each other.
 
 A canvas is a module like [`canvases/today.ts`](./canvases/today.ts), whose default export is a `CanvasUnderTest`.
 
 ## What is compared
 
 - **Places.** Every box and line of text must be within 0.5px of where Chrome puts it, if the canvas can say where it puts them (`measure`).
-- **Pixels.** At most 0.5% of a picture's pixels may visibly differ.
+- **Pixels.** Pictures are compared by the mean colour of each square of 4x4 pixels, which passes over the edges of letters but not over a wrong shadow or colour. No square may be off by more than 24 levels (of 255), and at most 2% of them by more than 12.
 
 Two kinds of fixture don't have Chrome as their reference:
 
-- **Motion.** Something that moves by a fraction of a pixel each frame must stay within 0.2px of its path. Chrome puts text on whole pixels, which jitters in a video.
+- **Motion.** Something that moves by a fraction of a pixel each frame must stay within 0.2px of its path. Chrome moves text down by whole pixels, which jitters in a video.
 - **Errors.** A font or character that isn't given must be an error that names it, where Chrome uses a font of the system.
 
 A canvas lists what it does differently as its `known` differences, each with the reason and how far off it may be. A difference that is gone fails too, so the list only gets shorter.
 
 ## References
 
-The files in `references/` are made by one version of Chrome on Linux, as pictures of text differ between versions and platforms. CI makes them again and fails if they aren't the same.
+The files in `references/` are made by one version of Chrome on Linux, as pictures of text differ between versions and platforms. CI makes them again and fails if that changes any.
 
 ```sh
 pnpm --filter @effing/canvas chrome:install             # that Chrome, in node_modules
 pnpm --filter @effing/canvas chrome:references          # makes all of them
 pnpm --filter @effing/canvas chrome:references text     # makes one group
-pnpm --filter @effing/canvas chrome:references --check  # what CI does
 ```
 
 To move to another Chrome, change its version in the `chrome:install` script and in `chrome.ts`, make the references again and look at what changed.
@@ -53,6 +52,6 @@ Add it to its group in `fixtures/`, make the references of that group, look at t
 - `page` takes JSX, `drawing` a function that draws on a 2D context, `motion` something that moves and `failing` something that must be an error.
 - A `drawing` also runs in Chrome's page, from its source text, so it can only use its arguments.
 - Keep it small and about one thing, and name it after what it shows.
-- Use the fonts in `fonts.ts` and the pictures in `IMAGES`. A page that needs a character they don't have is refused.
+- Use the fonts in `fonts.ts` and the pictures in `IMAGES`. A fixture that needs a character they don't have is refused.
 
 Emoji aren't covered yet.

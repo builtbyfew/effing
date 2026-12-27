@@ -3,6 +3,7 @@ import { failing, page } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
 import {
   BOLD,
+  FEATURES,
   HEBREW,
   ITALIC,
   MONO,
@@ -93,7 +94,6 @@ const group: FixtureGroup = {
       [280, 80],
       <div
         style={{
-          fontFamily: `${ROUND.family}, ${SANS}, ${HEBREW.family}`,
           fontSize: 26,
           padding: 10,
         }}
@@ -104,8 +104,8 @@ const group: FixtureGroup = {
     ),
     page(
       "one family split by unicode range",
-      [260, 90],
-      <div style={{ fontFamily: "Split", fontSize: 26, padding: 10 }}>
+      [260, 130],
+      <div style={{ fontSize: 26, padding: 10 }}>
         Letters 0123456789
         <br />
         mixed4you
@@ -119,14 +119,18 @@ const group: FixtureGroup = {
     ),
     page(
       "OpenType features",
-      [260, 110],
-      <div style={{ fontSize: 26, padding: 10 }}>
-        <div>AVATAR To. We</div>
-        <div style={{ fontKerning: "none" }}>AVATAR To. We</div>
-        <div style={{ fontFeatureSettings: '"kern" 0, "liga" 0' }}>
-          AVATAR fi fl
+      [200, 190],
+      <div style={{ fontSize: 28, padding: 10 }}>
+        <div>To. We AV</div>
+        <div style={{ fontKerning: "none" }}>To. We AV</div>
+        <div>
+          11:17 {"->"}{" "}
+          <span style={{ fontFeatureSettings: '"calt" 0' }}>{"->"}</span>
         </div>
+        <div style={{ fontVariantNumeric: "tabular-nums" }}>11:17</div>
+        <div style={{ fontFeatureSettings: '"tnum"' }}>11:17</div>
       </div>,
+      { fonts: [FEATURES] },
     ),
     page(
       "the font shorthand and relative sizes",

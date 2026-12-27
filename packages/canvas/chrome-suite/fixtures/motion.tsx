@@ -88,6 +88,23 @@ const group: FixtureGroup = {
         />
       ),
     ),
+    // From the top left corner, a zoom moves the centre as well.
+    motion(
+      "an image zoomed by a transform",
+      [140, 100],
+      { x: TENTH, y: (TENTH * 2) / 3 },
+      (frame) => (
+        <img
+          src={IMAGES.photo}
+          style={{
+            display: "block",
+            width: 90,
+            transformOrigin: "0 0",
+            transform: `scale(${1 + (frame * TENTH) / 45})`,
+          }}
+        />
+      ),
+    ),
     motion(
       "fillText at a fraction of a pixel",
       [160, 50],

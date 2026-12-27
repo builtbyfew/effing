@@ -23,9 +23,8 @@ window.__measure = () => {
     for (const character of node.data) {
       range.setStart(node, offset);
       range.setEnd(node, (offset += character.length));
-      // After a break, the first is an empty one at the end of the last line.
-      const rects = [...range.getClientRects()];
-      const rect = rects.find(({ width }) => width > 0) ?? rects[0];
+      // After a break, the first is at the end of the line before.
+      const rect = [...range.getClientRects()].at(-1);
       // White space that is dropped, or hangs off the end of a line.
       if (!rect || (rect.width === 0 && /\s/.test(character))) continue;
       if (!line || Math.abs(rect.top - line.top) > 1) {
@@ -47,7 +46,7 @@ window.__measure = () => {
         const { display } = style;
         if (display === "none") continue;
         if (
-          display !== "inline" &&
+          (display !== "inline" || /^(img|svg)$/.test(node.localName)) &&
           display !== "contents" &&
           node.localName !== "br"
         ) {

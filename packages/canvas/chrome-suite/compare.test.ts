@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { centreOf, layoutDifferences, pixelDifference } from "./compare.ts";
+import {
+  PICTURE_TOLERANCE,
+  centreOf,
+  layoutDifferences,
+  pictureDifference,
+  within,
+} from "./compare.ts";
 import type { Layout } from "./compare.ts";
 import { shrink } from "./pictures.ts";
 import type { Picture } from "./pictures.ts";
@@ -13,34 +19,69 @@ function picture(at: (x: number, y: number) => number[]): Picture {
 const red = [255, 0, 0, 255];
 const nothing = [0, 0, 0, 0];
 
-describe("pixelDifference", () => {
-  it("counts the pixels that visibly differ", () => {
-    const dot = picture((x, y) => (x === 3 && y === 4 ? red : nothing));
+/** The same, 40x40 pixels large. */
+const large = (at: (x: number, y: number) => number[]) => {
+  const data = new Uint8ClampedArray(6400);
+  for (let i = 0; i < 1600; i++) {
+    data.set(at(i % 40, Math.floor(i / 40)), i * 4);
+  }
+  return { width: 40, height: 40, data };
+};
+
+describe("pictureDifference", () => {
+  const same = (a: Picture, b: Picture) =>
+    within(pictureDifference(a, b), PICTURE_TOLERANCE);
+  const grey = (level: number, alpha = 255) => [level, level, level, alpha];
+
+  it("gives the worst square, and the share of squares that are off", () => {
+    const dot = large((x, y) => (x < 4 && y < 4 ? red : nothing));
     expect(
-      pixelDifference(
+      pictureDifference(
         dot,
-        picture(() => nothing),
+        large(() => nothing),
       ),
-    ).toBe(1);
-    expect(pixelDifference(dot, dot)).toBe(0);
+    ).toEqual({ worst: 255, share: 1 });
+    expect(pictureDifference(dot, dot)).toEqual({ worst: 0, share: 0 });
   });
 
-  it("passes over what can't be seen", () => {
-    const greys = [100, 120].map((c) => picture(() => [c, c, c, 255]));
-    expect(pixelDifference(greys[0]!, greys[1]!)).toBe(0);
-    // The colour of a pixel that is all but transparent.
-    const faint = [0, 255].map((c) => picture(() => [c, c, c, 10]));
-    expect(pixelDifference(faint[0]!, faint[1]!)).toBe(0);
+  it("passes over the edge of a shape, but not a shape a pixel off", () => {
+    const box = (edge: number) =>
+      large((x) => grey(0, x < 10 ? 255 : x === 10 ? edge : 0));
+    expect(same(box(100), box(140))).toBe(true);
+    expect(same(box(0), box(255))).toBe(false);
+  });
+
+  it("doesn't pass over a slight difference that is everywhere", () => {
+    expect(
+      same(
+        large(() => grey(100)),
+        large(() => grey(105)),
+      ),
+    ).toBe(true);
+    expect(
+      same(
+        large(() => grey(100)),
+        large(() => grey(115)),
+      ),
+    ).toBe(false);
+  });
+
+  it("passes over the colour of a pixel that is all but clear", () => {
+    expect(
+      same(
+        large(() => grey(0, 10)),
+        large(() => grey(255, 10)),
+      ),
+    ).toBe(true);
   });
 
   it("takes pictures of different sizes as all different", () => {
-    const small = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
     expect(
-      pixelDifference(
-        small,
+      same(
         picture(() => nothing),
+        large(() => nothing),
       ),
-    ).toBe(100);
+    ).toBe(false);
   });
 });
 

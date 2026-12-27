@@ -1,12 +1,13 @@
 import type { ReactElement } from "react";
 import type { CanvasUnderTest } from "./canvases/canvas.ts";
 import {
-  PIXEL_TOLERANCE,
+  PICTURE_TOLERANCE,
   centreOf,
   layoutDifferences,
-  pixelDifference,
+  pictureDifference,
+  within,
 } from "./compare.ts";
-import type { Layout } from "./compare.ts";
+import type { Layout, PictureDifference } from "./compare.ts";
 import { IMAGES } from "./fixture.ts";
 import type { CanvasFixture, Fixture } from "./fixture.ts";
 import type { Picture } from "./pictures.ts";
@@ -22,8 +23,8 @@ export interface Verdict {
   passed: boolean;
   /** What is wrong, each on a line of its own. */
   problems: string[];
-  /** The share of pixels that visibly differ from Chrome, in percent. */
-  pixels?: number;
+  /** How far off Chrome's picture `picture` is. */
+  difference?: PictureDifference;
   picture?: Picture;
 }
 
@@ -45,7 +46,11 @@ async function draw(
     else layout = await on.measure?.(drawn);
     await on.render(drawn);
   }
-  return { picture: { width, height, data: on.pixels() }, layout };
+  const data = on.pixels();
+  if (data.length !== width * height * 4) {
+    throw new Error(`gives ${data.length} bytes for ${width}x${height} pixels`);
+  }
+  return { picture: { width, height, data }, layout };
 }
 
 async function problemsOf(
@@ -105,12 +110,15 @@ async function problemsOf(
         layout && reference.layout
           ? layoutDifferences(reference.layout, layout)
           : [];
-      const pixels = pixelDifference(reference.picture, picture);
+      const difference = pictureDifference(reference.picture, picture);
       const problems = [...moved];
-      if (pixels > PIXEL_TOLERANCE) {
-        problems.push(`${pixels.toFixed(2)}% of pixels differ`);
+      if (!within(difference, PICTURE_TOLERANCE)) {
+        const { worst, share } = difference;
+        problems.push(
+          `the picture is off by up to ${worst.toFixed()}, and in ${share.toFixed(1)}% of its squares`,
+        );
       }
-      return { problems, pixels, picture, layoutDiffers: moved.length > 0 };
+      return { problems, difference, picture, layoutDiffers: moved.length > 0 };
     }
   }
 }
@@ -139,10 +147,11 @@ export async function judge(
       problems: [`no longer differs: remove it from the known differences`],
     };
   }
-  const { pixels } = verdict;
+  const { difference } = verdict;
   const passed =
-    pixels === undefined || known.pixels === undefined
-      ? pixels === known.pixels
-      : pixels <= known.pixels && (known.layout === true || !layoutDiffers);
+    difference && known.picture
+      ? within(difference, known.picture) &&
+        (known.layout === true || !layoutDiffers)
+      : !difference && !known.picture;
   return { ...verdict, passed };
 }

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { page } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
-import { HEBREW, ROUND, SANS_FACES, THAI } from "../fonts.ts";
+import { ARABIC, HEBREW, JAPANESE, ROUND, SANS_FACES, THAI } from "../fonts.ts";
 
 const STREET =
   "A house on a quiet street, with a garden behind it that catches the sun until late.";
@@ -123,7 +123,7 @@ const group: FixtureGroup = {
     }),
     text(
       "white space kept, but wrapped",
-      "Two  spaces and a long line\nthat   wraps",
+      "Two  spaces and a line too long for the box\nand   a break",
       { whiteSpace: "pre-wrap" },
     ),
     text("line breaks kept, spaces collapsed", "Two   spaces\nnext line", {
@@ -158,12 +158,9 @@ const group: FixtureGroup = {
     text("balanced lines", "A garden that catches the sun until late", {
       textWrap: "balance",
     }),
-    text(
-      "no lonely last word",
-      "A garden that catches the sun until very late",
-      { textWrap: "pretty" },
-    ),
+    text("no lonely last word", STREET, { textWrap: "pretty", width: 210 }),
     text("cut off with an ellipsis", STREET, {
+      width: 150,
       whiteSpace: "nowrap",
       overflow: "hidden",
       textOverflow: "ellipsis",
@@ -197,23 +194,28 @@ const group: FixtureGroup = {
         Wavy
       </div>,
     ]),
-    text("underline offset, dots and dashes", [
-      <div
-        key="a"
-        style={{ textDecoration: "underline", textUnderlineOffset: 6 }}
-      >
-        Further away
-      </div>,
-      <div key="b" style={{ textDecoration: "underline dotted" }}>
-        Dotted
-      </div>,
-      <div key="c" style={{ textDecoration: "underline dashed 2px" }}>
-        Dashed
-      </div>,
-      <div key="d" style={{ textDecoration: "underline double" }}>
-        Double
-      </div>,
-    ]),
+    text(
+      "underline offset, dots and dashes",
+      [
+        <div
+          key="a"
+          style={{ textDecoration: "underline", textUnderlineOffset: 9 }}
+        >
+          Further away
+        </div>,
+        <div key="b" style={{ textDecoration: "underline dotted 5px" }}>
+          Dotted
+        </div>,
+        <div key="c" style={{ textDecoration: "underline dashed 5px" }}>
+          Dashed
+        </div>,
+        <div key="d" style={{ textDecoration: "underline double 3px" }}>
+          Double
+        </div>,
+      ],
+      { fontSize: 30, lineHeight: 1.5 },
+      [240, 200],
+    ),
     text(
       "a decoration runs through its children",
       <span style={{ textDecoration: "underline" }}>
@@ -378,6 +380,24 @@ const group: FixtureGroup = {
       { width: 150, fontSize: 22 },
       undefined,
       [THAI],
+    ),
+    text(
+      "Arabic, its letters joined",
+      "بيت كبير مع حديقة، 250 م",
+      {
+        direction: "rtl",
+        fontFamily: `"${ARABIC.family}", "${SANS_FACES[0]!.family}"`,
+        fontSize: 26,
+      },
+      [240, 120],
+      [ARABIC, ...SANS_FACES],
+    ),
+    text(
+      "Japanese, wrapped between characters",
+      "静かな通りに面した庭付きの家です。「日当たりも良い」、三部屋。",
+      { fontSize: 24 },
+      [180, 190],
+      [JAPANESE],
     ),
     text(
       "accents put on their letters",

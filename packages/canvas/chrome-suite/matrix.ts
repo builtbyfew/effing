@@ -23,7 +23,7 @@ const withEntries = (entries: Record<number, number>): Matrix =>
 export const translate = (x: number, y: number, z = 0) =>
   withEntries({ 12: x, 13: y, 14: z });
 
-export const scale = (x: number, y = x) => withEntries({ 0: x, 5: y });
+export const scale = (by: number) => withEntries({ 0: by, 5: by });
 
 export const perspective = (distance: number) =>
   withEntries({ 11: -1 / distance });

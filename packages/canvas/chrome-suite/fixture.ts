@@ -121,7 +121,6 @@ export function motion(
   [width, height]: Size,
   step: { x: number; y: number },
   at: MotionFixture["at"],
-  frames = 9,
 ): MotionFixture {
   return {
     kind: "motion",
@@ -131,7 +130,7 @@ export function motion(
     fonts: SANS_FACES,
     step,
     at,
-    frames,
+    frames: 9,
   };
 }
 
@@ -139,9 +138,16 @@ export function failing(
   name: string,
   drawn: ErrorFixture["drawn"],
   message: RegExp,
-  fonts: FontFace[] = SANS_FACES,
 ): ErrorFixture {
-  return { kind: "error", name, width: 200, height: 60, fonts, drawn, message };
+  return {
+    kind: "error",
+    name,
+    width: 200,
+    height: 60,
+    fonts: SANS_FACES,
+    drawn,
+    message,
+  };
 }
 
 /** The file name of a fixture's reference picture, without its extension. */

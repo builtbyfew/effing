@@ -1,224 +1,270 @@
 {
-  "shapes": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "paths, with arcs and holes": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "strokes: caps, joins and dashes": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "gradients": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "clip path and mask": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "groups: transforms and opacity": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "patterns, symbols and use": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "text": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "the view box fitted by ratio": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  },
-  "the view box stretched, sliced and aligned": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 330,
-        "height": 80
-      },
-      {
-        "name": "<svg> 2",
-        "x": 10,
-        "y": 10,
-        "width": 90,
-        "height": 60
-      },
-      {
-        "name": "<svg> 3",
-        "x": 110,
-        "y": 10,
-        "width": 90,
-        "height": 60
-      },
-      {
-        "name": "<svg> 4",
-        "x": 210,
-        "y": 10,
-        "width": 90,
-        "height": 60
-      }
-    ],
-    "lines": []
-  },
-  "icons in a line, in the colour of the text": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 62
-      }
-    ],
-    "lines": [
-      {
-        "text": " Four rooms ",
-        "x": 38,
-        "y": 20,
-        "width": 124.7,
-        "height": 25
-      }
-    ]
-  },
-  "drawn beyond its box": {
-    "boxes": [],
-    "lines": []
-  },
-  "cut off at its box": {
-    "boxes": [],
-    "lines": []
-  },
-  "an SVG file as image and background": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 330,
-        "height": 80
-      },
-      {
-        "name": "<img> 2",
-        "x": 10,
-        "y": 10,
-        "width": 100,
-        "height": 60
-      },
-      {
-        "name": "<img> 3",
-        "x": 120,
-        "y": 10,
-        "width": 60,
-        "height": 60
-      },
-      {
-        "name": "<div> 4",
-        "x": 190,
-        "y": 10,
-        "width": 100,
-        "height": 60
-      }
-    ],
-    "lines": []
-  },
-  "an SVG file, far larger than it is": {
-    "boxes": [],
-    "lines": []
-  },
-  "styled by its own style attributes": {
-    "boxes": [],
-    "lines": []
-  },
-  "filters: blur, shadow and colour": {
-    "boxes": [
-      {
-        "name": "<svg> 1",
-        "x": 10,
-        "y": 10,
-        "width": 200,
-        "height": 120
-      }
-    ],
-    "lines": []
-  }
+ "shapes": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "paths, with arcs and holes": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "strokes: caps, joins and dashes": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "gradients": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "clip path and mask": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "groups: transforms and opacity": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "patterns, symbols and use": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "text": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "the view box fitted by ratio": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ },
+ "the view box stretched, sliced and aligned": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 330,
+    "height": 80
+   },
+   {
+    "name": "<svg> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 60
+   },
+   {
+    "name": "<svg> 3",
+    "x": 110,
+    "y": 10,
+    "width": 90,
+    "height": 60
+   },
+   {
+    "name": "<svg> 4",
+    "x": 210,
+    "y": 10,
+    "width": 90,
+    "height": 60
+   }
+  ],
+  "lines": []
+ },
+ "icons in a line, in the colour of the text": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 62
+   },
+   {
+    "name": "<svg> 2",
+    "x": 16,
+    "y": 20.75,
+    "width": 22,
+    "height": 22
+   },
+   {
+    "name": "<svg> 3",
+    "x": 162.7,
+    "y": 16,
+    "width": 24,
+    "height": 24
+   }
+  ],
+  "lines": [
+   {
+    "text": " Four rooms ",
+    "x": 38,
+    "y": 20,
+    "width": 124.7,
+    "height": 25
+   }
+  ]
+ },
+ "drawn beyond its box": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 30,
+    "y": 30,
+    "width": 60,
+    "height": 40
+   }
+  ],
+  "lines": []
+ },
+ "cut off at its box": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 30,
+    "y": 30,
+    "width": 60,
+    "height": 40
+   }
+  ],
+  "lines": []
+ },
+ "an SVG file as image and background": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 330,
+    "height": 80
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 100,
+    "height": 60
+   },
+   {
+    "name": "<img> 3",
+    "x": 120,
+    "y": 10,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 4",
+    "x": 190,
+    "y": 10,
+    "width": 100,
+    "height": 60
+   }
+  ],
+  "lines": []
+ },
+ "an SVG file, far larger than it is": {
+  "boxes": [
+   {
+    "name": "<img> 1",
+    "x": 0,
+    "y": 0,
+    "width": 300,
+    "height": 180
+   }
+  ],
+  "lines": []
+ },
+ "styled by its own style attributes": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 120,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "filters: blur, shadow and colour": {
+  "boxes": [
+   {
+    "name": "<svg> 1",
+    "x": 10,
+    "y": 10,
+    "width": 200,
+    "height": 120
+   }
+  ],
+  "lines": []
+ }
 }

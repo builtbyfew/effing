@@ -20,3 +20,12 @@ export const groups: FixtureGroup[] = [
   motion,
   realLayouts,
 ];
+
+/** The groups of these names, or all of them without any. */
+export function groupsNamed(names: string[]): FixtureGroup[] {
+  const unknown = names.find((name) => !groups.some((g) => g.name === name));
+  if (unknown !== undefined) throw new Error(`There is no group "${unknown}"`);
+  return groups.filter(
+    ({ name }) => names.length === 0 || names.includes(name),
+  );
+}

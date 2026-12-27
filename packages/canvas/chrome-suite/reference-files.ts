@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { Layout } from "./compare.ts";
 import { slugOf } from "./fixture.ts";
-import type { CanvasFixture, FixtureGroup, PageFixture } from "./fixture.ts";
+import type { CanvasFixture, Fixture, PageFixture } from "./fixture.ts";
 import { fromPng } from "./pictures.ts";
 import type { Picture } from "./pictures.ts";
 
@@ -20,19 +20,20 @@ export interface Reference {
 
 /** What Chrome made of the fixtures of `group`, by name. */
 export function referencesOf(group: string) {
-  const layouts = JSON.parse(readFileSync(layoutFile(group), "utf8")) as Record<
-    string,
-    Layout
-  >;
+  const layouts = existsSync(layoutFile(group))
+    ? (JSON.parse(readFileSync(layoutFile(group), "utf8")) as Record<
+        string,
+        Layout
+      >)
+    : {};
   return (name: string): Reference => {
     const png = readFileSync(pictureFile(group, name));
     return { png, picture: fromPng(png), layout: layouts[name] };
   };
 }
 
-/** The fixtures of `group` that Chrome is the reference of. */
-export const chromeFixturesOf = (group: FixtureGroup) =>
-  group.fixtures.filter(
-    (fixture): fixture is PageFixture | CanvasFixture =>
-      fixture.kind === "page" || fixture.kind === "canvas",
-  );
+/** Whether Chrome is the reference of `fixture`. */
+export const hasReference = (
+  fixture: Fixture,
+): fixture is PageFixture | CanvasFixture =>
+  fixture.kind === "page" || fixture.kind === "canvas";

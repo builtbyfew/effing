@@ -138,11 +138,11 @@ const threeD: FixtureGroup = {
       rotateY(60),
     ),
     turned("mirrored, seen from behind", card, rotateY(150)),
-    page("zoomed and turned flat", [WIDTH, HEIGHT], card, {
+    page("made smaller and turned, flat", [WIDTH, HEIGHT], card, {
       matrix: transform(
         translate(130, 100),
         rotateZ(20),
-        scale(1.3),
+        scale(0.8),
         translate(-130, -100),
       ),
     }),

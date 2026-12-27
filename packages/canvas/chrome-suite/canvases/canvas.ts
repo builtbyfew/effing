@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import type { Layout } from "../compare.ts";
+import type { Layout, PictureDifference } from "../compare.ts";
 import type { DrawEnv } from "../fixture.ts";
 import type { FontFace } from "../fonts.ts";
 
@@ -20,10 +20,10 @@ export interface Drawing {
 export interface KnownDifference {
   why: string;
   /**
-   * The share of pixels that may differ, in percent. Left out for a fixture
-   * that isn't compared: one that throws, or is judged in another way.
+   * How far off the picture may be. Left out for a fixture that isn't
+   * compared: one that throws, or is judged in another way.
    */
-  pixels?: number;
+  picture?: PictureDifference;
   /** Set when boxes or lines may be elsewhere too. */
   layout?: true;
 }

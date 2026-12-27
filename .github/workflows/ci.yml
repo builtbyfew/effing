@@ -86,4 +86,7 @@ jobs:
         run: pnpm --filter @effing/canvas chrome:install
 
       - name: Check the references are what Chrome makes of the fixtures
-        run: pnpm --filter @effing/canvas chrome:references --check
+        run: |
+          pnpm --filter @effing/canvas chrome:references
+          git add --all packages/canvas/chrome-suite/references
+          git diff --cached --stat --exit-code || (echo "They aren't. Run chrome:references and commit the result, see packages/canvas/chrome-suite/README.md" && exit 1)

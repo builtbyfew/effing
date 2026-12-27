@@ -447,6 +447,55 @@ const layout: FixtureGroup = {
     ),
 
     page(
+      "sizes: fitted to the content",
+      [260, 145],
+      <div style={{ width: 240, fontSize: 18 }}>
+        {(["min-content", "max-content", "fit-content"] as const).map(
+          (width) => (
+            <div
+              key={width}
+              style={{ width, background: "#ffb703", margin: 4 }}
+            >
+              Two words
+            </div>
+          ),
+        )}
+        <div style={{ width: "fit-content", background: "#2a9d8f" }}>
+          Text that is wider than what there is for it
+        </div>
+      </div>,
+    ),
+    page(
+      "inline flex and grid",
+      [260, 80],
+      <div style={{ fontSize: 18, padding: 10 }}>
+        Rooms{" "}
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "2px 8px",
+            background: "#ffb703",
+          }}
+        >
+          <span style={{ width: 12, height: 12, background: "#e63946" }} />
+          four
+        </span>{" "}
+        and{" "}
+        <span
+          style={{
+            display: "inline-grid",
+            gridTemplateColumns: "20px 20px",
+            background: "#2a9d8f",
+          }}
+        >
+          <span>1</span>
+          <span>2</span>
+        </span>
+      </div>,
+    ),
+    page(
       "position: absolute by each side",
       [240, 140],
       <div
@@ -520,8 +569,9 @@ const layout: FixtureGroup = {
       <div
         style={{
           position: "relative",
+          margin: 10,
           padding: 10,
-          height: 100,
+          height: 80,
           background: "#eee",
         }}
       >
@@ -737,6 +787,7 @@ const layout: FixtureGroup = {
               style={{
                 border: "1px solid #457b9d",
                 padding: 4,
+                width: 80,
                 textAlign: "right",
               }}
             >

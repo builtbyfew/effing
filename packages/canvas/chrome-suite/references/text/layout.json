@@ -1,1710 +1,1806 @@
 {
-  "wraps between words": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 79
-      }
-    ],
-    "lines": [
-      {
-        "text": "A house on a quiet street,",
-        "x": 8,
-        "y": 8,
-        "width": 204.16,
-        "height": 20
-      },
-      {
-        "text": "with a garden behind it that",
-        "x": 8,
-        "y": 29,
-        "width": 216.16,
-        "height": 20
-      },
-      {
-        "text": "catches the sun until late.",
-        "x": 8,
-        "y": 50,
-        "width": 203.13,
-        "height": 20
-      }
-    ]
-  },
-  "small text": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 40
-      }
-    ],
-    "lines": [
-      {
-        "text": "A house on a quiet street, with a garden",
-        "x": 8,
-        "y": 8,
-        "width": 193.86,
-        "height": 12
-      },
-      {
-        "text": "behind it that catches the sun until late.",
-        "x": 8,
-        "y": 20,
-        "width": 190.19,
-        "height": 12
-      }
-    ]
-  },
-  "large text": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 119
-      }
-    ],
-    "lines": [
-      {
-        "text": "Sold",
-        "x": 8,
-        "y": 9,
-        "width": 195,
-        "height": 100
-      }
-    ]
-  },
-  "line height as a number, a length and a percentage": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 68
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 34.03,
-        "height": 52
-      },
-      {
-        "name": "<div> 3",
-        "x": 58.03,
-        "y": 8,
-        "width": 34.03,
-        "height": 52
-      },
-      {
-        "name": "<div> 4",
-        "x": 108.06,
-        "y": 8,
-        "width": 34.03,
-        "height": 52
-      }
-    ],
-    "lines": [
-      {
-        "text": "One",
-        "x": 8,
-        "y": 7,
-        "width": 34.03,
-        "height": 20
-      },
-      {
-        "text": "two",
-        "x": 8,
-        "y": 25,
-        "width": 28.02,
-        "height": 20
-      },
-      {
-        "text": "One",
-        "x": 58.03,
-        "y": 11,
-        "width": 34.03,
-        "height": 20
-      },
-      {
-        "text": "two",
-        "x": 58.03,
-        "y": 37,
-        "width": 28.02,
-        "height": 20
-      },
-      {
-        "text": "One",
-        "x": 108.06,
-        "y": 5,
-        "width": 34.03,
-        "height": 20
-      },
-      {
-        "text": "two",
-        "x": 108.06,
-        "y": 19.41,
-        "width": 28.02,
-        "height": 20
-      }
-    ]
-  },
-  "line height is passed on by its number": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 88
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 72
-      }
-    ],
-    "lines": [
-      {
-        "text": "Big",
-        "x": 8,
-        "y": 9,
-        "width": 43.36,
-        "height": 33
-      },
-      {
-        "text": "small",
-        "x": 8,
-        "y": 61,
-        "width": 28.02,
-        "height": 14
-      }
-    ]
-  },
-  "aligned right": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 79
-      }
-    ],
-    "lines": [
-      {
-        "text": "A house on a quiet street,",
-        "x": 27.84,
-        "y": 8,
-        "width": 204.16,
-        "height": 20
-      },
-      {
-        "text": "with a garden behind it that",
-        "x": 15.84,
-        "y": 29,
-        "width": 216.16,
-        "height": 20
-      },
-      {
-        "text": "catches the sun until late.",
-        "x": 28.88,
-        "y": 50,
-        "width": 203.13,
-        "height": 20
-      }
-    ]
-  },
-  "centred": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 79
-      }
-    ],
-    "lines": [
-      {
-        "text": "A house on a quiet street,",
-        "x": 17.92,
-        "y": 8,
-        "width": 204.16,
-        "height": 20
-      },
-      {
-        "text": "with a garden behind it that",
-        "x": 11.92,
-        "y": 29,
-        "width": 216.16,
-        "height": 20
-      },
-      {
-        "text": "catches the sun until late.",
-        "x": 18.44,
-        "y": 50,
-        "width": 203.13,
-        "height": 20
-      }
-    ]
-  },
-  "justified": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 79
-      }
-    ],
-    "lines": [
-      {
-        "text": "A house on a quiet street,",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 20
-      },
-      {
-        "text": "with a garden behind it that",
-        "x": 8,
-        "y": 29,
-        "width": 224,
-        "height": 20
-      },
-      {
-        "text": "catches the sun until late.",
-        "x": 8,
-        "y": 50,
-        "width": 203.13,
-        "height": 20
-      }
-    ]
-  },
-  "mixed styles in one paragraph": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 89
-      }
-    ],
-    "lines": [
-      {
-        "text": "A ",
-        "x": 8,
-        "y": 8,
-        "width": 16.02,
-        "height": 20
-      },
-      {
-        "text": "bold word",
-        "x": 24.02,
-        "y": 8,
-        "width": 85.98,
-        "height": 20
-      },
-      {
-        "text": ", an ",
-        "x": 110,
-        "y": 8,
-        "width": 35.03,
-        "height": 20
-      },
-      {
-        "text": "italic one",
-        "x": 145.03,
-        "y": 8,
-        "width": 71.05,
-        "height": 20
-      },
-      {
-        "text": ",",
-        "x": 216.08,
-        "y": 8,
-        "width": 5.02,
-        "height": 20
-      },
-      {
-        "text": "a large red one",
-        "x": 8,
-        "y": 29,
-        "width": 174.91,
-        "height": 30
-      },
-      {
-        "text": " and",
-        "x": 182.91,
-        "y": 37,
-        "width": 35.05,
-        "height": 20
-      },
-      {
-        "text": "the rest.",
-        "x": 8,
-        "y": 60,
-        "width": 65.03,
-        "height": 20
-      }
-    ]
-  },
-  "a style that changes within a word": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 90
-      }
-    ],
-    "lines": [
-      {
-        "text": "Neigh",
-        "x": 8,
-        "y": 8,
-        "width": 83.61,
-        "height": 36
-      },
-      {
-        "text": "bour",
-        "x": 91.61,
-        "y": 8,
-        "width": 71.09,
-        "height": 36
-      },
-      {
-        "text": "hood",
-        "x": 162.7,
-        "y": 8,
-        "width": 71.19,
-        "height": 36
-      },
-      {
-        "text": "A",
-        "x": 8,
-        "y": 45,
-        "width": 21.34,
-        "height": 36
-      },
-      {
-        "text": "V",
-        "x": 29.34,
-        "y": 45,
-        "width": 20.16,
-        "height": 36
-      }
-    ]
-  },
-  "letter and word spacing": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 79
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 3",
-        "x": 8,
-        "y": 29,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 4",
-        "x": 8,
-        "y": 50,
-        "width": 224,
-        "height": 21
-      }
-    ],
-    "lines": [
-      {
-        "text": "FOR SALE",
-        "x": 8,
-        "y": 8,
-        "width": 121.03,
-        "height": 20
-      },
-      {
-        "text": "Tightly set text",
-        "x": 8,
-        "y": 29,
-        "width": 100.98,
-        "height": 20
-      },
-      {
-        "text": "Words set apart",
-        "x": 8,
-        "y": 50,
-        "width": 150.73,
-        "height": 20
-      }
-    ]
-  },
-  "letter spacing centred, with its last gap": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 37
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 21
-      }
-    ],
-    "lines": [
-      {
-        "text": "ABC",
-        "x": 71.48,
-        "y": 8,
-        "width": 97.02,
-        "height": 20
-      }
-    ]
-  },
-  "case changed by CSS": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 79
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 3",
-        "x": 8,
-        "y": 29,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 4",
-        "x": 8,
-        "y": 50,
-        "width": 224,
-        "height": 21
-      }
-    ],
-    "lines": [
-      {
-        "text": "straße à louer",
-        "x": 8,
-        "y": 8,
-        "width": 168.05,
-        "height": 20
-      },
-      {
-        "text": "new in the area",
-        "x": 8,
-        "y": 29,
-        "width": 133.75,
-        "height": 20
-      },
-      {
-        "text": "ÉTÉ À PARIS",
-        "x": 8,
-        "y": 50,
-        "width": 84.06,
-        "height": 20
-      }
-    ]
-  },
-  "white space collapses": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "Several spaces and a line",
-        "x": 8,
-        "y": 8,
-        "width": 206.14,
-        "height": 20
-      },
-      {
-        "text": "break",
-        "x": 8,
-        "y": 29,
-        "width": 45.03,
-        "height": 20
-      }
-    ]
-  },
-  "white space kept": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "Two  spaces",
-        "x": 8,
-        "y": 8,
-        "width": 100.05,
-        "height": 20
-      },
-      {
-        "text": "  and indented",
-        "x": 8,
-        "y": 29,
-        "width": 114.11,
-        "height": 20
-      }
-    ]
-  },
-  "white space kept, but wrapped": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "Two  spaces and a long line",
-        "x": 8,
-        "y": 8,
-        "width": 222.16,
-        "height": 20
-      },
-      {
-        "text": "that   wraps",
-        "x": 8,
-        "y": 29,
-        "width": 93.05,
-        "height": 20
-      }
-    ]
-  },
-  "line breaks kept, spaces collapsed": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "Two spaces",
-        "x": 8,
-        "y": 8,
-        "width": 95.05,
-        "height": 20
-      },
-      {
-        "text": "next line",
-        "x": 8,
-        "y": 29,
-        "width": 67.05,
-        "height": 20
-      }
-    ]
-  },
-  "no wrapping": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 37
-      }
-    ],
-    "lines": [
-      {
-        "text": "A house on a quiet street, with a garden behind it that catches the sun until late.",
-        "x": 8,
-        "y": 8,
-        "width": 633.42,
-        "height": 20
-      }
-    ]
-  },
-  "a tab": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "a\tb",
-        "x": 8,
-        "y": 8,
-        "width": 40.03,
-        "height": 20
-      },
-      {
-        "text": "\tc",
-        "x": 8,
-        "y": 29,
-        "width": 39.02,
-        "height": 20
-      }
-    ]
-  },
-  "a word longer than the line": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 166,
-        "height": 37
-      }
-    ],
-    "lines": [
-      {
-        "text": "Grundstücksverkehrsgenehmigungszuständigkeit",
-        "x": 8,
-        "y": 8,
-        "width": 393.22,
-        "height": 20
-      }
-    ]
-  },
-  "a word broken anywhere": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 166,
-        "height": 79
-      }
-    ],
-    "lines": [
-      {
-        "text": "Grundstücksverke",
-        "x": 8,
-        "y": 8,
-        "width": 145.06,
-        "height": 20
-      },
-      {
-        "text": "hrsgenehmigungs",
-        "x": 8,
-        "y": 29,
-        "width": 143.11,
-        "height": 20
-      },
-      {
-        "text": "zuständigkeit",
-        "x": 8,
-        "y": 50,
-        "width": 105.08,
-        "height": 20
-      }
-    ]
-  },
-  "words broken at every letter": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 116,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "Break this t",
-        "x": 8,
-        "y": 8,
-        "width": 90.05,
-        "height": 20
-      },
-      {
-        "text": "ext all over",
-        "x": 8,
-        "y": 29,
-        "width": 87.05,
-        "height": 20
-      }
-    ]
-  },
-  "hyphens, soft hyphens and slashes": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 106,
-        "height": 121
-      }
-    ],
-    "lines": [
-      {
-        "text": "well-known",
-        "x": 8,
-        "y": 8,
-        "width": 89.05,
-        "height": 20
-      },
-      {
-        "text": "neigh­bour­h",
-        "x": 8,
-        "y": 29,
-        "width": 86.08,
-        "height": 20
-      },
-      {
-        "text": "ood",
-        "x": 18,
-        "y": 50,
-        "width": 30.05,
-        "height": 20
-      },
-      {
-        "text": "and/or",
-        "x": 8,
-        "y": 71,
-        "width": 51.05,
-        "height": 20
-      },
-      {
-        "text": "some-thing",
-        "x": 8,
-        "y": 92,
-        "width": 89.05,
-        "height": 20
-      }
-    ]
-  },
-  "no-break space and zero-width space": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 116,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "€ 1.250.000",
-        "x": 8,
-        "y": 8,
-        "width": 95.09,
-        "height": 20
-      },
-      {
-        "text": "for​this​one",
-        "x": 8,
-        "y": 29,
-        "width": 79.06,
-        "height": 20
-      }
-    ]
-  },
-  "balanced lines": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "A garden that catches",
-        "x": 8,
-        "y": 8,
-        "width": 174.13,
-        "height": 20
-      },
-      {
-        "text": "the sun until late",
-        "x": 8,
-        "y": 29,
-        "width": 131.09,
-        "height": 20
-      }
-    ]
-  },
-  "no lonely last word": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 58
-      }
-    ],
-    "lines": [
-      {
-        "text": "A garden that catches the",
-        "x": 8,
-        "y": 8,
-        "width": 204.16,
-        "height": 20
-      },
-      {
-        "text": "sun until very late",
-        "x": 8,
-        "y": 29,
-        "width": 140.08,
-        "height": 20
-      }
-    ]
-  },
-  "cut off with an ellipsis": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 37
-      }
-    ],
-    "lines": []
-  },
-  "two lines and an ellipsis": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 42
-      }
-    ],
-    "lines": []
-  },
-  "first line indented": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 100
-      }
-    ],
-    "lines": [
-      {
-        "text": "A house on a quiet",
-        "x": 38,
-        "y": 8,
-        "width": 149.13,
-        "height": 20
-      },
-      {
-        "text": "street, with a garden behind",
-        "x": 8,
-        "y": 29,
-        "width": 222.16,
-        "height": 20
-      },
-      {
-        "text": "it that catches the sun until",
-        "x": 8,
-        "y": 50,
-        "width": 213.14,
-        "height": 20
-      },
-      {
-        "text": "late.",
-        "x": 8,
-        "y": 71,
-        "width": 34.03,
-        "height": 20
-      }
-    ]
-  },
-  "underline, overline and strikethrough": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 100
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 3",
-        "x": 8,
-        "y": 29,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 4",
-        "x": 8,
-        "y": 50,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 5",
-        "x": 8,
-        "y": 71,
-        "width": 224,
-        "height": 21
-      }
-    ],
-    "lines": [
-      {
-        "text": "Underlined, going gently",
-        "x": 8,
-        "y": 8,
-        "width": 194.14,
-        "height": 20
-      },
-      {
-        "text": "€ 450.000",
-        "x": 8,
-        "y": 29,
-        "width": 80.08,
-        "height": 20
-      },
-      {
-        "text": "Overlined",
-        "x": 8,
-        "y": 50,
-        "width": 77.05,
-        "height": 20
-      },
-      {
-        "text": "Wavy",
-        "x": 8,
-        "y": 71,
-        "width": 44.34,
-        "height": 20
-      }
-    ]
-  },
-  "underline offset, dots and dashes": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 100
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 3",
-        "x": 8,
-        "y": 29,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 4",
-        "x": 8,
-        "y": 50,
-        "width": 224,
-        "height": 21
-      },
-      {
-        "name": "<div> 5",
-        "x": 8,
-        "y": 71,
-        "width": 224,
-        "height": 21
-      }
-    ],
-    "lines": [
-      {
-        "text": "Further away",
-        "x": 8,
-        "y": 8,
-        "width": 105.05,
-        "height": 20
-      },
-      {
-        "text": "Dotted",
-        "x": 8,
-        "y": 29,
-        "width": 53.05,
-        "height": 20
-      },
-      {
-        "text": "Dashed",
-        "x": 8,
-        "y": 50,
-        "width": 62.05,
-        "height": 20
-      },
-      {
-        "text": "Double",
-        "x": 8,
-        "y": 71,
-        "width": 57.05,
-        "height": 20
-      }
-    ]
-  },
-  "a decoration runs through its children": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 55
-      }
-    ],
-    "lines": [
-      {
-        "text": "Small ",
-        "x": 8,
-        "y": 23,
-        "width": 50.02,
-        "height": 20
-      },
-      {
-        "text": "Large",
-        "x": 58.02,
-        "y": 8,
-        "width": 86.97,
-        "height": 38
-      },
-      {
-        "text": " small",
-        "x": 144.98,
-        "y": 23,
-        "width": 47.02,
-        "height": 20
-      }
-    ]
-  },
-  "shadows": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 84
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 34
-      },
-      {
-        "name": "<div> 3",
-        "x": 8,
-        "y": 42,
-        "width": 224,
-        "height": 34
-      }
-    ],
-    "lines": [
-      {
-        "text": "Hard shadow",
-        "x": 8,
-        "y": 8,
-        "width": 188.38,
-        "height": 33
-      },
-      {
-        "text": "Two shadows",
-        "x": 8,
-        "y": 42,
-        "width": 194.47,
-        "height": 33
-      }
-    ]
-  },
-  "outlined letters": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 116
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 50
-      },
-      {
-        "name": "<div> 3",
-        "x": 8,
-        "y": 58,
-        "width": 224,
-        "height": 50
-      }
-    ],
-    "lines": [
-      {
-        "text": "Outline",
-        "x": 8,
-        "y": 8,
-        "width": 151.56,
-        "height": 49
-      },
-      {
-        "text": "Outside",
-        "x": 8,
-        "y": 58,
-        "width": 163.8,
-        "height": 49
-      }
-    ]
-  },
-  "half transparent text that overlaps": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 85
-      }
-    ],
-    "lines": [
-      {
-        "text": "AVAVA",
-        "x": 8,
-        "y": 9,
-        "width": 122.22,
-        "height": 67
-      }
-    ]
-  },
-  "superscript and subscript": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 44.59
-      }
-    ],
-    "lines": [
-      {
-        "text": "320 m",
-        "x": 8,
-        "y": 13,
-        "width": 50.03,
-        "height": 20
-      },
-      {
-        "text": "2",
-        "x": 58.03,
-        "y": 8,
-        "width": 8.34,
-        "height": 17
-      },
-      {
-        "text": " and CO",
-        "x": 66.38,
-        "y": 13,
-        "width": 67.05,
-        "height": 20
-      },
-      {
-        "text": "2",
-        "x": 133.42,
-        "y": 19.59,
-        "width": 8.34,
-        "height": 17
-      },
-      {
-        "text": " in a line",
-        "x": 141.77,
-        "y": 13,
-        "width": 67.05,
-        "height": 20
-      }
-    ]
-  },
-  "headings, paragraphs and lists as a browser has them": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 196.84
-      },
-      {
-        "name": "<h2> 2",
-        "x": 8,
-        "y": 25.42,
-        "width": 224,
-        "height": 24
-      },
-      {
-        "name": "<p> 3",
-        "x": 8,
-        "y": 66.84,
-        "width": 224,
-        "height": 16
-      },
-      {
-        "name": "<ul> 4",
-        "x": 8,
-        "y": 96.84,
-        "width": 224,
-        "height": 32
-      },
-      {
-        "name": "<li> 5",
-        "x": 48,
-        "y": 96.84,
-        "width": 184,
-        "height": 16
-      },
-      {
-        "name": "<li> 6",
-        "x": 48,
-        "y": 112.84,
-        "width": 184,
-        "height": 16
-      },
-      {
-        "name": "<ol> 7",
-        "x": 8,
-        "y": 142.84,
-        "width": 224,
-        "height": 32
-      },
-      {
-        "name": "<li> 8",
-        "x": 48,
-        "y": 142.84,
-        "width": 184,
-        "height": 16
-      },
-      {
-        "name": "<li> 9",
-        "x": 48,
-        "y": 158.84,
-        "width": 184,
-        "height": 16
-      }
-    ],
-    "lines": [
-      {
-        "text": "Heading",
-        "x": 8,
-        "y": 25.42,
-        "width": 82.84,
-        "height": 23
-      },
-      {
-        "text": "A paragraph.",
-        "x": 8,
-        "y": 66.84,
-        "width": 80.17,
-        "height": 16
-      },
-      {
-        "text": "First",
-        "x": 48,
-        "y": 96.84,
-        "width": 27.22,
-        "height": 16
-      },
-      {
-        "text": "Second",
-        "x": 48,
-        "y": 112.84,
-        "width": 47.48,
-        "height": 16
-      },
-      {
-        "text": "One",
-        "x": 48,
-        "y": 142.84,
-        "width": 26.47,
-        "height": 16
-      },
-      {
-        "text": "Two",
-        "x": 48,
-        "y": 158.84,
-        "width": 25.69,
-        "height": 16
-      }
-    ]
-  },
-  "text trimmed to its capitals": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 48.52
-      },
-      {
-        "name": "<span> 2",
-        "x": 8,
-        "y": 8,
-        "width": 89.36,
-        "height": 32.52
-      },
-      {
-        "name": "<span> 3",
-        "x": 104.03,
-        "y": 11.83,
-        "width": 62.7,
-        "height": 28.69
-      },
-      {
-        "name": "<span> 4",
-        "x": 173.41,
-        "y": 10.52,
-        "width": 53.39,
-        "height": 28
-      }
-    ],
-    "lines": [
-      {
-        "text": "SOLD",
-        "x": 20,
-        "y": 10.52,
-        "width": 65.36,
-        "height": 27
-      },
-      {
-        "text": " ",
-        "x": 97.36,
-        "y": 10.52,
-        "width": 6.67,
-        "height": 27
-      },
-      {
-        "text": "sun",
-        "x": 116.03,
-        "y": 10.52,
-        "width": 38.7,
-        "height": 27
-      },
-      {
-        "text": " ",
-        "x": 166.73,
-        "y": 10.52,
-        "width": 6.67,
-        "height": 27
-      },
-      {
-        "text": "none",
-        "x": 173.41,
-        "y": 10.52,
-        "width": 53.39,
-        "height": 27
-      }
-    ]
-  },
-  "trimmed over two lines": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 78.39
-      },
-      {
-        "name": "<div> 2",
-        "x": 8,
-        "y": 8,
-        "width": 224,
-        "height": 62.39
-      }
-    ],
-    "lines": [
-      {
-        "text": "Two lines of a",
-        "x": 8,
-        "y": 0.39,
-        "width": 207.89,
-        "height": 38
-      },
-      {
-        "text": "title",
-        "x": 8,
-        "y": 39.39,
-        "width": 52.92,
-        "height": 38
-      }
-    ]
-  },
-  "right to left": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 52
-      }
-    ],
-    "lines": [
-      {
-        "text": "בית למכירה בעיר",
-        "x": 46.44,
-        "y": 8,
-        "width": 185.56,
-        "height": 36
-      }
-    ]
-  },
-  "right to left with a price in it": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 74
-      }
-    ],
-    "lines": [
-      {
-        "text": "מחיר € 450.000 (חדש)",
-        "x": 18.56,
-        "y": 8,
-        "width": 213.44,
-        "height": 29
-      },
-      {
-        "text": "ABC",
-        "x": 186.75,
-        "y": 37,
-        "width": 45.25,
-        "height": 29
-      }
-    ]
-  },
-  "a right-to-left word in a left-to-right line": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 40
-      }
-    ],
-    "lines": [
-      {
-        "text": "The word ",
-        "x": 8,
-        "y": 11,
-        "width": 80.05,
-        "height": 20
-      },
-      {
-        "text": "בית",
-        "x": 88.05,
-        "y": 11,
-        "width": 27.58,
-        "height": 20
-      },
-      {
-        "text": " means house",
-        "x": 115.63,
-        "y": 11,
-        "width": 113.08,
-        "height": 20
-      }
-    ]
-  },
-  "Thai, wrapped between words it doesn't show": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 166,
-        "height": 115
-      }
-    ],
-    "lines": [
-      {
-        "text": "บ้านสวยใกล้",
-        "x": 8,
-        "y": 8,
-        "width": 104.31,
-        "height": 33
-      },
-      {
-        "text": "สถานีรถไฟฟ้า",
-        "x": 8,
-        "y": 41,
-        "width": 117.44,
-        "height": 33
-      },
-      {
-        "text": "พร้อมสวน",
-        "x": 8,
-        "y": 74,
-        "width": 89.06,
-        "height": 33
-      }
-    ]
-  },
-  "accents put on their letters": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 55
-      }
-    ],
-    "lines": [
-      {
-        "text": "é ö ñ Å ő",
-        "x": 8,
-        "y": 8,
-        "width": 136.11,
-        "height": 38
-      }
-    ]
-  },
-  "lines with two fonts": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 240,
-        "height": 100
-      }
-    ],
-    "lines": [
-      {
-        "text": "Round ",
-        "x": 8,
-        "y": 22,
-        "width": 58.05,
-        "height": 20
-      },
-      {
-        "text": "and sans",
-        "x": 66.05,
-        "y": 9,
-        "width": 129.34,
-        "height": 39
-      },
-      {
-        "text": " in",
-        "x": 195.39,
-        "y": 22,
-        "width": 19.02,
-        "height": 20
-      },
-      {
-        "text": "the same paragraph, twice",
-        "x": 8,
-        "y": 50,
-        "width": 212.13,
-        "height": 20
-      },
-      {
-        "text": "over",
-        "x": 8,
-        "y": 71,
-        "width": 35.02,
-        "height": 20
-      }
-    ]
-  },
-  "vertical text": {
-    "boxes": [
-      {
-        "name": "<div> 1",
-        "x": 0,
-        "y": 0,
-        "width": 44,
-        "height": 100.06
-      }
-    ],
-    "lines": []
-  }
+ "wraps between words": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 79
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet street,",
+    "x": 8,
+    "y": 8,
+    "width": 204.16,
+    "height": 20
+   },
+   {
+    "text": "with a garden behind it that",
+    "x": 8,
+    "y": 29,
+    "width": 216.16,
+    "height": 20
+   },
+   {
+    "text": "catches the sun until late.",
+    "x": 8,
+    "y": 50,
+    "width": 203.13,
+    "height": 20
+   }
+  ]
+ },
+ "small text": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 40
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet street, with a garden",
+    "x": 8,
+    "y": 8,
+    "width": 193.86,
+    "height": 12
+   },
+   {
+    "text": "behind it that catches the sun until late.",
+    "x": 8,
+    "y": 20,
+    "width": 190.19,
+    "height": 12
+   }
+  ]
+ },
+ "large text": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 119
+   }
+  ],
+  "lines": [
+   {
+    "text": "Sold",
+    "x": 8,
+    "y": 9,
+    "width": 195,
+    "height": 100
+   }
+  ]
+ },
+ "line height as a number, a length and a percentage": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 68
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 34.03,
+    "height": 52
+   },
+   {
+    "name": "<div> 3",
+    "x": 58.03,
+    "y": 8,
+    "width": 34.03,
+    "height": 52
+   },
+   {
+    "name": "<div> 4",
+    "x": 108.06,
+    "y": 8,
+    "width": 34.03,
+    "height": 52
+   }
+  ],
+  "lines": [
+   {
+    "text": "One",
+    "x": 8,
+    "y": 7,
+    "width": 34.03,
+    "height": 20
+   },
+   {
+    "text": "two",
+    "x": 8,
+    "y": 25,
+    "width": 28.02,
+    "height": 20
+   },
+   {
+    "text": "One",
+    "x": 58.03,
+    "y": 11,
+    "width": 34.03,
+    "height": 20
+   },
+   {
+    "text": "two",
+    "x": 58.03,
+    "y": 37,
+    "width": 28.02,
+    "height": 20
+   },
+   {
+    "text": "One",
+    "x": 108.06,
+    "y": 5,
+    "width": 34.03,
+    "height": 20
+   },
+   {
+    "text": "two",
+    "x": 108.06,
+    "y": 19.41,
+    "width": 28.02,
+    "height": 20
+   }
+  ]
+ },
+ "line height is passed on by its number": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 88
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 72
+   }
+  ],
+  "lines": [
+   {
+    "text": "Big",
+    "x": 8,
+    "y": 9,
+    "width": 43.36,
+    "height": 33
+   },
+   {
+    "text": "small",
+    "x": 8,
+    "y": 61,
+    "width": 28.02,
+    "height": 14
+   }
+  ]
+ },
+ "aligned right": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 79
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet street,",
+    "x": 27.84,
+    "y": 8,
+    "width": 204.16,
+    "height": 20
+   },
+   {
+    "text": "with a garden behind it that",
+    "x": 15.84,
+    "y": 29,
+    "width": 216.16,
+    "height": 20
+   },
+   {
+    "text": "catches the sun until late.",
+    "x": 28.88,
+    "y": 50,
+    "width": 203.13,
+    "height": 20
+   }
+  ]
+ },
+ "centred": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 79
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet street,",
+    "x": 17.92,
+    "y": 8,
+    "width": 204.16,
+    "height": 20
+   },
+   {
+    "text": "with a garden behind it that",
+    "x": 11.92,
+    "y": 29,
+    "width": 216.16,
+    "height": 20
+   },
+   {
+    "text": "catches the sun until late.",
+    "x": 18.44,
+    "y": 50,
+    "width": 203.13,
+    "height": 20
+   }
+  ]
+ },
+ "justified": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 79
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet street,",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 20
+   },
+   {
+    "text": "with a garden behind it that",
+    "x": 8,
+    "y": 29,
+    "width": 224,
+    "height": 20
+   },
+   {
+    "text": "catches the sun until late.",
+    "x": 8,
+    "y": 50,
+    "width": 203.13,
+    "height": 20
+   }
+  ]
+ },
+ "mixed styles in one paragraph": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 89
+   }
+  ],
+  "lines": [
+   {
+    "text": "A ",
+    "x": 8,
+    "y": 8,
+    "width": 16.02,
+    "height": 20
+   },
+   {
+    "text": "bold word",
+    "x": 24.02,
+    "y": 8,
+    "width": 85.98,
+    "height": 20
+   },
+   {
+    "text": ", an ",
+    "x": 110,
+    "y": 8,
+    "width": 35.03,
+    "height": 20
+   },
+   {
+    "text": "italic one",
+    "x": 145.03,
+    "y": 8,
+    "width": 71.05,
+    "height": 20
+   },
+   {
+    "text": ",",
+    "x": 216.08,
+    "y": 8,
+    "width": 5.02,
+    "height": 20
+   },
+   {
+    "text": "a large red one",
+    "x": 8,
+    "y": 29,
+    "width": 174.91,
+    "height": 30
+   },
+   {
+    "text": " and",
+    "x": 182.91,
+    "y": 37,
+    "width": 35.05,
+    "height": 20
+   },
+   {
+    "text": "the rest.",
+    "x": 8,
+    "y": 60,
+    "width": 65.03,
+    "height": 20
+   }
+  ]
+ },
+ "a style that changes within a word": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 90
+   }
+  ],
+  "lines": [
+   {
+    "text": "Neigh",
+    "x": 8,
+    "y": 8,
+    "width": 83.61,
+    "height": 36
+   },
+   {
+    "text": "bour",
+    "x": 91.61,
+    "y": 8,
+    "width": 71.09,
+    "height": 36
+   },
+   {
+    "text": "hood",
+    "x": 162.7,
+    "y": 8,
+    "width": 71.19,
+    "height": 36
+   },
+   {
+    "text": "A",
+    "x": 8,
+    "y": 45,
+    "width": 21.34,
+    "height": 36
+   },
+   {
+    "text": "V",
+    "x": 29.34,
+    "y": 45,
+    "width": 20.16,
+    "height": 36
+   }
+  ]
+ },
+ "letter and word spacing": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 79
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 21
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 29,
+    "width": 224,
+    "height": 21
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 50,
+    "width": 224,
+    "height": 21
+   }
+  ],
+  "lines": [
+   {
+    "text": "FOR SALE",
+    "x": 8,
+    "y": 8,
+    "width": 121.03,
+    "height": 20
+   },
+   {
+    "text": "Tightly set text",
+    "x": 8,
+    "y": 29,
+    "width": 100.98,
+    "height": 20
+   },
+   {
+    "text": "Words set apart",
+    "x": 8,
+    "y": 50,
+    "width": 150.73,
+    "height": 20
+   }
+  ]
+ },
+ "letter spacing centred, with its last gap": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 37
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 21
+   }
+  ],
+  "lines": [
+   {
+    "text": "ABC",
+    "x": 71.48,
+    "y": 8,
+    "width": 97.02,
+    "height": 20
+   }
+  ]
+ },
+ "case changed by CSS": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 79
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 21
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 29,
+    "width": 224,
+    "height": 21
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 50,
+    "width": 224,
+    "height": 21
+   }
+  ],
+  "lines": [
+   {
+    "text": "straße à louer",
+    "x": 8,
+    "y": 8,
+    "width": 168.05,
+    "height": 20
+   },
+   {
+    "text": "new in the area",
+    "x": 8,
+    "y": 29,
+    "width": 133.75,
+    "height": 20
+   },
+   {
+    "text": "ÉTÉ À PARIS",
+    "x": 8,
+    "y": 50,
+    "width": 84.06,
+    "height": 20
+   }
+  ]
+ },
+ "white space collapses": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 58
+   }
+  ],
+  "lines": [
+   {
+    "text": "Several spaces and a line",
+    "x": 8,
+    "y": 8,
+    "width": 206.14,
+    "height": 20
+   },
+   {
+    "text": "break",
+    "x": 8,
+    "y": 29,
+    "width": 45.03,
+    "height": 20
+   }
+  ]
+ },
+ "white space kept": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 58
+   }
+  ],
+  "lines": [
+   {
+    "text": "Two  spaces",
+    "x": 8,
+    "y": 8,
+    "width": 100.05,
+    "height": 20
+   },
+   {
+    "text": "  and indented",
+    "x": 8,
+    "y": 29,
+    "width": 114.11,
+    "height": 20
+   }
+  ]
+ },
+ "white space kept, but wrapped": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 79
+   }
+  ],
+  "lines": [
+   {
+    "text": "Two  spaces and a line too ",
+    "x": 8,
+    "y": 8,
+    "width": 218.16,
+    "height": 20
+   },
+   {
+    "text": "long for the box",
+    "x": 8,
+    "y": 29,
+    "width": 124.09,
+    "height": 20
+   },
+   {
+    "text": "and   a break",
+    "x": 8,
+    "y": 50,
+    "width": 105.08,
+    "height": 20
+   }
+  ]
+ },
+ "line breaks kept, spaces collapsed": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 58
+   }
+  ],
+  "lines": [
+   {
+    "text": "Two spaces",
+    "x": 8,
+    "y": 8,
+    "width": 95.05,
+    "height": 20
+   },
+   {
+    "text": "next line",
+    "x": 8,
+    "y": 29,
+    "width": 67.05,
+    "height": 20
+   }
+  ]
+ },
+ "no wrapping": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 37
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet street, with a garden behind it that catches the sun until late.",
+    "x": 8,
+    "y": 8,
+    "width": 633.42,
+    "height": 20
+   }
+  ]
+ },
+ "a tab": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 58
+   }
+  ],
+  "lines": [
+   {
+    "text": "a\tb",
+    "x": 8,
+    "y": 8,
+    "width": 40.03,
+    "height": 20
+   },
+   {
+    "text": "\tc",
+    "x": 8,
+    "y": 29,
+    "width": 39.02,
+    "height": 20
+   }
+  ]
+ },
+ "a word longer than the line": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 166,
+    "height": 37
+   }
+  ],
+  "lines": [
+   {
+    "text": "Grundstücksverkehrsgenehmigungszuständigkeit",
+    "x": 8,
+    "y": 8,
+    "width": 393.22,
+    "height": 20
+   }
+  ]
+ },
+ "a word broken anywhere": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 166,
+    "height": 79
+   }
+  ],
+  "lines": [
+   {
+    "text": "Grundstücksverke",
+    "x": 8,
+    "y": 8,
+    "width": 145.06,
+    "height": 20
+   },
+   {
+    "text": "hrsgenehmigungs",
+    "x": 8,
+    "y": 29,
+    "width": 143.11,
+    "height": 20
+   },
+   {
+    "text": "zuständigkeit",
+    "x": 8,
+    "y": 50,
+    "width": 105.08,
+    "height": 20
+   }
+  ]
+ },
+ "words broken at every letter": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 116,
+    "height": 58
+   }
+  ],
+  "lines": [
+   {
+    "text": "Break this t",
+    "x": 8,
+    "y": 8,
+    "width": 90.05,
+    "height": 20
+   },
+   {
+    "text": "ext all over",
+    "x": 8,
+    "y": 29,
+    "width": 87.05,
+    "height": 20
+   }
+  ]
+ },
+ "hyphens, soft hyphens and slashes": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 106,
+    "height": 121
+   }
+  ],
+  "lines": [
+   {
+    "text": "well-known",
+    "x": 8,
+    "y": 8,
+    "width": 89.05,
+    "height": 20
+   },
+   {
+    "text": "neigh­bour­",
+    "x": 8,
+    "y": 29,
+    "width": 86.08,
+    "height": 20
+   },
+   {
+    "text": "hood",
+    "x": 8,
+    "y": 50,
+    "width": 40.05,
+    "height": 20
+   },
+   {
+    "text": "and/or",
+    "x": 8,
+    "y": 71,
+    "width": 51.05,
+    "height": 20
+   },
+   {
+    "text": "some-thing",
+    "x": 8,
+    "y": 92,
+    "width": 89.05,
+    "height": 20
+   }
+  ]
+ },
+ "no-break space and zero-width space": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 116,
+    "height": 58
+   }
+  ],
+  "lines": [
+   {
+    "text": "€ 1.250.000",
+    "x": 8,
+    "y": 8,
+    "width": 95.09,
+    "height": 20
+   },
+   {
+    "text": "for​this​one",
+    "x": 8,
+    "y": 29,
+    "width": 79.06,
+    "height": 20
+   }
+  ]
+ },
+ "balanced lines": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 58
+   }
+  ],
+  "lines": [
+   {
+    "text": "A garden that catches",
+    "x": 8,
+    "y": 8,
+    "width": 174.13,
+    "height": 20
+   },
+   {
+    "text": "the sun until late",
+    "x": 8,
+    "y": 29,
+    "width": 131.09,
+    "height": 20
+   }
+  ]
+ },
+ "no lonely last word": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 226,
+    "height": 100
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet street,",
+    "x": 8,
+    "y": 8,
+    "width": 204.16,
+    "height": 20
+   },
+   {
+    "text": "with a garden behind",
+    "x": 8,
+    "y": 29,
+    "width": 167.13,
+    "height": 20
+   },
+   {
+    "text": "it that catches the sun",
+    "x": 8,
+    "y": 50,
+    "width": 175.11,
+    "height": 20
+   },
+   {
+    "text": "until late.",
+    "x": 8,
+    "y": 71,
+    "width": 72.05,
+    "height": 20
+   }
+  ]
+ },
+ "cut off with an ellipsis": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 166,
+    "height": 37
+   }
+  ],
+  "lines": []
+ },
+ "two lines and an ellipsis": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 42
+   }
+  ],
+  "lines": []
+ },
+ "first line indented": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 100
+   }
+  ],
+  "lines": [
+   {
+    "text": "A house on a quiet",
+    "x": 38,
+    "y": 8,
+    "width": 149.13,
+    "height": 20
+   },
+   {
+    "text": "street, with a garden behind",
+    "x": 8,
+    "y": 29,
+    "width": 222.16,
+    "height": 20
+   },
+   {
+    "text": "it that catches the sun until",
+    "x": 8,
+    "y": 50,
+    "width": 213.14,
+    "height": 20
+   },
+   {
+    "text": "late.",
+    "x": 8,
+    "y": 71,
+    "width": 34.03,
+    "height": 20
+   }
+  ]
+ },
+ "underline, overline and strikethrough": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 100
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 21
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 29,
+    "width": 224,
+    "height": 21
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 50,
+    "width": 224,
+    "height": 21
+   },
+   {
+    "name": "<div> 5",
+    "x": 8,
+    "y": 71,
+    "width": 224,
+    "height": 21
+   }
+  ],
+  "lines": [
+   {
+    "text": "Underlined, going gently",
+    "x": 8,
+    "y": 8,
+    "width": 194.14,
+    "height": 20
+   },
+   {
+    "text": "€ 450.000",
+    "x": 8,
+    "y": 29,
+    "width": 80.08,
+    "height": 20
+   },
+   {
+    "text": "Overlined",
+    "x": 8,
+    "y": 50,
+    "width": 77.05,
+    "height": 20
+   },
+   {
+    "text": "Wavy",
+    "x": 8,
+    "y": 71,
+    "width": 44.34,
+    "height": 20
+   }
+  ]
+ },
+ "underline offset, dots and dashes": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 196
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 45
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 53,
+    "width": 224,
+    "height": 45
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 98,
+    "width": 224,
+    "height": 45
+   },
+   {
+    "name": "<div> 5",
+    "x": 8,
+    "y": 143,
+    "width": 224,
+    "height": 45
+   }
+  ],
+  "lines": [
+   {
+    "text": "Further away",
+    "x": 8,
+    "y": 14,
+    "width": 175.08,
+    "height": 33
+   },
+   {
+    "text": "Dotted",
+    "x": 8,
+    "y": 59,
+    "width": 88.39,
+    "height": 33
+   },
+   {
+    "text": "Dashed",
+    "x": 8,
+    "y": 104,
+    "width": 103.41,
+    "height": 33
+   },
+   {
+    "text": "Double",
+    "x": 8,
+    "y": 149,
+    "width": 95.08,
+    "height": 33
+   }
+  ]
+ },
+ "a decoration runs through its children": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 55
+   }
+  ],
+  "lines": [
+   {
+    "text": "Small ",
+    "x": 8,
+    "y": 23,
+    "width": 50.02,
+    "height": 20
+   },
+   {
+    "text": "Large",
+    "x": 58.02,
+    "y": 8,
+    "width": 86.97,
+    "height": 38
+   },
+   {
+    "text": " small",
+    "x": 144.98,
+    "y": 23,
+    "width": 47.02,
+    "height": 20
+   }
+  ]
+ },
+ "shadows": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 84
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 34
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 42,
+    "width": 224,
+    "height": 34
+   }
+  ],
+  "lines": [
+   {
+    "text": "Hard shadow",
+    "x": 8,
+    "y": 8,
+    "width": 188.38,
+    "height": 33
+   },
+   {
+    "text": "Two shadows",
+    "x": 8,
+    "y": 42,
+    "width": 194.47,
+    "height": 33
+   }
+  ]
+ },
+ "outlined letters": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 116
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 50
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 58,
+    "width": 224,
+    "height": 50
+   }
+  ],
+  "lines": [
+   {
+    "text": "Outline",
+    "x": 8,
+    "y": 8,
+    "width": 151.56,
+    "height": 49
+   },
+   {
+    "text": "Outside",
+    "x": 8,
+    "y": 58,
+    "width": 163.8,
+    "height": 49
+   }
+  ]
+ },
+ "half transparent text that overlaps": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 85
+   }
+  ],
+  "lines": [
+   {
+    "text": "AVAVA",
+    "x": 8,
+    "y": 9,
+    "width": 122.22,
+    "height": 67
+   }
+  ]
+ },
+ "superscript and subscript": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 44.59
+   }
+  ],
+  "lines": [
+   {
+    "text": "320 m",
+    "x": 8,
+    "y": 13,
+    "width": 50.03,
+    "height": 20
+   },
+   {
+    "text": "2",
+    "x": 58.03,
+    "y": 8,
+    "width": 8.34,
+    "height": 17
+   },
+   {
+    "text": " and CO",
+    "x": 66.38,
+    "y": 13,
+    "width": 67.05,
+    "height": 20
+   },
+   {
+    "text": "2",
+    "x": 133.42,
+    "y": 19.59,
+    "width": 8.34,
+    "height": 17
+   },
+   {
+    "text": " in a line",
+    "x": 141.77,
+    "y": 13,
+    "width": 67.05,
+    "height": 20
+   }
+  ]
+ },
+ "headings, paragraphs and lists as a browser has them": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 196.84
+   },
+   {
+    "name": "<h2> 2",
+    "x": 8,
+    "y": 25.42,
+    "width": 224,
+    "height": 24
+   },
+   {
+    "name": "<p> 3",
+    "x": 8,
+    "y": 66.84,
+    "width": 224,
+    "height": 16
+   },
+   {
+    "name": "<ul> 4",
+    "x": 8,
+    "y": 96.84,
+    "width": 224,
+    "height": 32
+   },
+   {
+    "name": "<li> 5",
+    "x": 48,
+    "y": 96.84,
+    "width": 184,
+    "height": 16
+   },
+   {
+    "name": "<li> 6",
+    "x": 48,
+    "y": 112.84,
+    "width": 184,
+    "height": 16
+   },
+   {
+    "name": "<ol> 7",
+    "x": 8,
+    "y": 142.84,
+    "width": 224,
+    "height": 32
+   },
+   {
+    "name": "<li> 8",
+    "x": 48,
+    "y": 142.84,
+    "width": 184,
+    "height": 16
+   },
+   {
+    "name": "<li> 9",
+    "x": 48,
+    "y": 158.84,
+    "width": 184,
+    "height": 16
+   }
+  ],
+  "lines": [
+   {
+    "text": "Heading",
+    "x": 8,
+    "y": 25.42,
+    "width": 82.84,
+    "height": 23
+   },
+   {
+    "text": "A paragraph.",
+    "x": 8,
+    "y": 66.84,
+    "width": 80.17,
+    "height": 16
+   },
+   {
+    "text": "First",
+    "x": 48,
+    "y": 96.84,
+    "width": 27.22,
+    "height": 16
+   },
+   {
+    "text": "Second",
+    "x": 48,
+    "y": 112.84,
+    "width": 47.48,
+    "height": 16
+   },
+   {
+    "text": "One",
+    "x": 48,
+    "y": 142.84,
+    "width": 26.47,
+    "height": 16
+   },
+   {
+    "text": "Two",
+    "x": 48,
+    "y": 158.84,
+    "width": 25.69,
+    "height": 16
+   }
+  ]
+ },
+ "text trimmed to its capitals": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 48.52
+   },
+   {
+    "name": "<span> 2",
+    "x": 8,
+    "y": 8,
+    "width": 89.36,
+    "height": 32.52
+   },
+   {
+    "name": "<span> 3",
+    "x": 104.03,
+    "y": 11.83,
+    "width": 62.7,
+    "height": 28.69
+   },
+   {
+    "name": "<span> 4",
+    "x": 173.41,
+    "y": 10.52,
+    "width": 53.39,
+    "height": 28
+   }
+  ],
+  "lines": [
+   {
+    "text": "SOLD",
+    "x": 20,
+    "y": 10.52,
+    "width": 65.36,
+    "height": 27
+   },
+   {
+    "text": " ",
+    "x": 97.36,
+    "y": 10.52,
+    "width": 6.67,
+    "height": 27
+   },
+   {
+    "text": "sun",
+    "x": 116.03,
+    "y": 10.52,
+    "width": 38.7,
+    "height": 27
+   },
+   {
+    "text": " ",
+    "x": 166.73,
+    "y": 10.52,
+    "width": 6.67,
+    "height": 27
+   },
+   {
+    "text": "none",
+    "x": 173.41,
+    "y": 10.52,
+    "width": 53.39,
+    "height": 27
+   }
+  ]
+ },
+ "trimmed over two lines": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 78.39
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 62.39
+   }
+  ],
+  "lines": [
+   {
+    "text": "Two lines of a",
+    "x": 8,
+    "y": 0.39,
+    "width": 207.89,
+    "height": 38
+   },
+   {
+    "text": "title",
+    "x": 8,
+    "y": 39.39,
+    "width": 52.92,
+    "height": 38
+   }
+  ]
+ },
+ "right to left": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 52
+   }
+  ],
+  "lines": [
+   {
+    "text": "בית למכירה בעיר",
+    "x": 46.44,
+    "y": 8,
+    "width": 185.56,
+    "height": 36
+   }
+  ]
+ },
+ "right to left with a price in it": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 74
+   }
+  ],
+  "lines": [
+   {
+    "text": "מחיר € 450.000 (חדש)",
+    "x": 18.56,
+    "y": 8,
+    "width": 213.44,
+    "height": 29
+   },
+   {
+    "text": "ABC",
+    "x": 186.75,
+    "y": 37,
+    "width": 45.25,
+    "height": 29
+   }
+  ]
+ },
+ "a right-to-left word in a left-to-right line": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 40
+   }
+  ],
+  "lines": [
+   {
+    "text": "The word ",
+    "x": 8,
+    "y": 11,
+    "width": 80.05,
+    "height": 20
+   },
+   {
+    "text": "בית",
+    "x": 88.05,
+    "y": 11,
+    "width": 27.58,
+    "height": 20
+   },
+   {
+    "text": " means house",
+    "x": 115.63,
+    "y": 11,
+    "width": 113.08,
+    "height": 20
+   }
+  ]
+ },
+ "Thai, wrapped between words it doesn't show": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 166,
+    "height": 115
+   }
+  ],
+  "lines": [
+   {
+    "text": "บ้านสวยใกล้",
+    "x": 8,
+    "y": 8,
+    "width": 104.31,
+    "height": 33
+   },
+   {
+    "text": "สถานีรถไฟฟ้า",
+    "x": 8,
+    "y": 41,
+    "width": 117.44,
+    "height": 33
+   },
+   {
+    "text": "พร้อมสวน",
+    "x": 8,
+    "y": 74,
+    "width": 89.06,
+    "height": 33
+   }
+  ]
+ },
+ "Arabic, its letters joined": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 126
+   }
+  ],
+  "lines": [
+   {
+    "text": "بيت كبير مع حديقة،",
+    "x": 28.56,
+    "y": 8,
+    "width": 203.44,
+    "height": 55
+   },
+   {
+    "text": "250 م",
+    "x": 169.25,
+    "y": 63,
+    "width": 62.75,
+    "height": 55
+   }
+  ]
+ },
+ "Japanese, wrapped between characters": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 180,
+    "height": 191
+   }
+  ],
+  "lines": [
+   {
+    "text": "静かな通りに",
+    "x": 8,
+    "y": 8,
+    "width": 144,
+    "height": 35
+   },
+   {
+    "text": "面した庭付き",
+    "x": 8,
+    "y": 43,
+    "width": 144,
+    "height": 35
+   },
+   {
+    "text": "の家です。「日",
+    "x": 8,
+    "y": 78,
+    "width": 153.61,
+    "height": 35
+   },
+   {
+    "text": "当たりも良",
+    "x": 8,
+    "y": 113,
+    "width": 120,
+    "height": 35
+   },
+   {
+    "text": "い」、三部屋。",
+    "x": 8,
+    "y": 148,
+    "width": 156,
+    "height": 35
+   }
+  ]
+ },
+ "accents put on their letters": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 55
+   }
+  ],
+  "lines": [
+   {
+    "text": "é ö ñ Å ő",
+    "x": 8,
+    "y": 8,
+    "width": 136.11,
+    "height": 38
+   }
+  ]
+ },
+ "lines with two fonts": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 100
+   }
+  ],
+  "lines": [
+   {
+    "text": "Round ",
+    "x": 8,
+    "y": 22,
+    "width": 58.05,
+    "height": 20
+   },
+   {
+    "text": "and sans",
+    "x": 66.05,
+    "y": 9,
+    "width": 129.34,
+    "height": 39
+   },
+   {
+    "text": " in",
+    "x": 195.39,
+    "y": 22,
+    "width": 19.02,
+    "height": 20
+   },
+   {
+    "text": "the same paragraph, twice",
+    "x": 8,
+    "y": 50,
+    "width": 212.13,
+    "height": 20
+   },
+   {
+    "text": "over",
+    "x": 8,
+    "y": 71,
+    "width": 35.02,
+    "height": 20
+   }
+  ]
+ },
+ "vertical text": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 44,
+    "height": 100.06
+   }
+  ],
+  "lines": []
+ }
 }

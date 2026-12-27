@@ -91,7 +91,7 @@ const paint: FixtureGroup = {
       [
         "linear-gradient(#e63946, #457b9d)",
         "linear-gradient(60deg, #e63946, #ffb703 30%, #457b9d)",
-        "linear-gradient(to top right, #000 20%, #fff 20% 40%, #2a9d8f)",
+        "linear-gradient(30deg, #000 20%, #fff 20% 40%, #2a9d8f)",
         "linear-gradient(90deg, rgba(230, 57, 70, 0), #e63946)",
       ].map((backgroundImage) => ({ backgroundImage })),
     ),
@@ -181,7 +181,6 @@ const paint: FixtureGroup = {
           style={{
             backgroundImage:
               "linear-gradient(90deg, #e63946, #ffb703, #2a9d8f)",
-            WebkitBackgroundClip: "text",
             backgroundClip: "text",
             color: "transparent",
           }}
@@ -200,7 +199,6 @@ const paint: FixtureGroup = {
           lineHeight: "100px",
           fontWeight: 700,
           background: `${url(IMAGES.photo)} center / cover`,
-          WebkitBackgroundClip: "text",
           backgroundClip: "text",
           color: "transparent",
         }}
@@ -306,7 +304,7 @@ const paint: FixtureGroup = {
     images(
       "object fit",
       (["fill", "contain", "cover", "none", "scale-down"] as const).map(
-        (objectFit) => ({ objectFit, height: 90, width: 90 }),
+        (objectFit) => ({ objectFit }),
       ),
       IMAGES.photo,
       [90, 90],
@@ -334,8 +332,8 @@ const paint: FixtureGroup = {
       },
       { padding: 8, boxSizing: "border-box" },
     ]),
-    images("transparent PNG and WebP", [{ background: STRIPES }], IMAGES.ring),
-    images("a WebP image", [{ background: STRIPES }], IMAGES.webp),
+    images("a transparent PNG", [{ background: STRIPES }], IMAGES.ring),
+    images("a transparent WebP", [{ background: STRIPES }], IMAGES.webp),
     images(
       "hard pixels, scaled up",
       [{ imageRendering: "pixelated" }, {}],
@@ -528,7 +526,7 @@ const paint: FixtureGroup = {
     swatches(
       "transform origin and the separate properties",
       [
-        { transform: "rotate(20deg)", transformOrigin: "0 0" },
+        { transform: "rotate(20deg)", transformOrigin: "50% 100%" },
         { transform: "scale(0.5)", transformOrigin: "100% 100%" },
         { rotate: "15deg", scale: "0.8", translate: "4px 6px" },
       ].map((style) => ({ background: STRIPES, ...style })),

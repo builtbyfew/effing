@@ -75,3 +75,20 @@ window.__measure = () => {
     lines: lines.map((line) => ({ text: line.text, ...boxOf(line) })),
   };
 };
+
+/** The text of drawings, each in a span of its font, until it is shown. */
+let drawnText = [];
+for (const method of ["fillText", "strokeText", "measureText"]) {
+  const own = CanvasRenderingContext2D.prototype[method];
+  CanvasRenderingContext2D.prototype[method] = function (text, ...rest) {
+    const span = document.createElement("span");
+    span.style.font = this.font;
+    span.textContent = text;
+    drawnText.push(span);
+    return own.call(this, text, ...rest);
+  };
+}
+window.__showDrawnText = () => {
+  document.body.append(...drawnText);
+  drawnText = [];
+};

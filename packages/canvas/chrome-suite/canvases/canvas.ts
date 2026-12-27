@@ -8,7 +8,10 @@ export interface Drawing {
   ctx: CanvasRenderingContext2D;
   /** What a `draw` gets, but for what the fixture itself says. */
   env: Pick<DrawEnv, "loadImage" | "createCanvas" | "Path2D" | "DOMMatrix">;
-  /** Lays JSX out on the whole canvas and draws it, as the API does. */
+  /**
+   * Lays JSX out on the whole canvas, in its fonts, and draws it under the
+   * matrix of `ctx`, which can be a 4x4 one with perspective.
+   */
   render(element: ReactElement): Promise<void>;
   /** Where that puts everything, for a canvas that can say. */
   measure?(element: ReactElement): Promise<Layout>;
@@ -31,6 +34,7 @@ export interface KnownDifference {
 /** A canvas that the suite can judge: the default export of its module. */
 export interface CanvasUnderTest {
   name: string;
+  /** The families of `fonts`, in order, are the font of JSX that names none. */
   start(width: number, height: number, fonts: FontFace[]): Promise<Drawing>;
   /**
    * What it does differently, by `group / fixture`. An entry that is no longer

@@ -147,13 +147,13 @@ const group: FixtureGroup = {
     }),
     text(
       "hyphens, soft hyphens and slashes",
-      "well-known neigh\u00adbour\u00adhood and/or some-thing",
+      "a well-known neigh\u00adbour\u00adhood and/or some-thing",
       { width: 90 },
     ),
     text(
       "no-break space and zero-width space",
       "€\u00a01.250.000 for\u200bthis\u200bone",
-      { width: 100 },
+      { width: 70 },
     ),
     text("balanced lines", "A garden that catches the sun until late", {
       textWrap: "balance",
@@ -384,12 +384,8 @@ const group: FixtureGroup = {
     text(
       "Arabic, its letters joined",
       "بيت كبير مع حديقة، 250 م",
-      {
-        direction: "rtl",
-        fontFamily: `"${ARABIC.family}", "${SANS_FACES[0]!.family}"`,
-        fontSize: 26,
-      },
-      [240, 120],
+      { direction: "rtl", fontSize: 26 },
+      undefined,
       [ARABIC, ...SANS_FACES],
     ),
     text(

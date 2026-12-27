@@ -24,7 +24,7 @@ const group: FixtureGroup = {
       ),
     ),
     motion(
-      "JSX text rising by a transform",
+      "JSX text sinking by a transform",
       [160, 50],
       { x: 0, y: TENTH },
       (frame) => (

@@ -90,3 +90,10 @@ jobs:
           pnpm --filter @effing/canvas chrome:references
           git add --all packages/canvas/chrome-suite/references
           git diff --cached --stat --exit-code || (echo "They aren't. Run chrome:references and commit the result, see packages/canvas/chrome-suite/README.md" && exit 1)
+
+      - name: Upload what Chrome makes of them here
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-references
+          path: packages/canvas/chrome-suite/references

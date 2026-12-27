@@ -9,7 +9,7 @@ interface FixtureBase {
   name: string;
   width: number;
   height: number;
-  /** The fonts it can use, nothing else. The first is the page's own font. */
+  /** The fonts it can use. A page has their families as its font, in order. */
   fonts: FontFace[];
 }
 
@@ -17,7 +17,10 @@ interface FixtureBase {
 export interface PageFixture extends FixtureBase {
   kind: "page";
   element: ReactElement;
-  /** Drawn through this 4x4 matrix, in `DOMMatrix` order (m11 to m44). */
+  /**
+   * The 4x4 matrix the context has while it is drawn, in `DOMMatrix` order
+   * (m11 to m44).
+   */
   matrix?: number[];
 }
 
@@ -44,7 +47,7 @@ export interface DrawEnv {
 
 /**
  * Something that moves by equal steps, each a fraction of a pixel. Chrome
- * isn't the reference here: it puts text on whole pixels, which jitters. The
+ * isn't the reference here: it moves text down by whole pixels, which jitters. The
  * centre of what is drawn must have moved by `frame` times `step`.
  */
 export interface MotionFixture extends FixtureBase {

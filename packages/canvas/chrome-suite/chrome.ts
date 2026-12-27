@@ -55,19 +55,7 @@ async function drawOnCanvas(page: Page, fixture: CanvasFixture) {
       const canvas = createCanvas(width, height);
       canvas.style.display = "block";
       document.body.append(canvas);
-      const ctx = canvas.getContext("2d")!;
-      // Its text, for `refuseInstalledFonts`.
-      for (const method of ["fillText", "strokeText", "measureText"] as const) {
-        const own = ctx[method] as (...args: unknown[]) => TextMetrics & void;
-        ctx[method] = (text: string, ...rest: unknown[]) => {
-          const copy = document.createElement("template");
-          copy.dataset.font = ctx.font;
-          copy.dataset.text = text;
-          document.body.append(copy);
-          return own.call(ctx, text, ...rest);
-        };
-      }
-      await run(ctx, {
+      await run(canvas.getContext("2d")!, {
         width,
         height,
         images,
@@ -99,17 +87,12 @@ const FINE = 4;
 
 /**
  * Chrome fills in for a missing character or font with whatever it has. What
- * a drawing says is put on the page for this.
+ * a drawing says (see `page.browser.js`) is put on the page for this.
  */
 async function refuseInstalledFonts(page: Page, name: string) {
-  await page.evaluate(() => {
-    for (const { dataset } of document.querySelectorAll("template")) {
-      const span = document.createElement("span");
-      span.style.font = dataset.font!;
-      span.textContent = dataset.text!;
-      document.body.append(span);
-    }
-  });
+  await page.evaluate(() =>
+    (window as unknown as { __showDrawnText(): void }).__showDrawnText(),
+  );
   const session = await page.context().newCDPSession(page);
   await session.send("DOM.enable");
   await session.send("CSS.enable");
@@ -163,8 +146,8 @@ export async function openChrome(): Promise<Chrome> {
   const browser = await chromium.launch({
     executablePath: CHROME,
     // Letters keep their own shape and width, as on a phone or a Mac, instead
-    // of being fitted to whole pixels.
-    args: ["--font-render-hinting=none"],
+    // of being fitted to whole pixels, and have no coloured edges.
+    args: ["--font-render-hinting=none", "--disable-lcd-text"],
   });
   const open = async (deviceScaleFactor: number) => {
     const page = await browser.newPage({ deviceScaleFactor });
@@ -188,7 +171,6 @@ export async function openChrome(): Promise<Chrome> {
       );
       await page.evaluate(async () => {
         await Promise.all([...document.fonts].map((face) => face.load()));
-        await Promise.all([...document.images].map((image) => image.decode()));
       });
       let layout: Layout | undefined;
       if (fixture.kind === "canvas") await drawOnCanvas(page, fixture);

@@ -14,12 +14,12 @@ const RGBA: u8 = 0b1111_1111;
 /// More would look like `RGB` and `RGBA`.
 const LONGEST_RUN: usize = 62;
 
-/// As many as this the reference decoder refuses.
-const TOO_MANY_PIXELS: usize = 400_000_000;
+/// The limit of the reference decoder, which it checks as is done here.
+const PIXELS_MAX: u32 = 400_000_000;
 
 /// Empty when it is too large.
 pub fn encode(pixels: &[Pixel], [width, height]: [u32; 2]) -> Vec<u8> {
-    if pixels.len() >= TOO_MANY_PIXELS {
+    if height >= PIXELS_MAX / width {
         return Vec::new();
     }
     let mut file = Vec::with_capacity(pixels.len());

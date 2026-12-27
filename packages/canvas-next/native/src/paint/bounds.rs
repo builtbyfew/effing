@@ -55,10 +55,9 @@ impl Painter<'_, '_> {
                 let reach = BLUR_REACH * blur + stroke;
                 Some(Path::from(shape).bounds().outset(reach).offset((*offset).into()))
             }
+            Drawable::Image { image, rect, .. } if image.picture.is_none() => Some((*rect).into()),
             // An SVG can draw outside its own box.
-            Drawable::Image { image, rect, clip, .. } => {
-                (image.picture.is_none() || clip.is_some()).then(|| (*rect).into())
-            }
+            Drawable::Image { clip, .. } => clip.as_ref().map(|clip| Path::from(clip).bounds()),
             Drawable::Glyphs { run: index, offset, blur, stroke, .. } => {
                 let NodeKind::Text { runs, .. } = &self.node(node).kind else { return None };
                 let run = &runs[*index];

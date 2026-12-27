@@ -239,6 +239,21 @@ describe("JSX", () => {
     expect(await rows("invert(1)")).toEqual([top, bottom]);
   });
 
+  it("filters an SVG as far as it draws outside its own box", async () => {
+    const ctx = newContext();
+    const src = `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect x="-20" width="50" height="10"/></svg>`,
+    )}`;
+    const style = { width: 100, height: 20, borderRadius: 4 } as const;
+    await renderReactElement(
+      ctx,
+      <div style={{ filter: "invert(1)" }}>
+        <img src={src} style={{ ...style, objectFit: "contain" }} />
+      </div>,
+    );
+    expect(colorAt(ctx, 10, 10)).toEqual([255, 255, 255, 255]);
+  });
+
   it("filters a filtered backdrop as far as it reaches", async () => {
     const ctx = newContext();
     const at = { position: "absolute", left: 0, top: 0 } as const;

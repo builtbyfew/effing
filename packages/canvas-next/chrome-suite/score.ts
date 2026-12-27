@@ -18,7 +18,7 @@ import type { Reference } from "./reference-files.ts";
 
 const args = process.argv.slice(2);
 const option = (name: string) =>
-  args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+  args.findLast((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const only = args.filter((arg) => !arg.startsWith("--"));
 const report = option("report");
 const path = option("canvas");

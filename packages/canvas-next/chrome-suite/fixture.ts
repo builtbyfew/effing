@@ -87,6 +87,8 @@ export const IMAGES = {
   webp: asset("ring.webp", "image/webp"),
   /** 4x4 pixels of plain colour, to be scaled up. */
   pixels: asset("pixels.png", "image/png"),
+  /** 320x240 of small bricks and thin lines, to be scaled down. */
+  wall: asset("wall.png", "image/png"),
   /** An SVG file of 100x60. */
   logo: asset("logo.svg", "image/svg+xml"),
 };

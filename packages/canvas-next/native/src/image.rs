@@ -154,7 +154,7 @@ impl Picture {
             .ok_or_else(|| error("This SVG has no size to draw it at"))?;
 
         let canvas = &mut surface.canvas();
-        self.draw(canvas, [&whole, &whole], Sampling::Linear, &Paint::default(), fonts);
+        self.draw(canvas, [&whole, &whole], Sampling::Smooth, &Paint::default(), fonts);
         Ok(surface.snapshot())
     }
 

@@ -172,7 +172,7 @@ impl<'a> Painter<'a, '_> {
 impl From<CssSampling> for Sampling {
     fn from(sampling: CssSampling) -> Self {
         match sampling {
-            CssSampling::Smooth => Self::Mipmap,
+            CssSampling::Smooth => Self::Smooth,
             CssSampling::Pixelated => Self::Nearest,
         }
     }

@@ -105,7 +105,7 @@ fn draw_image(canvas: &mut Canvas, data: &SvgImageData, to: Rect, scaling: Image
     let from = Rect::sized(0.0, 0.0, image.width() as f32, image.height() as f32);
     let sampling = match scaling {
         ImageScalingAlgorithm::Pixelated => Sampling::Nearest,
-        _ => Sampling::Mipmap,
+        _ => Sampling::Smooth,
     };
 
     canvas.draw_image(&image, &from, &to, sampling, &Paint::default());

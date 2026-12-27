@@ -118,11 +118,10 @@ pub mod ffi {
     enum Sampling {
         /// The nearest pixel.
         Nearest,
-        /// Between pixels, as Chrome's `imageSmoothingQuality = "low"`.
-        Linear,
-        /// Between pixels and mipmaps, for a picture that gets much smaller: "medium".
-        Mipmap,
-        /// Mitchell's cubic, for one that gets larger: "high".
+        /// Between the pixels, and of a picture that gets much smaller between those of a smaller
+        /// version, or most of them wouldn't count.
+        Smooth,
+        /// Mitchell's cubic, for a picture that gets larger.
         Cubic,
     }
 

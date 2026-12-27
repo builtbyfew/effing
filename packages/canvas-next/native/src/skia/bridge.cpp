@@ -62,12 +62,10 @@ SkSamplingOptions to_sk(Sampling sampling) {
   switch (sampling) {
     case Sampling::Nearest:
       return SkSamplingOptions(SkFilterMode::kNearest);
-    case Sampling::Mipmap:
-      return SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kLinear);
     case Sampling::Cubic:
       return SkSamplingOptions(SkCubicResampler::Mitchell());
     default:
-      return SkSamplingOptions(SkFilterMode::kLinear);
+      return SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kNearest);
   }
 }
 
@@ -225,9 +223,14 @@ void draw_paint(Canvas& canvas, const Paint& paint) { canvas.drawPaint(to_sk(pai
 
 void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect& to,
                 Sampling sampling, const Paint& paint) {
+  const SkMatrix stretch = SkMatrix::RectToRectOrIdentity(to_sk(from), to_sk(to));
+  const bool smaller = SkMatrix::Concat(canvas.getLocalToDeviceAs3x3(), stretch).getMinScale() < 1;
+  if (smaller && sampling == Sampling::Cubic) sampling = Sampling::Smooth;
+
+  // The strict constraint would keep Skia from reading smaller versions of the picture.
   const SkPaint sk_paint = to_sk(paint);
   canvas.drawImageRect(image.sk, to_sk(from), to_sk(to), to_sk(sampling), &sk_paint,
-                       SkCanvas::kStrict_SrcRectConstraint);
+                       SkCanvas::kFast_SrcRectConstraint);
 }
 
 bool invert(const Matrix& matrix, Matrix& inverse) {

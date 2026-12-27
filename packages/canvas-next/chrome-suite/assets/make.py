@@ -47,6 +47,19 @@ for y in range(4):
         pixels.putpixel((x, y), colours[(x + 2 * y + y // 2) % 4])
 pixels.save(here / "pixels.png", optimize=True)
 
+# Drawn smaller, it only keeps its colour when all of its pixels count.
+wall = Image.new("RGB", (320, 240), (240, 232, 215))
+draw = ImageDraw.Draw(wall)
+for row in range(60):
+    for brick in range(-1, 54):
+        left, top = 6 * brick + 3 * (row % 2), 4 * row
+        colour = (176, 58 + 40 * (brick % 3 == 0), 46)
+        draw.rectangle((left, top, left + 4, top + 2), fill=colour)
+draw.rectangle((160, 0, 319, 119), fill=(29, 53, 87))
+for line in range(20):
+    draw.line((160, 6 * line, 319, 6 * line + 3), fill=(255, 255, 255))
+wall.save(here / "wall.png", optimize=True)
+
 (here / "logo.svg").write_text(
     '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 50 30">\n'
     '  <rect width="50" height="30" rx="6" fill="#1d3557"/>\n'

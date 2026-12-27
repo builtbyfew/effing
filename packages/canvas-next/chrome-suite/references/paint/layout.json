@@ -998,14 +998,42 @@
   ],
   "lines": []
  },
- "an image much smaller than it is": {
+ "images much smaller than they are": {
   "boxes": [
    {
-    "name": "<img> 1",
-    "x": 10,
-    "y": 10,
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 370,
+    "height": 150
+   },
+   {
+    "name": "<img> 2",
+    "x": 0,
+    "y": 0,
     "width": 37,
     "height": 24.66
+   },
+   {
+    "name": "<img> 3",
+    "x": 43,
+    "y": 0,
+    "width": 200,
+    "height": 150
+   },
+   {
+    "name": "<img> 4",
+    "x": 249,
+    "y": 0,
+    "width": 70,
+    "height": 52.5
+   },
+   {
+    "name": "<img> 5",
+    "x": 325,
+    "y": 0,
+    "width": 30,
+    "height": 22.5
    }
   ],
   "lines": []

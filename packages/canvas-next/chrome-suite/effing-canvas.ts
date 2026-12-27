@@ -12,10 +12,6 @@ import type { CanvasUnderTest, Drawing, KnownDifference } from "./canvas.ts";
 import { PICTURE_TOLERANCE } from "./compare.ts";
 import { fontData } from "./fonts.ts";
 
-const smallCorners: KnownDifference = {
-  why: "Chrome draws the corners of a border less precisely, by a fifth of a pixel",
-  picture: { worst: 32, share: 3 },
-};
 const linesOfOtherFonts: KnownDifference = {
   why: "Only where it says that a line is: it takes the height of the font that has the characters, Chrome that of the first font",
   picture: PICTURE_TOLERANCE,
@@ -48,8 +44,10 @@ const known: Record<string, KnownDifference> = {
     picture: { worst: 255, share: 31 },
     layout: true,
   },
-  "paint / rounded borders": smallCorners,
-  "paint / rounded and bordered images": smallCorners,
+  "paint / rounded borders": {
+    why: "Chrome draws the corners of a border less precisely, by a fifth of a pixel",
+    picture: { worst: 32, share: 3 },
+  },
   "canvas 2d / text at each baseline": {
     why: "Chrome moves text to whole pixels up or down, which would make it shake in an animation",
     picture: { worst: 32, share: 2 },

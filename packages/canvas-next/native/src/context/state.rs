@@ -6,7 +6,7 @@ use napi_derive::napi;
 
 use super::{
     Context,
-    keywords::{Keyword, TextAlign, TextBaseline},
+    keywords::{Keyword, SmoothingQuality, TextAlign, TextBaseline},
     path::finite,
     styles::{CanvasGradient, CanvasPattern, Style, StyleValue, read_color, write_color},
 };
@@ -32,7 +32,7 @@ pub struct State {
     pub baseline: TextBaseline,
     /// Whether pictures get smooth at another size, and how well.
     pub smoothing: bool,
-    pub quality: Sampling,
+    pub quality: SmoothingQuality,
 }
 
 impl Default for State {
@@ -49,7 +49,7 @@ impl Default for State {
             align: TextAlign::Start,
             baseline: TextBaseline::Alphabetic,
             smoothing: true,
-            quality: Sampling::Linear,
+            quality: SmoothingQuality::Low,
         }
     }
 }
@@ -64,7 +64,11 @@ impl State {
     }
 
     pub fn sampling(&self) -> Sampling {
-        if self.smoothing { self.quality } else { Sampling::Nearest }
+        match self.quality {
+            _ if !self.smoothing => Sampling::Nearest,
+            SmoothingQuality::High => Sampling::Cubic,
+            _ => Sampling::Smooth,
+        }
     }
 }
 
@@ -292,7 +296,7 @@ impl Context {
 
     #[napi(setter, ts_args_type = "value: SmoothingQuality")]
     pub fn set_image_smoothing_quality(&mut self, value: String) -> Result<()> {
-        self.state_mut().quality = Sampling::read(&value)?;
+        self.state_mut().quality = SmoothingQuality::read(&value)?;
         Ok(())
     }
 

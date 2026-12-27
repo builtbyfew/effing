@@ -350,9 +350,14 @@ const paint: FixtureGroup = {
       </div>,
     ),
     page(
-      "an image much smaller than it is",
-      [120, 60],
-      <img src={IMAGES.photo} style={{ width: 37, margin: 10 }} />,
+      "images much smaller than they are",
+      [370, 170],
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+        <img src={IMAGES.photo} width={37} />
+        <img src={IMAGES.wall} width={200} />
+        <img src={IMAGES.wall} width={70} />
+        <img src={IMAGES.wall} width={30} />
+      </div>,
     ),
 
     swatches(

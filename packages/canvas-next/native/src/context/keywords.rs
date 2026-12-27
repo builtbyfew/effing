@@ -4,7 +4,7 @@ use napi::Result;
 
 use crate::{
     error,
-    skia::{BlendMode, LineCap, LineJoin, Sampling},
+    skia::{BlendMode, LineCap, LineJoin},
 };
 
 pub trait Keyword: Copy + PartialEq + 'static {
@@ -98,9 +98,16 @@ impl Keyword for LineJoin {
 }
 
 /// `imageSmoothingQuality`.
-impl Keyword for Sampling {
+#[derive(Clone, Copy, PartialEq)]
+pub enum SmoothingQuality {
+    Low,
+    Medium,
+    High,
+}
+
+impl Keyword for SmoothingQuality {
     const ALL: &[(&str, Self)] =
-        &[("low", Self::Linear), ("medium", Self::Mipmap), ("high", Self::Cubic)];
+        &[("low", Self::Low), ("medium", Self::Medium), ("high", Self::High)];
 }
 
 /// `globalCompositeOperation`.

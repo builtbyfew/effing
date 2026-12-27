@@ -28,13 +28,13 @@ export interface FitTextOptions {
  */
 export function findLargestUsableFontSize(options: FitTextOptions): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;
-  if (!(minFontSize <= maxFontSize)) {
-    throw new Error(
-      `There is no font size from ${minFontSize} to ${maxFontSize}`,
-    );
-  }
   let fits = Math.ceil(minFontSize);
   let tooLarge = Math.floor(maxFontSize) + 1;
+  if (!(fits < tooLarge)) {
+    throw new Error(
+      `There is no whole font size from ${minFontSize} to ${maxFontSize}`,
+    );
+  }
 
   while (tooLarge - fits > 1) {
     const size = Math.floor((fits + tooLarge) / 2);

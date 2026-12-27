@@ -246,6 +246,20 @@ describe("JSX", () => {
     expect(colorAt(ctx, 25, 30)).toEqual([0, 0, 255, 255]);
   });
 
+  it("draws a symbol that its font has as an emoji only when it asks for one", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = (text: string, emoji?: "none") =>
+      renderReactElement(newContext(), <p>{text}</p>, { emoji });
+
+    await draw("© ©\u{FE0E}");
+    await draw("©\u{FE0F}", "none");
+    expect(fetchEmoji).not.toHaveBeenCalled();
+    await draw("©\u{FE0F}");
+    expect(fetchEmoji.mock.calls[0]![0]).toContain("a9.svg");
+  });
+
   it("fails on an emoji when it may not draw it as a picture", async () => {
     const drawing = renderReactElement(newContext(), <p>🏡</p>, {
       emoji: "none",

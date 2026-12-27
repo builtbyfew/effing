@@ -29,8 +29,11 @@ pub struct Supplies<'a> {
 pub struct Needed {
     /// URLs, those that there is a picture for already included.
     pub pictures: BTreeSet<String>,
-    /// Emoji that no font has, nor a picture.
+    /// Emoji that have no picture yet: those that no font has, and those that a font only has as a
+    /// symbol while U+FE0F asks for an emoji, as in ❤️.
     pub emoji: Vec<String>,
+    /// The characters that no font has.
+    characters: Vec<char>,
 }
 
 impl Supplies<'_> {
@@ -54,7 +57,11 @@ impl Supplies<'_> {
             Fallback::Emoji { grapheme } => Some(grapheme.clone()),
             Fallback::Text { .. } => None,
         });
-        let needed = Needed { emoji: emoji.collect(), pictures: needs.images.clone() };
+        let needed = Needed {
+            pictures: needs.images.clone(),
+            emoji: emoji.collect(),
+            characters: needs.missing_characters.clone(),
+        };
         let problems = self.problems(&needs, &needed);
 
         if problems.is_empty() { Ok((styled, needed)) } else { Err(error(problems.join("\n"))) }
@@ -89,9 +96,14 @@ impl Supplies<'_> {
 }
 
 impl Needed {
-    /// Fails when there still is an emoji without a picture.
+    /// Fails when there still is an emoji that neither a picture nor a font can draw.
     pub fn no_emoji(&self) -> Result<()> {
-        match &self.emoji[..] {
+        let missing: Vec<_> = (self.emoji.iter())
+            .filter(|emoji| emoji.contains(&self.characters[..]))
+            .map(String::as_str)
+            .collect();
+
+        match &missing[..] {
             [] => Ok(()),
             emoji => Err(error(format!("No font has the emoji {}", emoji.join(" ")))),
         }

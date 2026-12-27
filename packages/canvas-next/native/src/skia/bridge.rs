@@ -378,7 +378,8 @@ pub mod ffi {
         /// Lights a surface that is as high as the input is opaque.
         fn light(lighting: &Lighting, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
         fn tile(from: &Rect, to: &Rect, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
-        fn crop(to: &Rect, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
+        /// `edge` says what there is outside `to`.
+        fn crop(to: &Rect, edge: Spread, input: &SharedPtr<Filter>) -> SharedPtr<Filter>;
         fn shader_filter(shader: &Shader) -> SharedPtr<Filter>;
         fn picture_filter(picture: &Picture) -> SharedPtr<Filter>;
 

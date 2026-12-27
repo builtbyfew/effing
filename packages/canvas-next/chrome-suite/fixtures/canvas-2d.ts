@@ -468,6 +468,10 @@ const canvas2d: FixtureGroup = {
         ctx.fillText(text, 10, 33 + i * 38);
       }
     }),
+    drawing("white space in text, all of it as spaces", [220, 50], (ctx) => {
+      ctx.font = '24px "Suite Sans"';
+      ctx.fillText("a\nb\tc\u2028d\u2029e  f", 10, 32);
+    }),
     drawing("text in the box it says it fills", [220, 90], (ctx) => {
       ctx.font = 'italic 54px "Suite Sans"';
       const box = ctx.measureText("Quay");

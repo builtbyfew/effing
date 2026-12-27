@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 18:29:27 +0000
+Subject: [PATCH] Lay out no item for white space alone, also where it is
+ preserved
+
+As a flex or grid container has it in CSS, whatever its white-space.
+
+diff --git a/takumi-core/src/layout/tree.rs b/takumi-core/src/layout/tree.rs
+index 6d0fbae3..87ab833e 100644
+--- a/takumi-core/src/layout/tree.rs
++++ b/takumi-core/src/layout/tree.rs
+@@ -2804,10 +2804,7 @@ impl RenderNode {
+         |run| {
+           if matches!(&run[..], [text] if !text.is_br()) {
+             run
+-          } else if run
+-            .iter()
+-            .all(RenderNode::is_collapsible_whitespace_only_text_node)
+-          {
++          } else if run.iter().all(RenderNode::is_whitespace_only_text_node) {
+             Vec::new()
+           } else {
+             vec![RenderNode::anonymous_block_container(context, run)]
+@@ -2826,10 +2823,10 @@ impl RenderNode {
+     }
+ 
+     if makes_items {
+-      // CSS Flexbox L1 §4 / Grid L1 §6: collapsible whitespace-only text
+-      // between items is not rendered; every remaining child blockifies.
++      // CSS Flexbox L1 §4 / Grid L1 §6: whitespace-only text between items is
++      // not rendered, whatever its `white-space`; every remaining child blockifies.
+       let mut children = Vec::from(children);
+-      children.retain(|child| !child.is_collapsible_whitespace_only_text_node());
++      children.retain(|child| !child.is_whitespace_only_text_node());
+       for child in &mut children {
+         child.context.blockify();
+       }
+@@ -3245,12 +3242,13 @@ impl PendingRenderNode {
+ 
+     // As Blink's `CanHaveWhitespaceChildren` does, a flex or grid container drops white-space-only
+     // text that no text precedes, whatever its `white-space`. The element's own text comes first.
+-    let drops_own_text =
+-      context.style.base_data.display.should_blockify_children() && node.is_whitespace_only_text();
++    if context.style.base_data.display.should_blockify_children() && node.is_whitespace_only_text()
++    {
++      node.take_text();
++    }
+ 
+     // Folded text returns as a child beside generated content, so `::before` comes first.
+     if (pseudo_before_present || pseudo_after.is_some())
+-      && !drops_own_text
+       && TextControl::of(&node).is_none()
+       && let Some(text) = node.take_text()
+     {

@@ -338,5 +338,45 @@
    }
   ],
   "lines": []
+ },
+ "sizes in attributes, also in units of the page": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 200,
+    "height": 70
+   },
+   {
+    "name": "<svg> 2",
+    "x": 10,
+    "y": 10,
+    "width": 50,
+    "height": 50
+   },
+   {
+    "name": "<svg> 3",
+    "x": 70,
+    "y": 10,
+    "width": 40,
+    "height": 50
+   },
+   {
+    "name": "<svg> 4",
+    "x": 120,
+    "y": 10,
+    "width": 0,
+    "height": 50
+   },
+   {
+    "name": "<svg> 5",
+    "x": 130,
+    "y": 10,
+    "width": 32,
+    "height": 50
+   }
+  ],
+  "lines": []
  }
 }

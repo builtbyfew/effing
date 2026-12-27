@@ -26,7 +26,7 @@ pub fn build(svg_filter: &SvgFilter, source: &SharedPtr<Filter>) -> SharedPtr<Fi
     match graph.results.pop() {
         Some(last) => last.to(ColorSpace::Srgb),
         // A filter that does nothing leaves nothing.
-        None => filter::crop(&Default::default(), source),
+        None => filter::crop(&Default::default(), Spread::Decal, source),
     }
 }
 
@@ -174,7 +174,7 @@ impl Graph<'_> {
             }
         };
 
-        Colored { filter: filter::crop(&crop, &result), space }
+        Colored { filter: filter::crop(&crop, Spread::Decal, &result), space }
     }
 
     fn input(&self, input: &Input) -> Colored {

@@ -213,7 +213,8 @@ void save_layer(Canvas& canvas, const Layer& layer) {
   if (layer.luminance) paint.setColorFilter(SkLumaColorFilter::Make());
   const SkRect bounds = to_sk(layer.bounds);
   const sk_sp<SkImageFilter> backdrop = to_sk(layer.backdrop);
-  canvas.saveLayer({bounds.isEmpty() ? nullptr : &bounds, &paint, backdrop.get(), 0});
+  canvas.saveLayer({bounds.isEmpty() ? nullptr : &bounds, &paint, backdrop.get(),
+                    SkTileMode::kMirror, nullptr, 0});
 }
 
 void restore(Canvas& canvas) { canvas.restore(); }
@@ -495,8 +496,9 @@ std::shared_ptr<Filter> tile(const Rect& from, const Rect& to, Input input) {
   return shared<Filter>(SkImageFilters::Tile(to_sk(from), to_sk(to), to_sk(input)));
 }
 
-std::shared_ptr<Filter> crop(const Rect& to, Input input) {
-  return shared<Filter>(SkImageFilters::Crop(to_sk(to), to_sk(input)));
+std::shared_ptr<Filter> crop(const Rect& to, Spread edge, Input input) {
+  return shared<Filter>(
+      SkImageFilters::Crop(to_sk(to), static_cast<SkTileMode>(edge), to_sk(input)));
 }
 
 std::shared_ptr<Filter> shader_filter(const Shader& shader) {

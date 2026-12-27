@@ -1969,6 +1969,103 @@
   ],
   "lines": []
  },
+ "white space between boxes, which is only kept in a line of text": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 88
+   },
+   {
+    "name": "<div> 2",
+    "x": 0,
+    "y": 0,
+    "width": 40,
+    "height": 20
+   },
+   {
+    "name": "<div> 3",
+    "x": 0,
+    "y": 54,
+    "width": 240,
+    "height": 17
+   },
+   {
+    "name": "<div> 4",
+    "x": 0,
+    "y": 54,
+    "width": 25.03,
+    "height": 17
+   },
+   {
+    "name": "<div> 5",
+    "x": 35.03,
+    "y": 54,
+    "width": 23.34,
+    "height": 17
+   },
+   {
+    "name": "<div> 6",
+    "x": 68.38,
+    "y": 54,
+    "width": 34.2,
+    "height": 17
+   },
+   {
+    "name": "<div> 7",
+    "x": 0,
+    "y": 71,
+    "width": 240,
+    "height": 17
+   },
+   {
+    "name": "<div> 8",
+    "x": 0,
+    "y": 71,
+    "width": 240,
+    "height": 17
+   }
+  ],
+  "lines": [
+   {
+    "text": "  ",
+    "x": 0,
+    "y": 37,
+    "width": 8.34,
+    "height": 17
+   },
+   {
+    "text": "one",
+    "x": 0,
+    "y": 54,
+    "width": 25.03,
+    "height": 17
+   },
+   {
+    "text": "two",
+    "x": 35.03,
+    "y": 54,
+    "width": 23.34,
+    "height": 17
+   },
+   {
+    "text": "three",
+    "x": 68.38,
+    "y": 54,
+    "width": 34.2,
+    "height": 17
+   },
+   {
+    "text": "four",
+    "x": 0,
+    "y": 71,
+    "width": 25.86,
+    "height": 17
+   }
+  ]
+ },
  "table with borders and a cell across columns": {
   "boxes": [
    {

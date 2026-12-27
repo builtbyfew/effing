@@ -24,7 +24,7 @@ impl Task for Encode {
 
     fn compute(&mut self) -> Result<Vec<u8>> {
         let (width, height) = (self.image.width(), self.image.height());
-        let file = match self.format {
+        let mut file = match self.format {
             Format::Png => self.image.png(),
             Format::Jpeg(quality) => self.image.jpeg(quality),
             Format::Qoi => (self.image.pixels())
@@ -37,6 +37,8 @@ impl Task for Encode {
         if file.is_empty() {
             return Err(error(format!("{width} by {height} pixels is too large for this format")));
         }
+        // It lives on in JavaScript, which only sees its length and not the room it was given.
+        file.shrink_to_fit();
         Ok(file)
     }
 

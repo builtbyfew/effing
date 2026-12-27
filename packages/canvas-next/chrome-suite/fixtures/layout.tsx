@@ -772,6 +772,25 @@ const layout: FixtureGroup = {
       </div>,
     ),
     page(
+      "white space between boxes, which is only kept in a line of text",
+      [240, 150],
+      <div style={{ whiteSpace: "pre", fontSize: 15 }}>
+        {boxes(box(40, 20))}
+        {"\n  "}
+        <div style={{ display: "flex", gap: 10, background: "#eee" }}>
+          {" "}
+          {words(["one", "two"])}
+          {"\n  "}
+          {words(["three"])}
+        </div>
+        <div style={{ display: "grid", background: "#ddd" }}>
+          {"  "}
+          {words(["four"])}
+          {"\n"}
+        </div>
+      </div>,
+    ),
+    page(
       "table with borders and a cell across columns",
       [240, 120],
       <table style={{ borderCollapse: "collapse", fontSize: 15 }}>

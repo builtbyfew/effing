@@ -499,6 +499,23 @@ const svg: FixtureGroup = {
       </svg>,
       { fonts: [REGULAR] },
     ),
+    page(
+      "sizes in attributes, also in units of the page",
+      [200, 100],
+      <div style={{ display: "flex", gap: 10, padding: 10 }}>
+        {["25vw", "40", "0", "2em"].map((width) => (
+          <svg
+            key={width}
+            width={width}
+            height="50vh"
+            viewBox="0 0 10 10"
+            style={{ background: "#ffb703" }}
+          >
+            <circle cx={5} cy={5} r={5} fill="#457b9d" />
+          </svg>
+        ))}
+      </div>,
+    ),
   ],
 };
 

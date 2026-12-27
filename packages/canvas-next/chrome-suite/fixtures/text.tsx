@@ -156,6 +156,10 @@ const group: FixtureGroup = {
       "€\u00a01.250.000 for\u200bthis\u200bone",
       { width: 70 },
     ),
+    text(
+      "separators of lines and paragraphs",
+      "First\u2028second line\u2029and third",
+    ),
     text("balanced lines", "A garden that catches the sun until late", {
       textWrap: "balance",
     }),
@@ -414,6 +418,13 @@ const group: FixtureGroup = {
       { direction: "rtl", fontSize: 26 },
       undefined,
       [ARABIC, ...SANS_FACES],
+    ),
+    text(
+      "Hebrew, not wrapped at its hyphens",
+      "בית\u05beספר תל-אביב מרכז\u00adהעיר",
+      { direction: "rtl", fontSize: 26, width: 120 },
+      [240, 170],
+      [HEBREW, ...SANS_FACES],
     ),
     text(
       "Japanese, wrapped between characters",

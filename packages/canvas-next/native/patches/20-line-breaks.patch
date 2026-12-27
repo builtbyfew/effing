@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 18:29:27 +0000
+Subject: [PATCH] Break lines after separators, and after hyphens between
+ Hebrew letters
+
+U+2028 and U+2029 are spaces in CSS that a line can break after.
+
+diff --git a/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs b/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs
+index 93f0f23d..9e30d6d7 100644
+--- a/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs
++++ b/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs
+@@ -301,20 +301,17 @@ fn queue_characters(
+ /// Blink's `HarfBuzzFace` callbacks.
+ impl FontFuncs for SimpleFontData {
+   fn nominal_glyph(&self, font: &ShaperFont, codepoint: u32) -> Option<GlyphId> {
+-    let glyph = |codepoint| {
+-      self
+-        .face
+-        .covers(codepoint)
+-        .then(|| font.default_nominal_glyph(codepoint))
+-        .flatten()
++    // Blank in a browser, whatever glyph the font has.
++    let codepoint = match char::from_u32(codepoint) {
++      Some(character) if is_separator(character) => u32::from(' '),
++      _ => codepoint,
+     };
+ 
+-    // Fonts leave these out, and a browser finds a blank glyph for them in a system font.
+-    glyph(codepoint).or_else(|| {
+-      char::from_u32(codepoint)
+-        .filter(|&character| is_separator(character))
+-        .and_then(|_| glyph(u32::from(' ')))
+-    })
++    self
++      .face
++      .covers(codepoint)
++      .then(|| font.default_nominal_glyph(codepoint))
++      .flatten()
+   }
+ 
+   fn variation_glyph(&self, font: &ShaperFont, codepoint: u32, selector: u32) -> Option<GlyphId> {
+diff --git a/takumi-core/src/text/line_break_iterator.rs b/takumi-core/src/text/line_break_iterator.rs
+index 8ca29ea2..31ca7ebd 100644
+--- a/takumi-core/src/text/line_break_iterator.rs
++++ b/takumi-core/src/text/line_break_iterator.rs
+@@ -3,16 +3,27 @@
+ 
+ use std::{ops::RangeInclusive, rc::Rc};
+ 
++use icu_properties::props::Script;
+ use icu_segmenter::{
+   LineSegmenter,
+   options::{LineBreakOptions, LineBreakStrictness as IcuStrictness, LineBreakWordOption},
+ };
+ 
+ use crate::text::{
+-  character::{SOFT_HYPHEN, is_mandatory_break},
++  character::{SOFT_HYPHEN, is_mandatory_break, is_separator, script},
+   segmenter::grapheme_boundaries,
+ };
+ 
++/// The hyphens a line can break after between Hebrew letters: LB21a of UAX #14 since Unicode 16,
++/// which the segmenter does not have yet.
++fn is_hyphen(c: char) -> bool {
++  matches!(c, '-' | SOFT_HYPHEN | '\u{5BE}' | '\u{2010}')
++}
++
++fn is_hebrew(c: char) -> bool {
++  script(c) == Script::Hebrew && c.is_alphabetic()
++}
++
+ /// Whether a line breaks between two ASCII characters where a table overrides UAX #14.
+ struct AsciiLineBreakTable {
+   /// For each `before` character, a bit for each `after` character the table overrides.
+@@ -253,10 +264,16 @@ impl<'a> LineBreakIterator<'a> {
+           && previous.is_some_and(|(previous, _)| matches!(previous, ' ' | '\t' | '\u{3000}'));
+ 
+         // UAX #14 LB4-LB6: no soft wrap opportunity next to a mandatory break, which breaks on its
+-        // own.
++        // own. A line or paragraph separator is only a space that a line may break after in CSS.
+         breakable[position] = match previous {
++          Some((before, _)) if is_separator(before) && !is_mandatory_break(character) => true,
+           Some((before, _)) if is_mandatory_break(before) || is_mandatory_break(character) => false,
+           Some((SOFT_HYPHEN, _)) if disable_soft_hyphen => false,
++          Some((before, Some(before_before)))
++            if is_hyphen(before) && is_hebrew(before_before) && is_hebrew(character) =>
++          {
++            true
++          }
+           Some((before, before_before)) => {
+             line_break_override(before_before, before, character).unwrap_or_else(|| {
+               if !segmented {

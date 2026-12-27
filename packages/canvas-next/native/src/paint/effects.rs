@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     fonts::Fonts,
-    skia::{BlendMode, Filter, Layer, Point, Spread, filter},
+    skia::{BlendMode, Filter, Layer, Path, Point, Spread, filter},
 };
 
 impl<'a> Painter<'a, '_> {
@@ -34,7 +34,7 @@ impl<'a> Painter<'a, '_> {
             self.canvas.clip(&clip.into());
         }
 
-        let filter = filter(&effects.filters);
+        let filter = filter(&effects.filters, SharedPtr::null());
         let opacity = effects.opacity;
         let blend = blend_mode(&effects.blend_mode);
         if effects.filters.is_empty() {
@@ -74,15 +74,20 @@ impl<'a> Painter<'a, '_> {
 
     /// Filters what is below a box, in the shape of the box.
     fn filter_backdrop(&mut self, node: usize, effects: &Effects) {
+        let clip = effects.backdrop_clip.as_ref().map(Path::from);
+        // Past its edges the box sees itself mirrored, not what is next to it.
+        let below = clip.as_ref().map_or_else(SharedPtr::null, |clip| {
+            filter::crop(&clip.bounds(), Spread::Reflect, &SharedPtr::null())
+        });
         let layer = Layer {
             opacity: effects.opacity,
-            backdrop: filter(&effects.backdrop_filters),
+            backdrop: filter(&effects.backdrop_filters, below),
             ..Layer::default()
         };
 
         self.canvas.save();
-        if let Some(clip) = &effects.backdrop_clip {
-            self.canvas.clip(&clip.into());
+        if let Some(clip) = &clip {
+            self.canvas.clip(clip);
         }
         self.canvas.begin_layer(&layer);
         self.mask(node, effects);
@@ -103,9 +108,10 @@ impl<'a> Painter<'a, '_> {
     }
 }
 
-/// A list of CSS filters as one, each applied to what the one before it gives.
-fn filter(filters: &[PaintFilter]) -> SharedPtr<Filter> {
-    filters.iter().fold(SharedPtr::null(), |input, one| match one {
+/// A list of CSS filters as one, each applied to what the one before it gives and the first to
+/// `input`.
+fn filter(filters: &[PaintFilter], input: SharedPtr<Filter>) -> SharedPtr<Filter> {
+    filters.iter().fold(input, |input, one| match one {
         PaintFilter::Blur { radius } => filter::blur(*radius, *radius, Spread::Decal, &input),
         PaintFilter::ColorMatrix { matrix } => {
             let matrix = matrix.as_slice().try_into().expect("four rows of five");
@@ -124,7 +130,7 @@ fn filter(filters: &[PaintFilter]) -> SharedPtr<Filter> {
 pub fn css_filter(value: &str, fonts: &Fonts) -> Option<SharedPtr<Filter>> {
     let filters = Filters::from_css_str(value).ok()?;
     let filters = PaintFilter::chain(&filters, Size::default(), &fonts.context(Point::default()));
-    unknown(&filters).is_none().then(|| filter(&filters))
+    unknown(&filters).is_none().then(|| filter(&filters, SharedPtr::null()))
 }
 
 /// A filter in a document that can't be drawn: one of an SVG that is somewhere else.

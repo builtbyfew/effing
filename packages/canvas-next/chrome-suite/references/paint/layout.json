@@ -293,6 +293,39 @@
   ],
   "lines": []
  },
+ "a few pixels as a large background, once and repeated": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
  "background origin and clip": {
   "boxes": [
    {
@@ -1111,6 +1144,60 @@
   ],
   "lines": []
  },
+ "more clip paths": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 620,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 6",
+    "x": 420,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 7",
+    "x": 520,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
  "masks": {
   "boxes": [
    {
@@ -1280,6 +1367,32 @@
     "y": 50,
     "width": 180,
     "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "a blur that ends at the edges of its box and of the page": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 220,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 75,
+    "y": 10,
+    "width": 90,
+    "height": 45
+   },
+   {
+    "name": "<div> 3",
+    "x": 145,
+    "y": 65,
+    "width": 75,
+    "height": 55
    }
   ],
   "lines": []

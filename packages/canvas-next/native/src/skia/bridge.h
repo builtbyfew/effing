@@ -179,7 +179,7 @@ std::shared_ptr<Filter> shift(Point by, Input input);
 std::shared_ptr<Filter> convolve(const Kernel& kernel, const Rect& area, Input input);
 std::shared_ptr<Filter> light(const Lighting& lighting, Input input);
 std::shared_ptr<Filter> tile(const Rect& from, const Rect& to, Input input);
-std::shared_ptr<Filter> crop(const Rect& to, Input input);
+std::shared_ptr<Filter> crop(const Rect& to, Spread edge, Input input);
 std::shared_ptr<Filter> shader_filter(const Shader& shader);
 std::shared_ptr<Filter> picture_filter(const Picture& picture);
 

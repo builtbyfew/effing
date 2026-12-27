@@ -56,7 +56,7 @@ impl<'a> Painter<'a, '_> {
         let flat = self.canvas.matrix().is_affine();
         if flat
             && to.contains(&path.bounds())
-            && let Some(shader) = self.shader(image, to, sampling, Spread::Pad)
+            && let Some(shader) = self.shader(image, to, sampling, [Spread::Pad; 2])
         {
             self.canvas.draw(path, &Some(shader).into());
         } else {
@@ -91,7 +91,7 @@ impl<'a> Painter<'a, '_> {
             self.fill_with_tile(path, tiles.paint, &tile);
         } else if let Some((first, all)) = tiles.without_gaps() {
             self.clip_to(&all, &bounds);
-            let shader = self.tile_shader(tiles.paint, &first);
+            let shader = self.tile_shader(tiles.paint, &first, tiles.spread());
             self.canvas.draw(path, &shader.into());
         } else {
             self.canvas.clip(path);
@@ -125,10 +125,15 @@ impl<'a> Painter<'a, '_> {
         self.canvas.restore();
     }
 
-    /// A paint that is repeated from `tile` on.
-    fn tile_shader(&mut self, paint: &CssPaint, tile: &Rect) -> Option<SharedPtr<Shader>> {
+    /// A paint that goes on from `tile` as `spread` says.
+    fn tile_shader(
+        &mut self,
+        paint: &CssPaint,
+        tile: &Rect,
+        spread: [Spread; 2],
+    ) -> Option<SharedPtr<Shader>> {
         if let CssPaint::Image { image, sampling } = paint
-            && let Some(shader) = self.shader(image, tile, *sampling, Spread::Repeat)
+            && let Some(shader) = self.shader(image, tile, *sampling, spread)
         {
             return Some(shader);
         }
@@ -148,11 +153,11 @@ impl<'a> Painter<'a, '_> {
         image: &ImageSource,
         to: &Rect,
         sampling: CssSampling,
-        spread: Spread,
+        [across, down]: [Spread; 2],
     ) -> Option<SharedPtr<Shader>> {
         let bitmap = self.bitmap(image)?;
         let size = Point::new(bitmap.width() as f32, bitmap.height() as f32);
-        bitmap.shader(spread, spread, sampling.into(), &stretched(size, to))
+        bitmap.shader(across, down, sampling.into(), &stretched(size, to))
     }
 
     /// What `how` covers of a path: its inside or its stroke.
@@ -205,6 +210,15 @@ impl Tiles<'_> {
             ([x], [y]) => Some(self.at(*x, *y)),
             _ => None,
         }
+    }
+
+    /// How the tile goes on across and down. Where there is only one, its edges don't mix with the
+    /// ones opposite when it is stretched.
+    fn spread(&self) -> [Spread; 2] {
+        [self.x, self.y].map(|starts| match starts {
+            [_] => Spread::Pad,
+            _ => Spread::Repeat,
+        })
     }
 
     /// The first tile and the area of all, when each tile starts where the one before it ends.

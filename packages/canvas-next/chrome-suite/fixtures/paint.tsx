@@ -146,6 +146,14 @@ const paint: FixtureGroup = {
       })),
     ),
     swatches(
+      "a few pixels as a large background, once and repeated",
+      [
+        "center / contain no-repeat",
+        "10px 10px / 60px 60px repeat-x",
+        "10px 10px / 60px 60px",
+      ].map((rest) => ({ background: `${url(IMAGES.pixels)} ${rest}, #ddd` })),
+    ),
+    swatches(
       "background origin and clip",
       (["border-box", "padding-box", "content-box"] as const).map((area) => ({
         border: "10px solid rgba(29, 53, 87, 0.4)",
@@ -379,6 +387,23 @@ const paint: FixtureGroup = {
       ].map((clipPath) => ({ clipPath, background: STRIPES })),
     ),
     swatches(
+      "more clip paths",
+      [
+        "rect(10px 70px 90% 5px round 12px)",
+        "xywh(10% 20px 60px 50% round 50% 0)",
+        "shape(from 0 0, hline to 100%, vline by 50px, curve to 0 100% with 50% 30%, close)",
+        "shape(evenodd from 40px 0, arc to 40px 80px of 40px, arc to 40px 0 of 40px, move to 20px 20px, line by 40px 0, line by 0 40px, line by -40px 0, close)",
+        "circle(50%) content-box",
+        "border-box",
+      ].map((clipPath) => ({
+        clipPath,
+        background: STRIPES,
+        border: "6px solid #1d3557",
+        padding: "4px 14px",
+        borderRadius: 20,
+      })),
+    ),
+    swatches(
       "masks",
       [
         { maskImage: "linear-gradient(#000, transparent)" },
@@ -449,6 +474,31 @@ const paint: FixtureGroup = {
             background: "rgba(255, 255, 255, 0.3)",
           }}
         />
+      </div>,
+    ),
+    page(
+      "a blur that ends at the edges of its box and of the page",
+      [220, 120],
+      <div
+        style={{
+          height: 120,
+          background:
+            "linear-gradient(90deg, #1d3557 0 70px, #ffb703 0 150px, #e63946 0)",
+        }}
+      >
+        {[
+          { left: 75, top: 10, width: 90, height: 45 },
+          { left: 145, top: 65, width: 75, height: 55 },
+        ].map((place) => (
+          <div
+            key={place.left}
+            style={{
+              position: "absolute",
+              backdropFilter: "blur(10px)",
+              ...place,
+            }}
+          />
+        ))}
       </div>,
     ),
     page(

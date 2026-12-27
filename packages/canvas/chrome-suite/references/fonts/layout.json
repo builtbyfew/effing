@@ -1,0 +1,776 @@
+{
+  "the nearest weight, up from 600 and down from 500": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 170
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 4",
+        "x": 10,
+        "y": 70,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 5",
+        "x": 10,
+        "y": 100,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 6",
+        "x": 10,
+        "y": 130,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 166.31,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 42,
+        "width": 166.31,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 72,
+        "width": 166.31,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 102,
+        "width": 180.92,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 132,
+        "width": 180.92,
+        "height": 25
+      }
+    ]
+  },
+  "only a bold face": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 110
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 4",
+        "x": 10,
+        "y": 70,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 180.92,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 42,
+        "width": 180.92,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 72,
+        "width": 180.92,
+        "height": 25
+      }
+    ]
+  },
+  "bold made from a regular face": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 80
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 166.31,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 42,
+        "width": 166.31,
+        "height": 25
+      }
+    ]
+  },
+  "italic made from an upright face": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 80
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 166.31,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 42,
+        "width": 166.31,
+        "height": 25
+      }
+    ]
+  },
+  "no made-up bold when it is turned off": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 50
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 166.31,
+        "height": 25
+      }
+    ]
+  },
+  "an italic face, and bold italic made from it": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 80
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 166.31,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 42,
+        "width": 166.31,
+        "height": 25
+      }
+    ]
+  },
+  "a variable font at five weights": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 170
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 4",
+        "x": 10,
+        "y": 70,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 5",
+        "x": 10,
+        "y": 100,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 6",
+        "x": 10,
+        "y": 130,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 10,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 40,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 70,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 100,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 130,
+        "width": 198.05,
+        "height": 29
+      }
+    ]
+  },
+  "a variable font beyond its range": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 50
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 10,
+        "width": 198.05,
+        "height": 29
+      }
+    ]
+  },
+  "a variable font limited to a range": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 140
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 4",
+        "x": 10,
+        "y": 70,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 5",
+        "x": 10,
+        "y": 100,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 10,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 40,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 70,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 100,
+        "width": 198.05,
+        "height": 29
+      }
+    ]
+  },
+  "variation settings": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 80
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 10,
+        "width": 198.05,
+        "height": 29
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 40,
+        "width": 198.05,
+        "height": 29
+      }
+    ]
+  },
+  "faces given weights their files don't have": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 80
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 180.92,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 42,
+        "width": 166.31,
+        "height": 25
+      }
+    ]
+  },
+  "faces without a weight or style": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 80
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 40,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 12,
+        "width": 166.31,
+        "height": 25
+      },
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 42,
+        "width": 166.31,
+        "height": 25
+      }
+    ]
+  },
+  "the first family that is there": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 50
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 30
+      }
+    ],
+    "lines": [
+      {
+        "text": "Hamburgefonstiv",
+        "x": 10,
+        "y": 9,
+        "width": 191.08,
+        "height": 31
+      }
+    ]
+  },
+  "characters the first font lacks come from the next": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 280,
+        "height": 59
+      }
+    ],
+    "lines": [
+      {
+        "text": "Aé Ω ß בית € 5",
+        "x": 10,
+        "y": 11,
+        "width": 172.66,
+        "height": 36
+      }
+    ]
+  },
+  "one family split by unicode range": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 119
+      }
+    ],
+    "lines": [
+      {
+        "text": "Letters",
+        "x": 10,
+        "y": 10,
+        "width": 79.5,
+        "height": 30
+      },
+      {
+        "text": "0123456789",
+        "x": 10,
+        "y": 44,
+        "width": 156.03,
+        "height": 30
+      },
+      {
+        "text": "mixed4you",
+        "x": 10,
+        "y": 78,
+        "width": 126.89,
+        "height": 30
+      }
+    ]
+  },
+  "OpenType features": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 113
+      },
+      {
+        "name": "<div> 2",
+        "x": 10,
+        "y": 10,
+        "width": 240,
+        "height": 31
+      },
+      {
+        "name": "<div> 3",
+        "x": 10,
+        "y": 41,
+        "width": 240,
+        "height": 31
+      },
+      {
+        "name": "<div> 4",
+        "x": 10,
+        "y": 72,
+        "width": 240,
+        "height": 31
+      }
+    ],
+    "lines": [
+      {
+        "text": "AVATAR To. We",
+        "x": 10,
+        "y": 10,
+        "width": 183.5,
+        "height": 30
+      },
+      {
+        "text": "AVATAR To. We",
+        "x": 10,
+        "y": 41,
+        "width": 195.05,
+        "height": 30
+      },
+      {
+        "text": "AVATAR fi fl",
+        "x": 10,
+        "y": 72,
+        "width": 144.48,
+        "height": 30
+      }
+    ]
+  },
+  "the font shorthand and relative sizes": {
+    "boxes": [
+      {
+        "name": "<div> 1",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 100
+      }
+    ],
+    "lines": [
+      {
+        "text": "Shorthand ",
+        "x": 10,
+        "y": 26,
+        "width": 97.86,
+        "height": 22
+      },
+      {
+        "text": "1.5em",
+        "x": 107.86,
+        "y": 17,
+        "width": 83.39,
+        "height": 33
+      },
+      {
+        "text": " ",
+        "x": 191.25,
+        "y": 26,
+        "width": 5.56,
+        "height": 22
+      },
+      {
+        "text": "0.75rem",
+        "x": 196.81,
+        "y": 33,
+        "width": 44.03,
+        "height": 14
+      },
+      {
+        "text": "80%",
+        "x": 10,
+        "y": 67,
+        "width": 32.03,
+        "height": 17
+      }
+    ]
+  }
+}

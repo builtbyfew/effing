@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { centreOf, layoutDifferences, pixelDifference } from "./compare.ts";
+import type { Layout } from "./compare.ts";
+import { shrink } from "./pictures.ts";
+import type { Picture } from "./pictures.ts";
+
+/** A picture of 10x10 pixels, each of the colour `at` gives. */
+function picture(at: (x: number, y: number) => number[]): Picture {
+  const data = new Uint8ClampedArray(400);
+  for (let i = 0; i < 100; i++) data.set(at(i % 10, Math.floor(i / 10)), i * 4);
+  return { width: 10, height: 10, data };
+}
+const red = [255, 0, 0, 255];
+const nothing = [0, 0, 0, 0];
+
+describe("pixelDifference", () => {
+  it("counts the pixels that visibly differ", () => {
+    const dot = picture((x, y) => (x === 3 && y === 4 ? red : nothing));
+    expect(
+      pixelDifference(
+        dot,
+        picture(() => nothing),
+      ),
+    ).toBe(1);
+    expect(pixelDifference(dot, dot)).toBe(0);
+  });
+
+  it("passes over what can't be seen", () => {
+    const greys = [100, 120].map((c) => picture(() => [c, c, c, 255]));
+    expect(pixelDifference(greys[0]!, greys[1]!)).toBe(0);
+    // The colour of a pixel that is all but transparent.
+    const faint = [0, 255].map((c) => picture(() => [c, c, c, 10]));
+    expect(pixelDifference(faint[0]!, faint[1]!)).toBe(0);
+  });
+
+  it("takes pictures of different sizes as all different", () => {
+    const small = { width: 1, height: 1, data: new Uint8ClampedArray(4) };
+    expect(
+      pixelDifference(
+        small,
+        picture(() => nothing),
+      ),
+    ).toBe(100);
+  });
+});
+
+describe("layoutDifferences", () => {
+  const chrome: Layout = {
+    boxes: [{ name: "<div> 1", x: 0, y: 0, width: 100, height: 40 }],
+    lines: [{ text: "one two", x: 10, y: 10, width: 60, height: 20 }],
+  };
+
+  it("allows a fraction of a pixel, and boxes that Chrome has no element for", () => {
+    expect(
+      layoutDifferences(chrome, {
+        boxes: [
+          { name: "", x: 5, y: 5, width: 5, height: 5 },
+          { name: "", x: 0.3, y: 0, width: 100, height: 40.2 },
+        ],
+        lines: [{ text: "one two", x: 10.1, y: 9.7, width: 60, height: 20 }],
+      }),
+    ).toEqual([]);
+  });
+
+  it("names what is elsewhere, and what is missing", () => {
+    expect(
+      layoutDifferences(chrome, {
+        boxes: [{ name: "", x: 0, y: 0, width: 100, height: 41 }],
+        lines: [],
+      }),
+    ).toEqual([
+      "<div> 1 is at 0.0,0.0 100.0x41.0, not 0.0,0.0 100.0x40.0",
+      '"one two" is missing',
+    ]);
+  });
+
+  it("allows a line in pieces that start and end where Chrome's does", () => {
+    const pieces = (end: number) =>
+      layoutDifferences(chrome, {
+        boxes: chrome.boxes,
+        lines: [
+          { text: "one ", x: 10, y: 10, width: 30, height: 20 },
+          { text: "two", x: 40, y: 10, width: end - 40, height: 20 },
+        ],
+      });
+    expect(pieces(70)).toEqual([]);
+    expect(pieces(75)).toHaveLength(1);
+  });
+});
+
+describe("centreOf", () => {
+  it("weighs each pixel by its opacity", () => {
+    const { x, y } = centreOf(
+      picture((x, y) =>
+        y !== 2
+          ? nothing
+          : x === 0
+            ? [0, 0, 0, 200]
+            : x === 4
+              ? [0, 0, 0, 50]
+              : nothing,
+      ),
+    );
+    expect(x).toBeCloseTo(0.5 + 4 * 0.2);
+    expect(y).toBeCloseTo(2.5);
+  });
+});
+
+describe("shrink", () => {
+  it("takes the mean of the pixels, without the colour of clear ones", () => {
+    const { width, height, data } = shrink(
+      picture((x) => (x % 2 === 0 ? red : [0, 255, 0, 0])),
+      2,
+    );
+    expect([width, height]).toEqual([5, 5]);
+    expect([...data.slice(0, 4)]).toEqual([255, 0, 0, 128]);
+  });
+});

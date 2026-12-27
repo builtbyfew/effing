@@ -1,0 +1,58 @@
+# Chrome suite
+
+What `@effing/canvas` should draw, according to Chrome. Each fixture is a piece of JSX or a drawing on a 2D context. Chrome draws it, that picture is checked in, and a canvas passes when it draws the same.
+
+It is written for the next version of the canvas, which has Chrome as its target, and knows nothing of how a canvas works. Today's canvas has layout defaults of its own and isn't held to it: [`comparison/`](../comparison/README.md) tests that one.
+
+## Scoring a canvas
+
+```sh
+pnpm --filter @effing/canvas chrome:score                   # today's canvas, every group
+pnpm --filter @effing/canvas chrome:score text "canvas 2d"  # some groups
+pnpm --filter @effing/canvas chrome:score --canvas=path.ts  # another canvas, by its path from here (packages/canvas)
+```
+
+It prints how many fixtures pass and what is wrong with the others, and writes a page to `chrome-suite/report/` with Chrome's picture, the canvas's and their difference next to each other.
+
+A canvas is a module like [`canvases/today.ts`](./canvases/today.ts), whose default export is a `CanvasUnderTest`.
+
+## What is compared
+
+- **Places.** Every box and line of text must be within 0.5px of where Chrome puts it, if the canvas can say where it puts them (`measure`).
+- **Pixels.** At most 0.5% of a picture's pixels may visibly differ.
+
+Two kinds of fixture don't have Chrome as their reference:
+
+- **Motion.** Something that moves by a fraction of a pixel each frame must stay within 0.2px of its path. Chrome puts text on whole pixels, which jitters in a video.
+- **Errors.** A font or character that isn't given must be an error that names it, where Chrome uses a font of the system.
+
+A canvas lists what it does differently as its `known` differences, each with the reason and how far off it may be. A difference that is gone fails too, so the list only gets shorter.
+
+## References
+
+The files in `references/` are made by one version of Chrome on Linux, as pictures of text differ between versions and platforms. CI makes them again and fails if they aren't the same.
+
+```sh
+pnpm --filter @effing/canvas chrome:install             # that Chrome, in node_modules
+pnpm --filter @effing/canvas chrome:references          # makes all of them
+pnpm --filter @effing/canvas chrome:references text     # makes one group
+pnpm --filter @effing/canvas chrome:references --check  # what CI does
+```
+
+To move to another Chrome, change its version in the `chrome:install` script and in `chrome.ts`, make the references again and look at what changed.
+
+The page Chrome gets has the fonts of the fixture and a body of its size without margins. Everything else is the browser's default. Two things are set to suit video:
+
+- Letters keep their own shape and width (`--font-render-hinting=none`), as on a phone or a Mac. Chrome on Linux fits them to whole pixels otherwise.
+- A page in 3D is drawn at four times its size and then made smaller, as Chrome turns a picture of the page and blurs it.
+
+## Adding a fixture
+
+Add it to its group in `fixtures/`, make the references of that group, look at the new picture, and commit both.
+
+- `page` takes JSX, `drawing` a function that draws on a 2D context, `motion` something that moves and `failing` something that must be an error.
+- A `drawing` also runs in Chrome's page, from its source text, so it can only use its arguments.
+- Keep it small and about one thing, and name it after what it shows.
+- Use the fonts in `fonts.ts` and the pictures in `IMAGES`. A page that needs a character they don't have is refused.
+
+Emoji aren't covered yet.

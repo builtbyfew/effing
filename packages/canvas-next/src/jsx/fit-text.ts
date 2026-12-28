@@ -36,6 +36,9 @@ export function findLargestUsableFontSize(options: FitTextOptions): number {
     );
   }
 
+  // Also when there is nothing to pick from: it fails on a missing character.
+  if (!fitsAt(fits, options)) return fits;
+
   while (tooLarge - fits > 1) {
     const size = Math.floor((fits + tooLarge) / 2);
     if (fitsAt(size, options)) fits = size;

@@ -679,4 +679,16 @@ describe("findLargestUsableFontSize", () => {
     const large = { ...box, fonts, maxFontSize: 12.5 };
     expect(findLargestUsableFontSize(large)).toBe(12);
   });
+
+  it("fails on a missing font or character, also with one size", () => {
+    const one = { ...box, fonts, minFontSize: 24, maxFontSize: 24 };
+    expect(findLargestUsableFontSize(one)).toBe(24);
+    const style = { fontFamily: "Helvetica" };
+    expect(() => findLargestUsableFontSize({ ...one, style })).toThrow(
+      "Helvetica",
+    );
+    expect(() => findLargestUsableFontSize({ ...one, text: "家" })).toThrow(
+      "家",
+    );
+  });
 });

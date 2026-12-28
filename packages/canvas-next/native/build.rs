@@ -45,7 +45,8 @@ fn main() {
     }
     println!("cargo:rustc-link-search={}", library.display());
     println!("cargo:rustc-link-lib=static=skia");
-    if target.contains("apple") {
+    // Only code that a release leaves out needs it, and it isn't there to link to but on a Mac.
+    if target.contains("apple") && cfg!(target_os = "macos") {
         println!("cargo:rustc-link-lib=framework=ApplicationServices");
     }
 

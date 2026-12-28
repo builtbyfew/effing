@@ -37,6 +37,11 @@ const SKIA = {
 interface Target {
   /** The oldest glibc that it is to run on. */
   glibc?: string;
+  /**
+   * The oldest macOS. Zig has the addon share a few things with the C++ library
+   * of the system, which that of macOS 11 is too old for.
+   */
+  macos?: string;
   library: string;
   sha256: string;
 }
@@ -61,6 +66,7 @@ const TARGETS: Record<string, Target> = {
     sha256: "e69d49fca2cb936bd9b8eb04b5ad06384d1bb63c89c186c5cd507749d5c31669",
   },
   "aarch64-apple-darwin": {
+    macos: "12.0",
     library: "libskia-darwin-aarch64.a",
     sha256: "6e18654cf71c7c25d080f5c829b15faf96522938ef09f7f9ebc67a2428c15549",
   },
@@ -120,12 +126,13 @@ async function fetchSkiaLibrary(
   });
 }
 
-function compile(name: string, { glibc }: Target, release: boolean) {
+function compile(name: string, { glibc, macos }: Target, release: boolean) {
   const args = ["build", "--platform"];
   if (release) args.push("--release");
-  // Zig's compiler knows every Linux, and its C++ library is the one that
-  // this Skia was compiled with.
-  if (name.includes("linux")) args.push("--cross-compile");
+  // Zig's compiler knows every Linux, and macOS for who has no Mac, and has
+  // libc++, the C++ library that this Skia was compiled with.
+  if (!macos || process.platform !== "darwin") args.push("--cross-compile");
+  if (macos) process.env.MACOSX_DEPLOYMENT_TARGET = macos;
   args.push("--target", glibc ? `${name}.${glibc}` : name);
   run("napi", args, HERE);
 }

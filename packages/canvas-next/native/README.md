@@ -28,9 +28,17 @@ pnpm compile                                 # for this machine
 pnpm compile --release --target=aarch64-unknown-linux-musl
 ```
 
-It takes Node.js 22.18 or later, [Rust](https://rustup.rs) and, on Linux, Zig, whose C++ compiler can compile for any Linux from any other. The first time, [`compile.mts`](./compile.mts) fetches Takumi's source and a compiled Skia into `third-party/`, each pinned there: Skia takes hours to compile, and the one that `@napi-rs/canvas` publishes suits us as it is.
+It takes Node.js 22.18 or later, [Rust](https://rustup.rs) and, on Linux, Zig, whose C++ compiler can compile for macOS and for any other Linux. The first time, [`compile.mts`](./compile.mts) fetches Takumi's source and a compiled Skia into `third-party/`, each pinned there: Skia takes hours to compile, and the one that `@napi-rs/canvas` publishes suits us as it is.
 
-There are builds for Linux on x64 and arm64, with glibc 2.28 or later and with musl (Alpine), and for macOS on arm64.
+There are builds for Linux on x64 and arm64, with glibc 2.28 or later and with musl (Alpine), and for macOS 12 or later on arm64.
+
+CI compiles all of them on Linux, for want of Macs, and tests the one for macOS only once a change is on `main`. Compiled on Linux, only a `--release` works on a Mac. To try it on a Mac before that, take it from the run of CI and leave out the compiling:
+
+```sh
+gh run download <run> --name canvas-aarch64-apple-darwin --dir packages/canvas-next/native
+pnpm --filter @effing/canvas-next test:integration
+pnpm --filter @effing/canvas-next chrome:score --canvas=chrome-suite/effing-canvas.ts
+```
 
 ## The changes to Takumi
 

@@ -109,6 +109,6 @@ What was skipped or guessed before is now an error that says what is wrong, and 
 
 ## 5. Compare
 
-Render everything again and compare it with the pictures of step 0. An annie is a TAR of frames, often QOI: `ffmpeg -c:v qoi -i <frame> frame.png` turns one into a PNG to look at. For a layout that is off, look at step 3 first: nearly always, an element was a flex box, had its padding inside its width, or was what an absolute position was relative to.
+Render everything again and compare it with the pictures of step 0. An annie is a TAR of frames, often QOI: `ffmpeg -i <frame> frame.png` turns one into a PNG to look at. For a layout that is off, look at step 3 first: nearly always, an element was a flex box, had its padding inside its width, or was what an absolute position was relative to.
 
 Small differences are to be expected: letters are up to a pixel from where they were, and blurs and shadows are Chrome's. When in doubt whether the new picture is right, open the same markup in Chrome. If that looks different, it is a bug, and we would like to [hear of it](https://github.com/builtbyfew/effing/issues).

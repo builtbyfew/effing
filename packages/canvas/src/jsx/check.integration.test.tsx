@@ -70,6 +70,14 @@ describe("who listens to how texts are placed", () => {
     const canvas = createCanvas(300, 100, { fonts });
     await renderReactElement(canvas.getContext("2d"), <div>Hi</div>);
   });
+
+  it("hears of a text without an element around it", async () => {
+    const texts: CheckedText[] = [];
+    listeners[LISTENER] = () => (found: CheckedText[]) => texts.push(...found);
+    const canvas = createCanvas(300, 100, { fonts });
+    await renderReactElement(canvas.getContext("2d"), <>Hi</>);
+    expect(texts).toMatchObject([{ text: "Hi", status: "clean" }]);
+  });
 });
 
 describe("a text that is where it should be", () => {

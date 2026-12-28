@@ -3,24 +3,28 @@ name: Canvas
 on:
   pull_request:
     paths: &paths
-      - "packages/canvas-next/**"
+      - "packages/canvas/**"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - ".github/actions/canvas-addon/**"
       - ".github/workflows/canvas.yml"
   push:
     branches:
       - main
     paths: *paths
+  # On main: publishes the addon, see packages/canvas/native/README.md.
+  workflow_dispatch:
 
 concurrency:
-  # On main each push has a group of its own, as a Mac may only come after the next push.
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  # Only a pull request has runs that a newer one makes pointless: on main, a
+  # Mac may only come after the next push, and publishing isn't to be cut short.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
   TEST: >-
-    pnpm --filter @effing/canvas-next test:integration &&
-    pnpm --filter @effing/canvas-next chrome:score --canvas=chrome-suite/effing-canvas.ts
+    pnpm --filter @effing/canvas test:integration &&
+    pnpm --filter @effing/canvas chrome:score --canvas=chrome-suite/effing-canvas.ts
 
 jobs:
   # Compiles the addon for every platform, only when it changed, and puts the
@@ -54,13 +58,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Look for an addon of the same source
-        id: compiled
-        uses: actions/cache/restore@v4
-        with:
-          path: packages/canvas-next/native/*.node
-          key: canvas-${{ matrix.target }}-${{ hashFiles('packages/canvas-next/native/**', 'pnpm-lock.yaml') }}
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
 
@@ -73,34 +70,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Setup Zig
-        if: steps.compiled.outputs.cache-hit != 'true'
-        run: |
-          python3 -m venv ~/zig
-          ~/zig/bin/pip install --requirement packages/canvas-next/native/requirements.txt
-          echo ~/zig/bin >> "$GITHUB_PATH"
-
-      - name: Compile the addon
-        if: steps.compiled.outputs.cache-hit != 'true'
-        working-directory: packages/canvas-next/native
-        run: |
-          rustup target add ${{ matrix.target }}
-          pnpm compile --release --target=${{ matrix.target }}
-          git diff --exit-code . || (echo "index.js or index.d.ts is stale: run pnpm compile and commit" && exit 1)
-
-      - name: Lint the addon
-        if: matrix.target == 'x86_64-unknown-linux-gnu' && steps.compiled.outputs.cache-hit != 'true'
-        working-directory: packages/canvas-next/native
-        run: |
-          cargo fmt --check
-          cargo clippy -- --deny warnings
-
-      - name: Keep the addon
-        if: steps.compiled.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+      - name: Get the addon
+        uses: ./.github/actions/canvas-addon
         with:
-          path: packages/canvas-next/native/*.node
-          key: ${{ steps.compiled.outputs.cache-primary-key }}
+          target: ${{ matrix.target }}
 
       - name: Test in ${{ matrix.image }}
         if: matrix.image
@@ -112,14 +85,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: canvas-${{ matrix.target }}
-          path: packages/canvas-next/native/*.node
+          path: packages/canvas/native/*.node
 
       - name: Upload what differs from Chrome
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: chrome-suite-${{ matrix.target }}
-          path: packages/canvas-next/chrome-suite/report
+          path: packages/canvas/chrome-suite/report
           if-no-files-found: ignore
 
   # Only once it is merged, as there is often no Mac to be had for a long time.
@@ -153,7 +126,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: canvas-aarch64-apple-darwin
-          path: packages/canvas-next/native
+          path: packages/canvas/native
 
       - name: Test
         run: sh -c "$TEST"
@@ -163,5 +136,46 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: chrome-suite-mac
-          path: packages/canvas-next/chrome-suite/report
+          path: packages/canvas/chrome-suite/report
           if-no-files-found: ignore
+
+  publish:
+    name: Publish the addon
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Trusted Publishing: npm knows this workflow, so there is no token.
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      # Without a cache: what is published is only made of what is pinned.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Upgrade npm for Trusted Publishing
+        # Trusted Publishing needs npm >= 11.5.1; pin to 11.x
+        run: npm install -g npm@11
+
+      - name: Get the addons
+        uses: actions/download-artifact@v4
+        with:
+          pattern: canvas-*
+          path: packages/canvas/native/addons
+
+      - name: Publish
+        working-directory: packages/canvas/native
+        run: npm publish

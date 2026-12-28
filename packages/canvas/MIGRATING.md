@@ -1,0 +1,109 @@
+# Migrating to the canvas of 0.52
+
+`@effing/canvas` 0.52 is a new canvas. It draws JSX and CSS as Chrome does, where the one before had rules of its own, close to those of Satori. So most of the work is to write what the old canvas assumed. This guide is for doing that in an existing project, by hand or with a coding agent.
+
+Everything else in Effing works as before: fns, annies, effies and their URLs.
+
+## 0. Keep pictures of how it was
+
+Do this before you upgrade. Render every image and annie with the old version, and keep the files to compare with:
+
+```bash
+npx --no effing render image my-cover -o before/my-cover.png
+npx --no effing render annie my-title -o before/my-title.tar
+```
+
+Then upgrade all `@effing/*` packages together. The type checker finds most of steps 1 and 2.
+
+## 1. Give fonts to the canvas
+
+Fonts were an option of `renderReactElement` or registered for the whole process, and text could fall back to a font of the machine. Now a canvas has the fonts it is given and no others:
+
+```tsx
+// Before
+import type { FontData } from "@effing/canvas";
+const font: FontData = {
+  name: "Inter",
+  data: await (await fetch(url)).arrayBuffer(),
+  weight: 700,
+  style: "normal",
+};
+const canvas = createCanvas(width, height);
+await renderReactElement(ctx, <Card />, { fonts: [font] });
+
+// After
+import { loadFonts } from "@effing/canvas";
+const fonts = await loadFonts([{ family: "Inter", src: url, weight: 700 }]);
+const canvas = createCanvas(width, height, { fonts });
+await renderReactElement(ctx, <Card />);
+```
+
+- `name` is now `family`, and `data` is `src`: a URL, a path or bytes.
+- Leave out `weight` and `style` to go by the file. A variable font then has all of its weights.
+- Load fonts once, outside of the frames of an annie, and give the same ones to every canvas.
+- The first font is for text that names no family.
+- `registerFont`, `registerFontFromPath`, `registeredFamilies` and `GlobalFonts` are gone.
+
+## 2. Replace what is gone
+
+| Before                                                   | Now                                                                                                                                        |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `findLargestUsableFontSize({ font, lineHeight, … })`     | `findLargestUsableFontSize({ fonts, style: { fontWeight: 700, lineHeight, whiteSpace }, … })`, with the fonts of `loadFonts`               |
+| `canvas.encodeSync(format)`                              | `await canvas.encode(format)`                                                                                                              |
+| `canvas.toBuffer("image/png")`                           | `await canvas.encode("png")`                                                                                                               |
+| `canvas.toDataURL()`                                     | `` `data:image/png;base64,${(await canvas.encode("png")).toString("base64")}` ``                                                           |
+| `encode("webp")`, `encode("avif")`, `encode("gif")`      | Encode a PNG and convert it, with [sharp](https://sharp.pixelplumbing.com) for instance                                                    |
+| Loading GIF or AVIF images                               | Convert them to PNG, JPEG or WebP first                                                                                                    |
+| `canvas.width = …`                                       | Create another canvas                                                                                                                      |
+| `new Image()` with a `src`                               | `await loadImage(source)`                                                                                                                  |
+| `loadLottie`, `renderLottieFrame`                        | Draw it with [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas#lottie-animation), and put it on this canvas with `loadImage(png)` |
+| `Path2D` with `op`, `simplify`, `toSVGString`, `trim` …  | `ctx.clip()` and `ctx.globalCompositeOperation` for most of what `op` did, or make the path before you run it                              |
+| `debug: true` in `renderReactElement`                    | `effing render`, which says which text doesn't fit                                                                                         |
+| The types `SKRSContext2D`, `RenderReactElementOptions`   | `CanvasRenderingContext2D`, `RenderOptions`                                                                                                |
+| The types `FontData`, `FindLargestUsableFontSizeOptions` | `FontSource` to load and `Fonts` once loaded, `FitTextOptions`                                                                             |
+| macOS on Intel, Windows                                  | There is no build for them: use Linux (in Docker or WSL) or a Mac with Apple silicon                                                       |
+
+## 3. Write the CSS that was assumed
+
+The old canvas gave every element the styles below. Now an element has those of Chrome, so what relied on them has to say so.
+
+| Every element had        | Now, as in Chrome                         | What to look for                                                                                                                                                            |
+| ------------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `display: flex`          | `<div>` is a block, `<span>` is in a line | Elements with `flexDirection`, `justifyContent`, `alignItems`, `gap` or `flexWrap`, or with children that were side by side, but without a `display`: add `display: "flex"` |
+| `box-sizing: border-box` | `content-box`                             | Elements with a `padding` or a border and also a `width`, `height`, `minWidth` or the like: add `boxSizing: "border-box"`                                                   |
+| `position: relative`     | `static`                                  | Parents of an element with `position: "absolute"`: add `position: "relative"`. Also siblings that come after such an element and have to be in front of it                  |
+| No margins               | `<p>`, `<h1>`, `<ul>` … have margins      | Use a `<div>`, or add `margin: 0`. Headings are also larger and bold                                                                                                        |
+
+A text or box that was a child of such a flex box is as large as its parent makes it: children of a block are as wide as the block and as high as what is in them, where they used to be as high as the parent and as wide as what is in them.
+
+These are rarer:
+
+- `textBox: "trim-both …"` does nothing on a flex box. Put it on the element that has the text itself, or take `display: "flex"` off a pill that only has text.
+- `backgroundSize: "cover"` or `"contain"` starts at the top left. For the middle, add `backgroundPosition: "center"`.
+- `WebkitTextStroke` is painted over the letters. For a stroke around them, add `paintOrder: "stroke fill"`.
+- An `<svg>`, or an SVG image, keeps its proportions when its box has others. To stretch it, add `preserveAspectRatio="none"` to the `<svg>`. What sticks out of an `<svg>` is cut off, unless it has `overflow: "visible"`.
+- An absolutely positioned `<img>` has its own size, whatever its `inset` is. Add `width: "100%"` and `height: "100%"`.
+- `alignItems: "baseline"` lines up the baselines, where it used to be the same as `flex-end`.
+- An image in a line of text or in a block has some room below it, as a letter has. Add `display: "block"` to it.
+- Text can be a fraction of a pixel wider or narrower, and then a crowded line breaks elsewhere. Add `whiteSpace: "nowrap"` to what has to stay on one line.
+
+## 4. Fix what is an error now
+
+What was skipped or guessed before is now an error that says what is wrong, and nothing is drawn. `effing render` shows it.
+
+| Error                                                      | What to do                                                                                                                                                                                    |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `There is no font: give createCanvas one`                  | Step 1. This is also about `ctx.fillText`                                                                                                                                                     |
+| `There is no font "Arial": give it to createCanvas`        | Load that font, or take the name out. A generic name such as `sans-serif` is the first font                                                                                                   |
+| `No font has the character '→' (U+2192)`                   | Add a font that has it to `loadFonts`, or draw it as an SVG. A symbol such as ❤ is only drawn as an emoji with U+FE0F after it (❤️), or when it is one by itself, as 🎉 is                    |
+| `Can't read the value of the style fontFamily: "Source …"` | Put quotes around a name with a word in it that starts with a digit: `fontFamily: '"Source Sans 3"'`                                                                                          |
+| `Can't read the value of the style clipPath: "shape(…)"`   | Write it as `path()`, `polygon()`, `inset()`, `circle()` or `ellipse()`. There is no `shape()`, `rect()` or `xywh()`, nor a box such as `padding-box`, and `url(#…)` only works in an `<svg>` |
+| `Can't read the value of the style …`                      | It isn't valid CSS, so a browser would skip it too: correct it or take it out                                                                                                                 |
+| `There is no style …`                                      | It isn't a CSS property: correct it or take it out                                                                                                                                            |
+| `Can't get …`                                              | The image didn't load. Where that may happen, leave the image out when it has no URL, or catch the error and draw without it                                                                  |
+
+## 5. Compare
+
+Render everything again and compare it with the pictures of step 0. For a layout that is off, look at step 3 first: nearly always, an element was a flex box, had its padding inside its width, or was what an absolute position was relative to.
+
+Small differences are to be expected: letters are up to a pixel from where they were, and blurs and shadows are Chrome's. When in doubt whether the new picture is right, open the same markup in Chrome. If that looks different, it is a bug, and we would like to [hear of it](https://github.com/builtbyfew/effing/issues).

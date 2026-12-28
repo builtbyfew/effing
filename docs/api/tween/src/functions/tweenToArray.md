@@ -8,7 +8,7 @@
 
 > **tweenToArray**\<`T`\>(`count`, `fn`, `options?`): `Promise`\<`T`[]\>
 
-Defined in: [tween/src/tween.ts:116](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L116)
+Defined in: [tween/src/tween.ts:115](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L115)
 
 Tween frames with concurrency control, returning an array
 

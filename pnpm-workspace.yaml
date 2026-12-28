@@ -6,5 +6,5 @@ catalog:
 
 packages:
   - "packages/*"
-  - "packages/canvas-next/native"
+  - "packages/canvas/native"
   - "demos/*"

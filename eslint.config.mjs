@@ -12,9 +12,9 @@ export default defineConfig([
       "**/build/",
       "packages/dev/preview/",
       // Written or fetched by native/compile.mts
-      "packages/canvas-next/native/index.*",
-      "packages/canvas-next/native/target/",
-      "packages/canvas-next/native/third-party/",
+      "packages/canvas/native/index.*",
+      "packages/canvas/native/target/",
+      "packages/canvas/native/third-party/",
     ],
   },
   {

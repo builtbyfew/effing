@@ -6,9 +6,8 @@
 
 # Type Alias: ImageCache
 
-> **ImageCache** = `Map`\<`string`, `Promise`\<`Image`\>\>
+> **ImageCache** = `Map`\<`string`, `Promise`\<[`Image`](../interfaces/Image.md)\>\>
 
-Defined in: [canvas/src/image.ts:54](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/image.ts#L54)
+Defined in: [canvas/src/jsx/scene.ts:11](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L11)
 
-Per-render cache of image load promises, keyed by source string.
-Shared between layout and draw phases to avoid duplicate loads.
+Images that are loaded or on their way, by URL.

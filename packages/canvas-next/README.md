@@ -1,8 +1,22 @@
-# `@effing/canvas`, the next one
+# @effing/canvas
 
-Draws pictures and frames of video in Node.js, as Chrome would: with JSX and CSS, with a canvas's 2D context, or with both on one canvas.
+**Server-side canvas that draws JSX and CSS as Chrome does.**
 
-> It isn't published yet, and is called `@effing/canvas-next` until it takes the place of `packages/canvas` as a whole. Nothing here imports or refers to files of that one.
+> Part of the [**Effing**](../../README.md) family — programmatic video creation with TypeScript.
+
+Draw pictures and frames of video in Node.js: with JSX and CSS, with a canvas's 2D context, or with both on one canvas. Layout is done by [Takumi](https://github.com/kane50613/takumi) and painting by [Skia](https://skia.org), in a small Rust addon.
+
+> It isn't published yet, and is called `@effing/canvas-next` until it takes the place of `packages/canvas` as a whole. Until then, the command below installs that one. Nothing here imports or refers to its files.
+
+## Installation
+
+```bash
+npm install @effing/canvas
+```
+
+The addon is installed along with it, for Linux x64 and arm64 (glibc and musl) and macOS arm64.
+
+## Quick Start
 
 ```tsx
 import { writeFile } from "node:fs/promises";

@@ -38,8 +38,8 @@ interface Target {
   /** The oldest glibc that it is to run on. */
   glibc?: string;
   /**
-   * The oldest macOS. Zig has the addon share a few things with the C++ library
-   * of the system, which that of macOS 11 is too old for.
+   * The oldest macOS. Compiled by Zig, the addon shares a few things with the
+   * C++ library of the system, and the one of macOS 11 is too old for that.
    */
   macos?: string;
   library: string;
@@ -129,8 +129,8 @@ async function fetchSkiaLibrary(
 function compile(name: string, { glibc, macos }: Target, release: boolean) {
   const args = ["build", "--platform"];
   if (release) args.push("--release");
-  // Zig's compiler knows every Linux, and macOS for who has no Mac, and has
-  // libc++, the C++ library that this Skia was compiled with.
+  // Zig's compiler knows every Linux, and macOS for those without a Mac, and it
+  // has libc++, the C++ library that this Skia was compiled with.
   if (!macos || process.platform !== "darwin") args.push("--cross-compile");
   if (macos) process.env.MACOSX_DEPLOYMENT_TARGET = macos;
   args.push("--target", glibc ? `${name}.${glibc}` : name);

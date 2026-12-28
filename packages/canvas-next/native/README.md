@@ -32,13 +32,15 @@ It takes Node.js 22.18 or later, [Rust](https://rustup.rs) and, on Linux, Zig, w
 
 There are builds for Linux on x64 and arm64, with glibc 2.28 or later and with musl (Alpine), and for macOS 12 or later on arm64.
 
-CI compiles all of them on Linux, for want of Macs, and tests the one for macOS only once a change is on `main`. Compiled on Linux, only a `--release` works on a Mac. To try it on a Mac before that, take it from the run of CI and leave out the compiling:
+CI compiles all of them on Linux, for want of Macs, and tests the one for macOS only once a change is on `main`. To try it on a Mac before that, take it from the run of CI:
 
 ```sh
 gh run download <run> --name canvas-aarch64-apple-darwin --dir packages/canvas-next/native
 pnpm --filter @effing/canvas-next test:integration
 pnpm --filter @effing/canvas-next chrome:score --canvas=chrome-suite/effing-canvas.ts
 ```
+
+Or compile it on Linux with `pnpm compile --release --target=aarch64-apple-darwin`.
 
 ## The changes to Takumi
 

@@ -13,9 +13,9 @@ on:
     paths: *paths
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # On main a Mac may only come after the next push.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # On main each push has a group of its own, as a Mac may only come after the next push.
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
 
 env:
   TEST: >-

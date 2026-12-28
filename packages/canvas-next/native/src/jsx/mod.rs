@@ -16,7 +16,7 @@ use crate::{
     error,
     fonts::{Fonts, whole_pixels},
     image::{Image, Pictures},
-    paint::{matrix, unknown_filter},
+    paint::{matrix, run_matrix, run_start, unknown_filter},
     skia::{Point, Rect},
     styled::{Needed, Supplies},
 };
@@ -171,8 +171,11 @@ fn goes_on(run: &TextRun, next: &TextRun) -> bool {
     run.line == next.line && run.element == next.element && (touch(run, next) || touch(next, run))
 }
 
-/// From the ascent to the descent of its font, which Chrome has in whole pixels.
+/// From the ascent to the descent of its font, which Chrome has in whole pixels, where it is laid
+/// out rather than drawn.
 fn bounds(run: &TextRun) -> Rect {
     let (ascent, descent) = (run.ascent.round(), run.descent.round());
-    Rect::sized(run.x, run.y - ascent, run.width, ascent + descent)
+    let start = run_start(run);
+    let drawn = Rect::sized(start.x, start.y - ascent, run.width, ascent + descent);
+    run_matrix(run).map_rect(&drawn).offset(Point::new(0.0, -run.snap))
 }

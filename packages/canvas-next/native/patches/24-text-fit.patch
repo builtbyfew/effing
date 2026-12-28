@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 08:48:45 +0000
+Subject: [PATCH] Scale the metrics and the underlines that Blink does for
+ `text-fit`
+
+
+diff --git a/takumi-core/src/layout/inline/decorations.rs b/takumi-core/src/layout/inline/decorations.rs
+index 84be7fa2..989e5baa 100644
+--- a/takumi-core/src/layout/inline/decorations.rs
++++ b/takumi-core/src/layout/inline/decorations.rs
+@@ -428,14 +428,14 @@ impl DecorationPlacement {
+   /// `content`, its text in `text_font` scaled by `scale`, decorated across `span` of the line as
+   /// Blink decorates its text fragment's `LineRelativeRect`: each of its decorations against the
+   /// root box, or the spans of `spans`, outermost first, that decorate it. Each box comes with
+-  /// its baseline.
++  /// its baseline, a span's also with the scale of its font.
+   pub(super) fn for_run(
+     (run, span): (&ShapedRun, Range<f32>),
+     glyphs: Affine,
+     content: Point<f32>,
+     (text_font, scale): (BoxFont, f32),
+     (root_font, line_baseline): (BoxFont, f32),
+-    spans: &[(BoxFont, f32)],
++    spans: &[(BoxFont, f32, f32)],
+     insets: Vec<DecorationInset>,
+   ) -> Self {
+     let decorations = run.brush.decorations.as_slice();
+@@ -448,8 +448,8 @@ impl DecorationPlacement {
+       font: DecorationFont::of(root_font, scale, run),
+       baseline: content.y + line_baseline,
+     };
+-    let spans = spans.iter().map(|&(font, baseline)| DecoratingBox {
+-      font: DecorationFont::of(font, 1.0, run),
++    let spans = spans.iter().map(|&(font, scale, baseline)| DecoratingBox {
++      font: DecorationFont::of(font, scale, run),
+       baseline: content.y + baseline,
+     });
+     let text = DecorationFont::of(text_font, scale, run);
+diff --git a/takumi-core/src/layout/inline/fragment_items/builder.rs b/takumi-core/src/layout/inline/fragment_items/builder.rs
+index faf8d734..a75ab2db 100644
+--- a/takumi-core/src/layout/inline/fragment_items/builder.rs
++++ b/takumi-core/src/layout/inline/fragment_items/builder.rs
+@@ -435,7 +435,11 @@ impl FragmentItems {
+       }
+       _ => return,
+     };
+-    let mut decorating: Vec<(BoxFont, f32)> = chain
++    let scale = child
++      .text_fit_scale
++      .as_ref()
++      .map_or(1.0, |text_fit_scale| text_fit_scale.scale);
++    let mut decorating: Vec<(BoxFont, f32, f32)> = chain
+       .into_iter()
+       .flat_map(DecorationLink::ancestors)
+       .filter(|link| {
+@@ -449,13 +453,13 @@ impl FragmentItems {
+           .is_some_and(|line| !line.is_empty())
+       })
+       .map(|link| {
+-        (
+-          link.decoration.font,
+-          line
+-            .span_boxes
+-            .get(&link.decoration.id)
+-            .map_or(line.baseline, |span| span.baseline),
+-        )
++        // Blink measures the text of a span that has no box, which `text-fit` scales.
++        let (scale, baseline) = line
++          .span_boxes
++          .get(&link.decoration.id)
++          .map_or((scale, line.baseline), |span| (1.0, span.baseline));
++
++        (link.decoration.font, scale, baseline)
+       })
+       .collect();
+ 
+@@ -468,10 +472,6 @@ impl FragmentItems {
+       .map_or(line.line_box.0, |span| span.top);
+ 
+     let text_font = chain.map_or(line.root_font, |link| link.decoration.font);
+-    let scale = child
+-      .text_fit_scale
+-      .as_ref()
+-      .map_or(1.0, |text_fit_scale| text_fit_scale.scale);
+     let font: Rc<Font> = child
+       .text_fit_scale
+       .as_ref()
+diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
+index b39c5ab5..38f9e9e2 100644
+--- a/takumi-core/src/resources/font.rs
++++ b/takumi-core/src/resources/font.rs
+@@ -1034,8 +1034,8 @@ impl PrimaryFontMetrics {
+   /// Blink's `FontMetrics::GetFloatFontHeight`: the ascent and descent in the nearest layout units.
+   pub(crate) fn float_font_height(self) -> FontHeight {
+     FontHeight::new(
+-      LayoutUnit::from_float_round(self.exact.ascent),
+-      LayoutUnit::from_float_round(self.exact.descent),
++      LayoutUnit::from_float_round(self.ascent),
++      LayoutUnit::from_float_round(self.descent),
+     )
+   }
+ 

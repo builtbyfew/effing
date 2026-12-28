@@ -6,10 +6,10 @@ Subject: [PATCH] Give the bytes of a decoded font
 So that an embedder can look into a WOFF2 file, for the tables it has.
 
 diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
-index 83e80c30..8ee74bc7 100644
+index 908c6d37..05e7721d 100644
 --- a/takumi-core/src/resources/font.rs
 +++ b/takumi-core/src/resources/font.rs
-@@ -1193,6 +1193,11 @@ impl<'a> FontSource<'a> {
+@@ -1192,6 +1192,11 @@ impl<'a> FontSource<'a> {
      )
    }
  

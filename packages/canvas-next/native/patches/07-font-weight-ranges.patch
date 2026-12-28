@@ -5,10 +5,10 @@ Subject: [PATCH] Take a range of weights for a font, as `@font-face` does
 
 
 diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
-index 60929615..83e80c30 100644
+index ff8db6a7..908c6d37 100644
 --- a/takumi-core/src/resources/font.rs
 +++ b/takumi-core/src/resources/font.rs
-@@ -1300,8 +1300,9 @@ impl FromStr for GenericFamily {
+@@ -1299,8 +1299,9 @@ impl FromStr for GenericFamily {
  pub struct FontOverride {
    /// Family name to register the font under, instead of its embedded name.
    pub family_name: Option<Arc<str>>,
@@ -20,7 +20,7 @@ index 60929615..83e80c30 100644
    /// Font style (slant) to use instead of the embedded one.
    pub style: Option<CssFontStyle>,
    /// Font width as a percentage (e.g. `100.0` for normal) to use instead of the embedded one.
-@@ -1315,7 +1316,7 @@ impl FontOverride {
+@@ -1314,7 +1315,7 @@ impl FontOverride {
    fn descriptors(&self) -> FontFaceDescriptors {
      FontFaceDescriptors {
        family: self.family_name.clone(),
@@ -29,7 +29,7 @@ index 60929615..83e80c30 100644
        width: self.width.map(|width| (width, width)),
        slope: self.style.map(|style| (style.slope(), style.slope())),
        variation_settings: self
-@@ -1759,7 +1760,7 @@ mod tests {
+@@ -1758,7 +1759,7 @@ mod tests {
        .register(
          FontResource::new(geist_bytes()).override_info(FontOverride {
            family_name: Some("Geist".into()),
@@ -38,7 +38,7 @@ index 60929615..83e80c30 100644
            ..Default::default()
          }),
        )
-@@ -1888,7 +1889,7 @@ mod tests {
+@@ -1887,7 +1888,7 @@ mod tests {
        .load(
          FontResource::new(geist_bytes()).override_info(FontOverride {
            family_name: Some("Shared".into()),
@@ -47,7 +47,7 @@ index 60929615..83e80c30 100644
            ..Default::default()
          }),
        )
-@@ -2042,7 +2043,7 @@ mod tests {
+@@ -2041,7 +2042,7 @@ mod tests {
            FontResource::new(bytes)
              .override_info(FontOverride {
                family_name: Some("Geist".into()),

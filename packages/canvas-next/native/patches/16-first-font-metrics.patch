@@ -25,7 +25,7 @@ index f6c901af..6d0fbae3 100644
    pub(crate) fn has_descendant_that_depends_on_percentage_block_size(&self) -> bool {
      self.children.iter().flatten().any(|child| {
 diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
-index 8ee74bc7..9a5bfc8d 100644
+index 05e7721d..b39c5ab5 100644
 --- a/takumi-core/src/resources/font.rs
 +++ b/takumi-core/src/resources/font.rs
 @@ -858,9 +858,11 @@ impl Fonts {

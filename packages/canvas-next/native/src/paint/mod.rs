@@ -19,7 +19,7 @@ use takumi_core::paint_tree::{DrawPart, Drawable, NodeKind, PaintNode, PaintStep
 pub use self::{
     effects::{css_filter, unknown_filter},
     glyph::Glyph,
-    shapes::{color, matrix},
+    shapes::{color, matrix, run_matrix, run_start},
     svg::draw as draw_svg,
 };
 use crate::{

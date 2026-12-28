@@ -20,7 +20,7 @@ use crate::{
     error,
     fonts::Fonts,
     image::Pictures,
-    paint::{Glyph, color},
+    paint::{Glyph, color, run_start},
     skia::{Color, Path, Point, Rect},
     styled::Supplies,
 };
@@ -179,7 +179,8 @@ impl Line {
                 }
                 Drawable::Fill { shape, paint: Paint::Color { color: rgba }, .. } => {
                     let mut layer = Path::from(shape);
-                    layer.offset(Point::new(-left, -first.y));
+                    // Unlike the runs, it is already on a whole pixel.
+                    layer.offset(Point::new(-left, -run_start(first).y));
                     line.ink = line.ink.union(layer.bounds().rounded_out());
                     line.colored.push((layer, color(*rgba, 1.0)));
                 }

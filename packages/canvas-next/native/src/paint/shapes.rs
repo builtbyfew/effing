@@ -2,7 +2,7 @@
 
 use takumi_core::{
     geometry::{PathCommand, Point as TakumiPoint, Rect as TakumiRect},
-    paint_tree::{CornerRadii, FillRuleName, PaintPoint, PaintRect, Rgba, Shape},
+    paint_tree::{CornerRadii, FillRuleName, PaintPoint, PaintRect, Rgba, Shape, TextRun},
     style::{Affine, BlendMode as CssBlendMode, CompositeOperator, FromCssStr},
 };
 
@@ -10,6 +10,23 @@ use crate::skia::{BlendMode, Color, FillRule, Matrix, Path, Point, Rect};
 
 pub fn matrix(transform: &[f32; 6]) -> Matrix {
     Matrix::affine(*transform)
+}
+
+/// How a run of text is scaled to fit its line, about the start of its baseline.
+pub fn run_matrix(run: &TextRun) -> Matrix {
+    let scale = run.transform.as_ref().map_or(Matrix::IDENTITY, matrix);
+    let start = run_start(run);
+    Matrix::translation(start.x, start.y) * scale * Matrix::translation(-start.x, -start.y)
+}
+
+/// Where the baseline of a run starts, once that is on a whole pixel.
+pub fn run_start(run: &TextRun) -> Point {
+    Point::new(run.x, run.y + run.snap)
+}
+
+/// How much larger `text-fit` makes a run.
+pub fn run_scale(run: &TextRun) -> f32 {
+    run.transform.map_or(1.0, |[scale, ..]| scale)
 }
 
 impl From<Affine> for Matrix {

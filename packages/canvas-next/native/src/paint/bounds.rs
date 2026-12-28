@@ -2,7 +2,7 @@
 
 use takumi_core::paint_tree::{Drawable, NodeKind, PaintStep};
 
-use super::{Painter, drawables, matrix};
+use super::{Painter, drawables, matrix, run_matrix};
 use crate::skia::{Path, Rect};
 
 /// Past this many standard deviations there is nothing left of a blur.
@@ -61,16 +61,18 @@ impl Painter<'_, '_> {
             Drawable::Glyphs { run: index, offset, blur, stroke, .. } => {
                 let NodeKind::Text { runs, .. } = &self.node(node).kind else { return None };
                 let run = &runs[*index];
-                let glyphs = self.glyphs(node, *index, run, (*offset).into());
+                let glyphs = self.glyphs(node, *index, run);
                 let letters = glyphs.iter().map(|glyph| glyph.filled().bounds());
                 // The points of a stroke reach further than its sides.
                 let stroke = stroke.as_ref().map_or(0.0, |stroke| 2.0 * stroke.width);
-                let reach = BLUR_REACH * blur + stroke;
-                let drawn = letters.fold(Rect::NOTHING, Rect::union).outset(reach);
+                let drawn = letters.fold(Rect::NOTHING, Rect::union);
 
-                Some(match &run.transform {
-                    Some(transform) if drawn != Rect::NOTHING => matrix(transform).map_rect(&drawn),
-                    _ => drawn,
+                Some(if drawn == Rect::NOTHING {
+                    drawn
+                } else {
+                    (run_matrix(run).map_rect(&drawn.outset(stroke)))
+                        .outset(BLUR_REACH * blur)
+                        .offset((*offset).into())
                 })
             }
             Drawable::Masked { content, .. } | Drawable::Group { drawables: content, .. } => {

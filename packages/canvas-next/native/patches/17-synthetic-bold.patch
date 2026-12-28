@@ -5,10 +5,10 @@ Subject: [PATCH] Make a synthetic bold part of the outlines of its glyphs
 
 
 diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
-index c4ce081c..7d7f409a 100644
+index 5a1eaf39..eb6d72b8 100644
 --- a/takumi-core/src/paint_tree/document.rs
 +++ b/takumi-core/src/paint_tree/document.rs
-@@ -500,6 +500,10 @@ pub struct TextRun {
+@@ -502,6 +502,10 @@ pub struct TextRun {
    pub line_height: f32,
    /// Letter spacing, already applied to the glyph positions.
    pub letter_spacing: f32,
@@ -18,7 +18,7 @@ index c4ce081c..7d7f409a 100644
 +  pub embolden: Option<f32>,
    /// Glyph ids positioned from the baseline start.
    pub glyphs: Vec<PaintGlyph>,
-   /// Present when `text-fit` scales the line; applies on top of the node's transform.
+   /// Present when `text-fit` scales the line; applies between the glyphs and their place, about
 diff --git a/takumi-core/src/paint_tree/record.rs b/takumi-core/src/paint_tree/record.rs
 index 164a38af..8194b623 100644
 --- a/takumi-core/src/paint_tree/record.rs
@@ -94,10 +94,10 @@ index 164a38af..8194b623 100644
          }
          GlyphPaint::Layers(layers) => {
 diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
-index 988c5087..d91e1310 100644
+index 911678f8..9384af55 100644
 --- a/takumi-core/src/paint_tree/walk.rs
 +++ b/takumi-core/src/paint_tree/walk.rs
-@@ -634,6 +634,7 @@ impl Walker {
+@@ -631,6 +631,7 @@ impl Walker {
            font_size: shaped.font_size,
            line_height: shaped.metrics.line_height,
            letter_spacing: style.letter_spacing,

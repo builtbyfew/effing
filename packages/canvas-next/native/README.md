@@ -61,5 +61,6 @@ They are in `patches/`, applied in order when Takumi is fetched. Each is as smal
 | `21-inline-svg-size`    | The `width` and `height` of an `<svg>` can be 0 or in any unit                                                             |
 | `22-clip-path`          | Lets us say that a box can't have a `clip-path: url()`, rather than skip it                                                |
 | `23-emoji-by-selector`  | ❤️ is an emoji, also when a font has ❤                                                                                     |
+| `24-text-fit`           | The line and the underlines of text with `text-fit`, which Takumi scales from other sizes than Chrome                      |
 
 To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

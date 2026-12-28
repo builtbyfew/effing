@@ -14,7 +14,11 @@ use crate::{
 
 pub enum Drawing<'a> {
     /// Paths that are drawn one by one.
-    Paths(&'a [Path], Paint),
+    Paths(Vec<Path>, Paint),
+    /// Drawings that each mix with what is already there.
+    Parts(Vec<Self>),
+    /// Drawings over each other that mix with what is already there as one, and how opaque it is.
+    Group(Vec<Self>, f32),
     /// The part `from` of a picture.
     Picture { picture: &'a Picture, from: Rect, to: Rect, sampling: Sampling },
     /// JSX that is laid out.
@@ -27,36 +31,39 @@ impl Drawing<'_> {
             Self::Paths(paths, paint) => {
                 let color = paint.color.faded(opacity);
                 let paint = Paint { color, blend, ..paint.clone() };
-                for path in *paths {
+                for path in paths {
                     canvas.draw(path, &paint);
                 }
+            }
+            Self::Parts(parts) => {
+                for part in parts {
+                    part.draw(canvas, opacity, blend, fonts);
+                }
+            }
+            Self::Group(drawings, own) => {
+                let opacity = opacity * own;
+                let bounds = self.covered();
+                as_one(canvas, &Layer { bounds, opacity, blend, ..Layer::default() }, |canvas| {
+                    for drawing in drawings {
+                        drawing.draw(canvas, 1.0, BlendMode::SrcOver, fonts);
+                    }
+                });
             }
             Self::Picture { picture, from, to, sampling } => {
                 let paint = Paint { blend, ..Color::BLACK.faded(opacity).into() };
                 picture.draw(canvas, [from, to], *sampling, &paint, fonts);
             }
             Self::Tree(tree, pictures) => {
-                let plain = opacity == 1.0 && blend == BlendMode::SrcOver;
-                if !plain {
-                    canvas.begin_layer(&Layer { opacity, blend, ..Layer::default() });
-                }
-                paint(canvas, tree, pictures);
-                if !plain {
-                    canvas.restore();
-                }
+                as_one(canvas, &Layer { opacity, blend, ..Layer::default() }, |canvas| {
+                    paint(canvas, tree, pictures);
+                });
             }
         }
     }
 
     /// What it can cover on the canvas, or an empty rectangle when that isn't known.
     fn bounds(&self, matrix: &Matrix) -> Rect {
-        let covered = match self {
-            Self::Paths(paths, paint) => (paths.iter().map(Path::bounds))
-                .fold(Rect::NOTHING, Rect::union)
-                .outset(paint.stroke.reach()),
-            Self::Picture { to, .. } => *to,
-            Self::Tree(..) => Rect::NOTHING,
-        };
+        let covered = self.covered();
         if covered == Rect::NOTHING || !matrix.is_affine() {
             return Rect::default();
         }
@@ -64,9 +71,33 @@ impl Drawing<'_> {
         matrix.map_rect(&covered).outset(1.0)
     }
 
+    /// The same before the matrix, or `Rect::NOTHING`.
+    fn covered(&self) -> Rect {
+        match self {
+            Self::Paths(paths, paint) => (paths.iter().map(Path::bounds))
+                .fold(Rect::NOTHING, Rect::union)
+                .outset(paint.stroke.reach()),
+            Self::Parts(drawings) | Self::Group(drawings, _) => {
+                drawings.iter().map(Self::covered).fold(Rect::NOTHING, Rect::union)
+            }
+            Self::Picture { to, .. } => *to,
+            Self::Tree(..) => Rect::NOTHING,
+        }
+    }
+
     /// The outline of a drawing that is all of one colour, and how opaque it is.
     fn silhouette(&self, matrix: &Matrix) -> Option<(Path, f32)> {
-        let Self::Paths(paths, paint) = self else { return None };
+        let (paths, paint) = match self {
+            Self::Paths(paths, paint) => (paths, paint),
+            Self::Parts(parts) => {
+                return match &parts[..] {
+                    [] => Some((Path::new(), 0.0)),
+                    [part] => part.silhouette(matrix),
+                    _ => None,
+                };
+            }
+            _ => return None,
+        };
 
         paint.shader.is_null().then(|| {
             let outlines = paths.iter().map(|path| match &paint.stroke {
@@ -129,6 +160,16 @@ fn reaches_everything(blend: BlendMode) -> bool {
             | BlendMode::DstIn
             | BlendMode::DstATop
     )
+}
+
+/// Draws on a layer, or right away when that is the same.
+fn as_one(canvas: &mut Canvas, layer: &Layer, draw: impl FnOnce(&mut Canvas)) {
+    if layer.opacity == 1.0 && layer.blend == BlendMode::SrcOver {
+        return draw(canvas);
+    }
+    canvas.begin_layer(layer);
+    draw(canvas);
+    canvas.restore();
 }
 
 /// Draws on a layer whose filter works in pixels of the canvas, whatever its matrix is.

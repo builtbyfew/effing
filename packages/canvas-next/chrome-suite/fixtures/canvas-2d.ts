@@ -1,6 +1,6 @@
 import { drawing } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
-import { MONO, REGULAR, SANS_FACES } from "../fonts.ts";
+import { COLORS, MONO, REGULAR, SANS_FACES } from "../fonts.ts";
 
 const canvas2d: FixtureGroup = {
   name: "canvas 2d",
@@ -498,6 +498,55 @@ const canvas2d: FixtureGroup = {
       ctx.lineWidth = 6;
       ctx.strokeText("Outlined", 10, 95, 100);
     }),
+    drawing(
+      "a colour font, see-through, blended and with a shadow",
+      [250, 150],
+      (ctx) => {
+        ctx.fillStyle = "#a8dadc";
+        ctx.fillRect(0, 30, 250, 80);
+        ctx.font = '48px "Suite Colors", "Suite Sans"';
+        ctx.letterSpacing = "8px";
+        ctx.fillText("ABi", 10, 60);
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = "rgba(29, 53, 87, 0.8)";
+        ctx.fillText("ABi", 130, 60);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillText("ABi", 10, 120);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+        ctx.shadowOffsetX = 8;
+        ctx.shadowOffsetY = 8;
+        ctx.fillText("ABi", 130, 120);
+      },
+      [...SANS_FACES, COLORS],
+    ),
+    drawing(
+      "a colour font between letters that it overlaps",
+      [130, 80],
+      (ctx) => {
+        ctx.fillStyle = "#2a9d8f";
+        ctx.font = '48px "Suite Colors", "Suite Sans"';
+        // Has the "A" on a whole pixel, where Chrome puts any colour glyph.
+        ctx.letterSpacing = "-9.66px";
+        ctx.globalAlpha = 0.7;
+        ctx.fillText("HAH", 12, 60);
+      },
+      [...SANS_FACES, COLORS],
+    ),
+    drawing(
+      "a colour font in place of what was there",
+      [130, 80],
+      (ctx) => {
+        ctx.fillStyle = "#a8dadc";
+        ctx.fillRect(0, 20, 130, 40);
+        ctx.font = '48px "Suite Colors", "Suite Sans"';
+        ctx.letterSpacing = "8px";
+        ctx.globalCompositeOperation = "copy";
+        ctx.fillText("ABi", 10, 60);
+      },
+      [...SANS_FACES, COLORS],
+    ),
     drawing("text turned and scaled", [200, 150], (ctx) => {
       ctx.translate(100, 75);
       ctx.rotate(-0.4);

@@ -88,6 +88,14 @@ export const FEATURES: FontFace = {
   style: "normal",
 };
 
+/** "A" and "B", in colours of their own. Made from Arimo by `make.py`. */
+export const COLORS: FontFace = {
+  family: "Suite Colors",
+  file: "assets/fonts/SuiteColors.woff",
+  weight: "400",
+  style: "normal",
+};
+
 /** The families of `faces`, in order, each once. */
 export const familiesOf = (faces: FontFace[]) => [
   ...new Set(faces.map((face) => face.family)),

@@ -1,8 +1,12 @@
-"""Makes the pictures the fixtures draw. Needs Pillow; run once, by hand."""
+"""Makes the pictures and the colour font that the fixtures draw. Needs Pillow and fonttools; run
+once, by hand."""
 
 from math import hypot
 from pathlib import Path
 
+from fontTools.colorLib.builder import buildCOLR, buildCPAL
+from fontTools.subset import Subsetter
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw
 
 here = Path(__file__).parent
@@ -67,3 +71,18 @@ wall.save(here / "wall.png", optimize=True)
     '  <circle cx="37" cy="15" r="7" fill="none" stroke="#e63946" stroke-width="3"/>\n'
     "</svg>\n"
 )
+
+# "A" and "B" of Arimo, each over a ring, its "O": two layers that overlap.
+font = TTFont(here / "fonts" / "Arimo-Regular.woff")
+subsetter = Subsetter()
+subsetter.populate(text="ABO")
+subsetter.subset(font)
+a, b, o = (font.getBestCmap()[ord(letter)] for letter in "ABO")
+font["COLR"] = buildCOLR({a: [(o, 0), (a, 1)], b: [(o, 2), (b, 1)]}, version=0)
+palette = [(230, 57, 70), (29, 53, 87), (255, 183, 3)]
+font["CPAL"] = buildCPAL([[(r / 255, g / 255, b / 255, 1) for r, g, b in palette]])
+for name in font["name"].names:
+    if name.nameID in (1, 3, 4, 6):
+        name.string = "SuiteColors"
+font.flavor = "woff"
+font.save(here / "fonts" / "SuiteColors.woff")

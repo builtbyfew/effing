@@ -120,13 +120,19 @@ fn css<'a>(properties: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<S
 
 /// A shaped line, its baseline on y = 0 and its left edge on x = 0.
 pub struct Line {
-    pub glyphs: Vec<Glyph>,
+    pub parts: Vec<Part>,
     /// What the glyphs cover, each of them in whole pixels from where it starts.
     pub ink: Rect,
-    /// What a colour font draws in colours of its own.
-    pub colored: Vec<(Path, Color)>,
     pub width: f32,
     pub font: FontHeights,
+}
+
+/// As much of a line as is drawn in one way. The fonts of a text take turns, and what a font has in
+/// colours of its own comes after what else it draws in its turn.
+pub enum Part {
+    Plain(Vec<Glyph>),
+    /// The layers of glyphs that have colours of their own.
+    Colored(Vec<(Path, Color)>),
 }
 
 /// How far the first font of a style reaches above and below the baseline, whichever fonts the
@@ -154,8 +160,7 @@ impl Line {
 
     /// Reads the one text of a document. There is none when it is empty, or its font size is 0.
     fn read(tree: &PaintTree, font: FontHeights) -> Self {
-        let mut line =
-            Self { glyphs: Vec::new(), ink: Rect::NOTHING, colored: Vec::new(), width: 0.0, font };
+        let mut line = Self { parts: Vec::new(), ink: Rect::NOTHING, width: 0.0, font };
         let nodes = tree.document.nodes.iter().enumerate();
         let text = nodes.into_iter().find_map(|(i, node)| match &node.kind {
             NodeKind::Text { runs, .. } => Some((i, node, runs, runs.first()?)),
@@ -174,15 +179,14 @@ impl Line {
                     let start = Point::new(run.x - left, run.y - first.y);
                     for (outline, at) in tree.glyphs(index, *at) {
                         let at = Point::new(start.x + at.x, start.y + at.y);
-                        line.push(Glyph::new(run, outline, Point::default()), at);
+                        line.push_glyph(Glyph::new(run, outline, Point::default()), at);
                     }
                 }
                 Drawable::Fill { shape, paint: Paint::Color { color: rgba }, .. } => {
                     let mut layer = Path::from(shape);
                     // Unlike the runs, it is already on a whole pixel.
                     layer.offset(Point::new(-left, -run_start(first).y));
-                    line.ink = line.ink.union(layer.bounds().rounded_out());
-                    line.colored.push((layer, color(*rgba, 1.0)));
+                    line.push_layer(layer, color(*rgba, 1.0));
                 }
                 _ => {}
             }
@@ -190,13 +194,24 @@ impl Line {
         line
     }
 
-    fn push(&mut self, mut glyph: Glyph, at: Point) {
+    fn push_glyph(&mut self, mut glyph: Glyph, at: Point) {
         if glyph.is_empty() {
             return;
         }
         self.ink = self.ink.union(glyph.filled().bounds().rounded_out().offset(at));
         glyph.offset(at);
-        self.glyphs.push(glyph);
+        match self.parts.last_mut() {
+            Some(Part::Plain(glyphs)) => glyphs.push(glyph),
+            _ => self.parts.push(Part::Plain(vec![glyph])),
+        }
+    }
+
+    fn push_layer(&mut self, outline: Path, color: Color) {
+        self.ink = self.ink.union(outline.bounds().rounded_out());
+        match self.parts.last_mut() {
+            Some(Part::Colored(layers)) => layers.push((outline, color)),
+            _ => self.parts.push(Part::Colored(vec![(outline, color)])),
+        }
     }
 }
 

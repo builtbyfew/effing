@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     skia::{Matrix, Paint, Path, Point, Rect},
-    text::{Line, check},
+    text::{Line, Part, check},
 };
 
 /// How large a text would be, in distances from where it would be drawn.
@@ -196,15 +196,22 @@ impl Context {
         };
 
         let stroke = mem::take(&mut paint.stroke);
-        let glyphs = line.glyphs.iter().map(|glyph| match stroke.width {
-            0.0 => placed(glyph.filled()),
-            _ => placed(glyph.stroked(&stroke, &matrix)),
+        let parts = line.parts.iter().map(|part| match part {
+            Part::Plain(glyphs) => {
+                let outlines = glyphs.iter().map(|glyph| match stroke.width {
+                    0.0 => placed(glyph.filled()),
+                    _ => placed(glyph.stroked(&stroke, &matrix)),
+                });
+                Drawing::Paths(outlines.collect(), paint.clone())
+            }
+            Part::Colored(layers) => {
+                let layers = layers.iter().map(|(outline, color)| {
+                    Drawing::Paths(vec![placed(outline.clone())], (*color).into())
+                });
+                Drawing::Group(layers.collect(), paint.color.a)
+            }
         });
-        let glyphs: Vec<_> = glyphs.collect();
-        self.compose(&Drawing::Paths(&glyphs, paint));
-        for (layer, color) in &line.colored {
-            self.compose(&Drawing::Paths(&[placed(layer.clone())], (*color).into()));
-        }
+        self.compose(&Drawing::Parts(parts.collect()));
         self.surface.canvas().restore();
         Ok(())
     }

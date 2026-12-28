@@ -198,7 +198,7 @@ impl Context {
             return;
         }
         let paint = self.state().fill_paint();
-        self.compose(&Drawing::Paths(&[path], paint));
+        self.compose(&Drawing::Paths(vec![path], paint));
     }
 
     fn stroke_path(&mut self, path: Path) {
@@ -208,7 +208,7 @@ impl Context {
             return;
         }
         let paint = self.state().stroke_paint();
-        self.compose(&Drawing::Paths(&[path], paint));
+        self.compose(&Drawing::Paths(vec![path], paint));
     }
 
     /// A path to draw, or the current one.

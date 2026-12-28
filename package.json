@@ -47,7 +47,8 @@
   "pnpm": {
     "neverBuiltDependencies": [],
     "overrides": {
-      "cross-spawn@7": "^7.1.1"
+      "cross-spawn@7": "^7.1.1",
+      "parse5@8": "^8.1.1"
     }
   }
 }

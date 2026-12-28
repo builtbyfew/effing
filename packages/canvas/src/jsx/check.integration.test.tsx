@@ -366,6 +366,28 @@ describe("a text that sticks out", () => {
   });
 });
 
+describe("a text of emoji or in a gradient", () => {
+  it.each<[string, CSSProperties]>([
+    ["a small line height", { lineHeight: 1 }],
+    ["trimmed lines", { textBox: "trim-both cap alphabetic" }],
+  ])("isn't too high when it is an emoji, with %s", async (_, style) => {
+    const text = <div style={{ fontSize: 60, ...style }}>Day 🎉</div>;
+    expect(await problemOf(text)).toBe("clean");
+  });
+
+  it("is checked when a gradient fills it", async () => {
+    const filled = {
+      backgroundImage: "linear-gradient(red, blue)",
+      backgroundClip: "text",
+      color: "transparent",
+    };
+    const text = (
+      <div style={{ width: 40, ...NOWRAP, ...filled }}>Too long</div>
+    );
+    expect(await problemOf(text)).toBe("problem overflow right");
+  });
+});
+
 describe("a text that isn't there", () => {
   it.each<[string, CSSProperties]>([
     ["scaled to nothing", { transform: "scale(0)" }],

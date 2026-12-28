@@ -10,7 +10,7 @@ use takumi_core::{
     paint_tree::{
         DrawPart, Drawable, NodeKind, PaintDocument, PaintNode, PaintStep, Role, TextRun,
     },
-    style::{ComputedStyle, Display, Length, Position, SizingContext},
+    style::{ComputedStyle, Display, Length, Position, SizingContext, Visibility},
 };
 
 use super::{Scene, bounds, elements::DECLARED_TEXT_OVERFLOW};
@@ -143,8 +143,8 @@ impl Check<'_> {
         runs: &[TextRun],
         clip: Rect,
     ) -> Option<(&'static str, Option<TextProblem>)> {
-        // Nothing is drawn of what has a `visibility` of `hidden`.
-        if node.drawables.is_empty() {
+        let styled = self.ancestors(node).find_map(|node| self.styled(node))?;
+        if styled.context.style.inherited_data.visibility != Visibility::Visible {
             return None;
         }
         let Extent { letters, laid_out } = self.extent(node, runs)?;
@@ -228,14 +228,6 @@ impl Check<'_> {
             letters = letters.union(longest);
             laid_out = laid_out.union(shortest);
         }
-        for drawable in &node.drawables {
-            // An emoji.
-            if let Drawable::Image { rect, .. } = drawable {
-                letters = letters.union((*rect).into());
-                laid_out = laid_out.union((*rect).into());
-            }
-        }
-
         let place = self.place * matrix(&node.transform);
         (!letters.is_empty()).then(|| Extent {
             letters: place.map_rect(&letters),

@@ -9,6 +9,7 @@ Everything else in Effing works as before: fns, annies, effies and their URLs.
 Do this before you upgrade. Render every image and annie with the old version, and keep the files to compare with:
 
 ```bash
+mkdir before
 npx --no effing render image my-cover -o before/my-cover.png
 npx --no effing render annie my-title -o before/my-title.tar
 ```
@@ -46,22 +47,22 @@ await renderReactElement(ctx, <Card />);
 
 ## 2. Replace what is gone
 
-| Before                                                   | Now                                                                                                                                        |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `findLargestUsableFontSize({ font, lineHeight, … })`     | `findLargestUsableFontSize({ fonts, style: { fontWeight: 700, lineHeight, whiteSpace }, … })`, with the fonts of `loadFonts`               |
-| `canvas.encodeSync(format)`                              | `await canvas.encode(format)`                                                                                                              |
-| `canvas.toBuffer("image/png")`                           | `await canvas.encode("png")`                                                                                                               |
-| `canvas.toDataURL()`                                     | `` `data:image/png;base64,${(await canvas.encode("png")).toString("base64")}` ``                                                           |
-| `encode("webp")`, `encode("avif")`, `encode("gif")`      | Encode a PNG and convert it, with [sharp](https://sharp.pixelplumbing.com) for instance                                                    |
-| Loading GIF or AVIF images                               | Convert them to PNG, JPEG or WebP first                                                                                                    |
-| `canvas.width = …`                                       | Create another canvas                                                                                                                      |
-| `new Image()` with a `src`                               | `await loadImage(source)`                                                                                                                  |
-| `loadLottie`, `renderLottieFrame`                        | Draw it with [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas#lottie-animation), and put it on this canvas with `loadImage(png)` |
-| `Path2D` with `op`, `simplify`, `toSVGString`, `trim` …  | `ctx.clip()` and `ctx.globalCompositeOperation` for most of what `op` did, or make the path before you run it                              |
-| `debug: true` in `renderReactElement`                    | `effing render`, which says which text doesn't fit                                                                                         |
-| The types `SKRSContext2D`, `RenderReactElementOptions`   | `CanvasRenderingContext2D`, `RenderOptions`                                                                                                |
-| The types `FontData`, `FindLargestUsableFontSizeOptions` | `FontSource` to load and `Fonts` once loaded, `FitTextOptions`                                                                             |
-| macOS on Intel, Windows                                  | There is no build for them: use Linux (in Docker or WSL) or a Mac with Apple silicon                                                       |
+| Before                                                   | Now                                                                                                                                            |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `findLargestUsableFontSize({ font, lineHeight, … })`     | `findLargestUsableFontSize({ fonts, style: { fontFamily, fontWeight, fontStyle, lineHeight, whiteSpace }, … })`, with the fonts of `loadFonts` |
+| `canvas.encodeSync(format)`                              | `await canvas.encode(format)`                                                                                                                  |
+| `canvas.toBuffer("image/png")`                           | `await canvas.encode("png")`                                                                                                                   |
+| `canvas.toDataURL()`                                     | `` `data:image/png;base64,${(await canvas.encode("png")).toString("base64")}` ``                                                               |
+| `encode("webp")`, `encode("avif")`, `encode("gif")`      | Encode a PNG and convert it, with [sharp](https://sharp.pixelplumbing.com) for instance                                                        |
+| Loading GIF or AVIF images                               | Convert them to PNG, JPEG or WebP first                                                                                                        |
+| `canvas.width = …`                                       | Create another canvas                                                                                                                          |
+| `new Image()` with a `src`                               | `await loadImage(source)`                                                                                                                      |
+| `loadLottie`, `renderLottieFrame`                        | Draw it with [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas#lottie-animation), and put it on this canvas with `loadImage(png)`     |
+| `Path2D` with `op`, `simplify`, `toSVGString`, `trim` …  | `ctx.clip()` and `ctx.globalCompositeOperation` for most of what `op` did, or make the path before you run it                                  |
+| `debug: true` in `renderReactElement`                    | `effing render`, which says which text doesn't fit                                                                                             |
+| The types `SKRSContext2D`, `RenderReactElementOptions`   | `CanvasRenderingContext2D`, `RenderOptions`                                                                                                    |
+| The types `FontData`, `FindLargestUsableFontSizeOptions` | `FontSource` to load and `Fonts` once loaded, `FitTextOptions`                                                                                 |
+| macOS on Intel, Windows                                  | There is no build for them: use Linux (in Docker or WSL) or a Mac with Apple silicon                                                           |
 
 ## 3. Write the CSS that was assumed
 
@@ -83,6 +84,8 @@ These are rarer:
 - `WebkitTextStroke` is painted over the letters. For a stroke around them, add `paintOrder: "stroke fill"`.
 - An `<svg>`, or an SVG image, keeps its proportions when its box has others. To stretch it, add `preserveAspectRatio="none"` to the `<svg>`. What sticks out of an `<svg>` is cut off, unless it has `overflow: "visible"`.
 - An absolutely positioned `<img>` has its own size, whatever its `inset` is. Add `width: "100%"` and `height: "100%"`.
+- `textOverflow: "ellipsis"` only does something with `overflow: "hidden"`, on the element that has the text itself. It used to be passed on to the elements inside, and `whiteSpace: "nowrap"` was enough.
+- A `<span>` in a line has no `width`, `height`, `transform` or margin above and below. To use it as a box, add `display: "inline-block"`, or make it a `<div>`. In a flex box it is one already.
 - `alignItems: "baseline"` lines up the baselines, where it used to be the same as `flex-end`.
 - An image in a line of text or in a block has some room below it, as a letter has. Add `display: "block"` to it.
 - Text can be a fraction of a pixel wider or narrower, and then a crowded line breaks elsewhere. Add `whiteSpace: "nowrap"` to what has to stay on one line.
@@ -98,8 +101,8 @@ What was skipped or guessed before is now an error that says what is wrong, and 
 | `No font has the character '→' (U+2192)`                   | Add a font that has it to `loadFonts`, or draw it as an SVG. A symbol such as ❤ is only drawn as an emoji with U+FE0F after it (❤️), or when it is one by itself, as 🎉 is                    |
 | `Can't read the value of the style fontFamily: "Source …"` | Put quotes around a name with a word in it that starts with a digit: `fontFamily: '"Source Sans 3"'`                                                                                          |
 | `Can't read the value of the style clipPath: "shape(…)"`   | Write it as `path()`, `polygon()`, `inset()`, `circle()` or `ellipse()`. There is no `shape()`, `rect()` or `xywh()`, nor a box such as `padding-box`, and `url(#…)` only works in an `<svg>` |
-| `Can't read the value of the style …`                      | It isn't valid CSS, so a browser would skip it too: correct it or take it out                                                                                                                 |
-| `There is no style …`                                      | It isn't a CSS property: correct it or take it out                                                                                                                                            |
+| `Can't read the value of the style …`                      | It isn't valid CSS, or something the canvas doesn't have, such as `rotateX()` and other 3D transforms (`ctx.transform` can do those). The old canvas skipped it: correct it or take it out    |
+| `There is no style …`                                      | The same for the name of a style. `willChange` or `backfaceVisibility`, for instance, did nothing, and can go                                                                                 |
 | `Can't get …`                                              | The image didn't load. Where that may happen, leave the image out when it has no URL, or catch the error and draw without it                                                                  |
 
 ## 5. Compare

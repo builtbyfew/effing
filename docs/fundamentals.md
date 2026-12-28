@@ -453,7 +453,7 @@ The `lower` property gives you the progress at the start of each frame interval 
 
 - **QOI** for text, shapes and anything with transparency. It's lossless with alpha, like PNG, and for such frames its files are about as large, but it encodes about six times faster.
 - **JPEG** for photos and other opaque frames with lots of detail. It's lossy and has no alpha, but PNG and QOI make photo frames about 8 to 10 times larger.
-- **PNG** when something else than FFS has to read the frames, such as a browser.
+- **PNG** when something that can't read QOI has to use the frames.
 
 For a 150-frame 1080×1920 annie, measured on an x64 cloud machine with 4 cores, with eight frames in flight and with one at a time:
 

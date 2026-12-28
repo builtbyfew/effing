@@ -469,7 +469,7 @@ export async function* runner({
 }
 \`\`\`
 
-The runner is an async generator that yields one encoded frame at a time. \`tween(count, callback)\` calls the callback \`count\` times — once per frame — and yields whatever buffer it returns. The callback receives \`{ lower, upper }\` — the start and end positions of the frame in the \`[0, 1]\` timeline. For the first frame \`lower\` is \`0\`; for the last \`upper\` is \`1\`. Pass \`lower: p\` to sample at the frame's start, or \`upper: p\` to sample at its end. FFS holds the last frame until the layer ends, and \`lower\` never reaches \`1\`: sample \`upper\` when a move must finish, such as text that slides out of view. Texts are told apart by their place in the element tree: hide an element with \`display: none\` rather than unmount it (\`{show && …}\`) when text after it moves out of view. \`@effing/tween\` exports the standard Penner easing functions (\`easeOutQuad\`, \`easeInOutCubic\`, …) for non-linear motion.
+The runner is an async generator that yields one encoded frame at a time. \`tween(count, callback)\` calls the callback \`count\` times — once per frame — and yields whatever buffer it returns. The callback receives \`{ lower, upper }\` — the start and end positions of the frame in the \`[0, 1]\` timeline. For the first frame \`lower\` is \`0\`; for the last \`upper\` is \`1\`. Pass \`lower: p\` to sample at the frame's start, or \`upper: p\` to sample at its end. FFS holds the last frame until the layer ends, and \`lower\` never reaches \`1\`: sample \`upper\` when a move must finish, such as text that slides out of view. Texts are told apart by their place in the element tree: hide an element with \`visibility: hidden\` rather than unmount it (\`{show && …}\`) when text after it moves out of view. \`@effing/tween\` exports the standard Penner easing functions (\`easeOutQuad\`, \`easeInOutCubic\`, …) for non-linear motion.
 
 Multi-phase animations chain \`yield* tween(...)\` blocks back-to-back — one tween per phase, e.g. a typing phase followed by a blinking-cursor phase in a typewriter animation.
 
@@ -477,7 +477,7 @@ Pick the frame format by content, one format per annie: frames may vary in size 
 
 - \`"qoi"\` for text, shapes and transparency: lossless with alpha like PNG and about as large for such frames, but about 6× faster to encode.
 - \`"jpeg"\` for photo-heavy frames: PNG and QOI make them about 8–10× larger (a 150-frame photo zoom at 1080×1920: JPEG 43 MB, PNG 361 MB, QOI 430 MB).
-- \`"png"\` when something else than FFS has to read the frames, such as a browser.
+- \`"png"\` when something that can't read QOI has to use the frames.
 
 ### Load images once, outside the tween
 

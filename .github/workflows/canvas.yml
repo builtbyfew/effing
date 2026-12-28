@@ -27,6 +27,28 @@ env:
     pnpm --filter @effing/canvas chrome:score --canvas=chrome-suite/effing-canvas.ts
 
 jobs:
+  # Else the canvas would be released with an addon that lacks the change.
+  version:
+    name: Version of the addon
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout, with the commit it is merged into
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check that a change to the addon raises its version
+        working-directory: packages/canvas/native
+        run: |
+          if ! git diff --quiet HEAD^ -- src patches build.rs compile.mts 'Cargo.*' && npm run published; then
+            echo "This version of the addon is published already: raise it, as README.md says"
+            exit 1
+          fi
+
   # Compiles the addon for every platform, only when it changed, and puts the
   # canvas to its tests on every Linux.
   test:

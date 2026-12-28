@@ -52,7 +52,7 @@ It has a version of its own and is only published when it changes, so changesets
 2. Once that is merged, see to it that the tests have passed on a Mac: in the run on `main`, or as above.
 3. Run the Canvas workflow on `main`: `gh workflow run canvas.yml`. It publishes `@effing/canvas-native` and the package of each target with its `.node` file.
 
-The other packages can be released after that. Until then `pnpm run release` stops before it publishes anything, or `@effing/canvas` would depend on a version that isn't there.
+The other packages can be released after that. Until then `pnpm run release` stops before it publishes anything, or `@effing/canvas` would depend on a version that isn't there. If that has happened, run the Release workflow again.
 
 npm lets the workflow do so as each package has it as its trusted publisher. A package has to exist for that, so one for a new target starts as an empty one, published by hand:
 

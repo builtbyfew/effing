@@ -41,16 +41,7 @@ impl Image {
     /// Reads a PNG, JPEG, WebP or SVG file.
     #[napi(factory)]
     pub fn decode(env: Env, data: Uint8Array) -> Result<Self> {
-        let picture = if is_svg_bytes(&data) {
-            let markup = str::from_utf8(&data).map_err(error)?;
-            Picture::Svg(Arc::new(markup.parse().map_err(error)?))
-        } else {
-            let bitmap = skia::Image::decode(&data)
-                .ok_or_else(|| error("This isn't a PNG, JPEG, WebP or SVG file"))?;
-            Picture::Bitmap(bitmap)
-        };
-
-        Self::new(env, picture)
+        Self::new(env, Picture::decode(&data)?)
     }
 
     #[napi(getter)]
@@ -88,6 +79,17 @@ impl ObjectFinalize for Image {
 }
 
 impl Picture {
+    fn decode(file: &[u8]) -> Result<Self> {
+        if is_svg_bytes(file) {
+            let svg = str::from_utf8(file).map_err(error)?.parse().map_err(error)?;
+            check_images(&svg)?;
+            return Ok(Self::Svg(Arc::new(svg)));
+        }
+        skia::Image::decode(file)
+            .map(Self::Bitmap)
+            .ok_or_else(|| error("This isn't a PNG, JPEG, WebP or SVG file"))
+    }
+
     pub fn size(&self) -> Point {
         let (width, height) = self.source().dimensions();
         Point::new(width, height)
@@ -168,6 +170,20 @@ impl Picture {
             Self::Svg(svg) => ImageSource::Svg(svg.clone()),
         }
     }
+}
+
+/// Fails when there is an image in an SVG that can't be read: Takumi just leaves it out.
+pub fn check_images(svg: &SvgSource) -> Result<()> {
+    for (link, file) in svg.images() {
+        if file.is_none_or(|file| Picture::decode(&file).is_err()) {
+            let start: String = link.chars().take(60).collect();
+            return Err(error(format!(
+                "Can't read an image in an SVG, which has to be a data: URL of a PNG, JPEG, WebP \
+                 or SVG file: {start:?}"
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Lays out an SVG that is in no document, with the fonts of the canvas.

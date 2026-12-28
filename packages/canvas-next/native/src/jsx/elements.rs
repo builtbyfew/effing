@@ -15,7 +15,7 @@ use takumi_core::{
     style::Style,
 };
 
-use crate::error;
+use crate::{error, image::check_images};
 
 type Attributes = BTreeMap<Box<str>, Box<str>>;
 
@@ -93,30 +93,25 @@ impl Child {
     }
 
     /// Inside an SVG, where Takumi reads styles from the attributes and has no presets.
-    fn into_svg_node(self) -> Result<Node> {
+    fn into_svg_node(self) -> Node {
         match self {
-            Self::Text(text) => Ok(Node::text(text)),
+            Self::Text(text) => Node::text(text),
             Self::Element(Element { tag, attrs, children, .. }) => svg_node(&tag, attrs, children),
         }
     }
 }
 
-fn svg_node(tag: &str, attrs: Attributes, children: Vec<Child>) -> Result<Node> {
-    let link = ["href", "xlink:href"].iter().find_map(|name| attrs.get(*name));
-    if matches!(tag, "image" | "feImage")
-        && let Some(link) = link.filter(|link| !link.starts_with("data:") && !link.starts_with('#'))
-    {
-        return Err(error(format!("An image in an <svg> has to be a data: URL: {link:?}")));
-    }
-    let children = children.into_iter().map(Child::into_svg_node).collect::<Result<Vec<_>>>()?;
-    Ok(Node::container(children).with_tag_name(tag).with_attributes(attrs))
+fn svg_node(tag: &str, attrs: Attributes, children: Vec<Child>) -> Node {
+    let children: Vec<_> = children.into_iter().map(Child::into_svg_node).collect();
+    Node::container(children).with_tag_name(tag).with_attributes(attrs)
 }
 
 /// An `<svg>` among the elements: a picture that takes part in the layout as an `<img>` does.
 fn inline_svg(attrs: &Attributes, children: Vec<Child>) -> Result<Node> {
-    let root = svg_node("svg", attrs.clone(), children)?;
+    let root = svg_node("svg", attrs.clone(), children);
     // The second argument is only for a backend that writes the SVG to a file.
     let source = SvgSource::from_inline_element(&root, "").map_err(error)?;
+    check_images(&source)?;
 
     Ok(Node::image(ImageData {
         src: ImageSourceInput::Loaded(ImageSource::from(source)),

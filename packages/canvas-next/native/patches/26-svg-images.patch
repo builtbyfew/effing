@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Mon, 28 Dec 2026 19:18:52 +0000
+Subject: [PATCH] List the images in an SVG, which is laid out without those
+ that can't be read
+
+
+diff --git a/takumi-core/src/resources/image.rs b/takumi-core/src/resources/image.rs
+index 44d017ca..c04cf993 100644
+--- a/takumi-core/src/resources/image.rs
++++ b/takumi-core/src/resources/image.rs
+@@ -408,6 +408,16 @@ impl SvgSource {
+     })
+   }
+ 
++  /// The images that `image` and `feImage` elements link to: each link, and the file in it, none
++  /// unless it is a `data:` URL that decodes.
++  pub fn images(&self) -> impl Iterator<Item = (&str, Option<Vec<u8>>)> {
++    (self.document.nodes().into_iter())
++      .filter(|node| matches!(node.tag_name(), Some("image" | "feImage")))
++      .filter_map(|node| node.attribute("href"))
++      .filter(|link| !link.starts_with('#'))
++      .map(|link| (link, decode_data_uri(link).ok().map(|uri| uri.bytes)))
++  }
++
+   /// Parses SVG markup, whose rasters a cache keeps under `key`.
+   fn parse(src: &str, key: Option<u64>) -> Result<Self, ImageError> {
+     Ok(Self {
+diff --git a/takumi-core/src/svg/mod.rs b/takumi-core/src/svg/mod.rs
+index b98f1df6..26aba182 100644
+--- a/takumi-core/src/svg/mod.rs
++++ b/takumi-core/src/svg/mod.rs
+@@ -226,7 +226,7 @@ impl SvgDocument {
+   }
+ 
+   /// Every node in the preorder the selector matcher numbers them by.
+-  fn nodes(&self) -> Vec<&Node> {
++  pub(crate) fn nodes(&self) -> Vec<&Node> {
+     let mut nodes = Vec::with_capacity(self.elements.len());
+     let mut stack = vec![&self.root];
+ 

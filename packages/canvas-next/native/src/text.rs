@@ -11,7 +11,7 @@ use serde::{
 use takumi_core::{
     layout::{node::Node, tree::RenderNode},
     paint_tree::{Drawable, NodeKind, Paint, PaintTree, paint_render_tree},
-    style::{FontSize, Length, Style, StyleDeclaration, ToCss},
+    style::{FontSize, Length, SizingContext, Style, StyleDeclaration, ToCss},
     viewport::Viewport,
 };
 
@@ -63,6 +63,16 @@ impl TextStyle {
         }
         self.font = value;
         Ok(())
+    }
+
+    /// How large `font` is, in pixels.
+    pub fn font_size(&self, sizing: &SizingContext) -> f32 {
+        let font = css([("font", &*self.font)]).unwrap_or_default();
+        let size = font.declarations.iter().find_map(|declaration| match declaration {
+            StyleDeclaration::FontSize(size) => Some(size.to_px(sizing, sizing.font_size)),
+            _ => None,
+        });
+        size.unwrap_or(sizing.font_size)
     }
 
     /// The style of an element that is as wide as its text and starts at its left edge.

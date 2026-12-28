@@ -19,6 +19,17 @@ const SQUARE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#00f"/></svg>`,
 )}`;
 
+const svgFile = (content: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="50" height="50">${content}</svg>`,
+  )}`;
+
+/** A PNG of which only the start is there. */
+const BROKEN_IMAGE = `data:image/png;base64,${PNG.sync
+  .write(new PNG({ width: 50, height: 50 }))
+  .subarray(0, 30)
+  .toString("base64")}`;
+
 const SANS = SANS_FACES[0]!.family;
 
 let fonts: Fonts;
@@ -413,14 +424,32 @@ describe("JSX", () => {
     await expect(renderReactElement(ctx, nested(1000))).rejects.toThrow("deep");
   });
 
-  it("fails on an image in an SVG that it would have to load", async () => {
-    const svg = (
-      <svg width="50" height="50">
-        <image href="https://example.com/a.png" width="50" height="50" />
+  it.each([
+    ["that isn't all there", BROKEN_IMAGE],
+    ["that it would have to load", "https://example.com/a.png"],
+  ])("fails on an image in an SVG %s", async (_, href) => {
+    const size = { width: 50, height: 50 };
+    const inline = (
+      <svg {...size}>
+        <image href={href} {...size} />
       </svg>
     );
-    const drawing = renderReactElement(newContext(), svg);
-    await expect(drawing).rejects.toThrow("https://example.com/a.png");
+    const file = svgFile(`<image href="${href}" width="50" height="50"/>`);
+    const filter = svgFile(
+      `<filter id="f"><feImage xlink:href="${href}"/></filter>`,
+    );
+    const message = `Can't read an image in an SVG`;
+    for (const svg of [
+      inline,
+      <img key="1" src={file} />,
+      <img key="2" src={filter} />,
+    ]) {
+      const ctx = newContext();
+      await expect(renderReactElement(ctx, svg)).rejects.toThrow(message);
+      expect(isBlank(ctx)).toBe(true);
+    }
+    const nested = svgFile(`<image href="${file}"/>`);
+    await expect(loadImage(nested)).rejects.toThrow(message);
   });
 
   it("takes an option that is undefined for one that is left out", async () => {

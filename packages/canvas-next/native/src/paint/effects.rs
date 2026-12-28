@@ -14,6 +14,7 @@ use super::{
 use crate::{
     fonts::Fonts,
     skia::{BlendMode, Filter, Layer, Matrix, Paint, Path, Point, Rect, Spread, filter},
+    text::TextStyle,
 };
 
 impl<'a> Painter<'a, '_> {
@@ -158,10 +159,13 @@ fn filter(filters: &[PaintFilter], input: SharedPtr<Filter>) -> SharedPtr<Filter
     })
 }
 
-/// The value of CSS's `filter` for something that isn't in a document. `None` if it isn't one.
-pub fn css_filter(value: &str, fonts: &Fonts) -> Option<SharedPtr<Filter>> {
+/// The value of CSS's `filter` for something that isn't in a document, where text is in `style`.
+/// `None` if it isn't one.
+pub fn css_filter(value: &str, style: &TextStyle, fonts: &Fonts) -> Option<SharedPtr<Filter>> {
     let filters = Filters::from_css_str(value).ok()?;
-    let filters = PaintFilter::chain(&filters, Size::default(), &fonts.context(Point::default()));
+    let mut context = fonts.context(Point::default());
+    context.sizing.font_size = style.font_size(&context.sizing);
+    let filters = PaintFilter::chain(&filters, Size::default(), &context);
     unknown(&filters).is_none().then(|| filter(&filters, SharedPtr::null()))
 }
 

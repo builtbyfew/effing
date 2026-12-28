@@ -273,7 +273,7 @@ impl Context {
 
     #[napi(setter)]
     pub fn set_filter(&mut self, value: String) -> Result<()> {
-        let filter = css_filter(&value, &self.fonts)
+        let filter = css_filter(&value, &self.state().text, &self.fonts)
             .ok_or_else(|| error(format!("This isn't a CSS filter: {value:?}")))?;
         self.state_mut().filter = (value, filter);
         Ok(())

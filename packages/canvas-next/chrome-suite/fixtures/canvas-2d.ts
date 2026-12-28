@@ -334,6 +334,15 @@ const canvas2d: FixtureGroup = {
         },
       );
     }),
+    drawing("a filter in em of the font it is set with", [220, 90], (ctx) => {
+      ctx.fillStyle = "#e63946";
+      ctx.font = '40px "Suite Sans"';
+      ctx.filter = "blur(0.1em)";
+      ctx.font = '100px "Suite Sans"';
+      ctx.fillRect(25, 20, 50, 50);
+      ctx.filter = "drop-shadow(0.1em 0.1em 0 #457b9d)";
+      ctx.fillRect(135, 20, 50, 50);
+    }),
     drawing("a filter is undone by restore", [200, 90], (ctx) => {
       ctx.save();
       ctx.filter = "blur(5px)";

@@ -2,12 +2,26 @@ import { createWriteStream, mkdirSync } from "fs";
 import { pipeline } from "stream/promises";
 import { effieData, effieWebUrl } from "@effing/effie";
 import { EffieRenderer } from "@effing/ffs";
-import { createCanvas, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
 
 const width = 1080;
 const height = 1920;
 
-const titleCanvas = createCanvas(width, height);
+const inter = "https://fonts.gstatic.com/s/inter/v20";
+const fonts = await loadFonts([
+  {
+    family: "Inter",
+    src: `${inter}/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfMZg.ttf`,
+    weight: 400,
+  },
+  {
+    family: "Inter",
+    src: `${inter}/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf`,
+    weight: 700,
+  },
+]);
+
+const titleCanvas = createCanvas(width, height, { fonts });
 const titleCtx = titleCanvas.getContext("2d");
 
 await renderReactElement(
@@ -16,6 +30,7 @@ await renderReactElement(
     style={{
       width,
       height,
+      boxSizing: "border-box",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
@@ -52,7 +67,7 @@ const titleUrl = effieWebUrl(
   `data:image/png;base64,${titlePng.toString("base64")}`,
 );
 
-const badgeCanvas = createCanvas(width, height);
+const badgeCanvas = createCanvas(width, height, { fonts });
 const badgeCtx = badgeCanvas.getContext("2d");
 
 await renderReactElement(
@@ -61,6 +76,7 @@ await renderReactElement(
     style={{
       width,
       height,
+      boxSizing: "border-box",
       display: "flex",
       alignItems: "flex-end",
       justifyContent: "flex-end",

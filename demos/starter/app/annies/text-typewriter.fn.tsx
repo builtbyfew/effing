@@ -4,7 +4,7 @@ import {
   loadFonts,
   openSansBold,
   robotoBold,
-  type Font,
+  type FontSource,
 } from "~/fonts";
 import { tween } from "@effing/tween";
 import { createCanvas, renderReactElement } from "@effing/canvas";
@@ -25,7 +25,7 @@ export type TextTypewriterProps = z.infer<typeof propsSchema>;
 
 const fontsByFamily: Record<
   NonNullable<TextTypewriterProps["fontFamily"]>,
-  Font
+  FontSource
 > = {
   Inter: interBold,
   Roboto: robotoBold,
@@ -65,7 +65,7 @@ export async function* runner({
   yield* tween(typingFrameCount, async ({ upper: p }) => {
     const charsShown = Math.floor(p * text.length);
     const textToShow = text.slice(0, charsShown);
-    const canvas = createCanvas(width, height);
+    const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
     await renderReactElement(
       ctx,
@@ -78,7 +78,6 @@ export async function* runner({
         verticalAlignment={verticalAlignment}
         cursorShown={true}
       />,
-      { fonts },
     );
     // QOI suits text on transparency: lossless with alpha, like PNG, but
     // much faster to encode (see "Choosing a Frame Format" in the docs)
@@ -100,7 +99,7 @@ export async function* runner({
   }
   yield* tween(frameCount, async (_, frame) => {
     const cursorShown = cursorShownAt(frame);
-    const canvas = createCanvas(width, height);
+    const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
     await renderReactElement(
       ctx,
@@ -113,7 +112,6 @@ export async function* runner({
         verticalAlignment={verticalAlignment}
         cursorShown={cursorShown}
       />,
-      { fonts },
     );
     return canvas.encode("qoi");
   });

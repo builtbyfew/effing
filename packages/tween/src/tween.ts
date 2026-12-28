@@ -2,13 +2,12 @@ import os from "os";
 import { steps } from "./steps";
 
 // Default concurrency: available cores, capped at 8. A frame callback's
-// synchronous work on the JS main thread (layout and recording the draws)
-// cannot run in parallel; extra concurrency overlaps the async portions,
-// which for `canvas.encode()` of a freshly drawn canvas are both rasterising
-// and encoding, on @effing/skia's encode threads (one per core). Benchmarks
-// (when encoding ran on libuv's 4 threads) showed throughput saturating
-// around 4–8 in-flight frames, while in-order yielding retains one completed
-// frame buffer per slot, so peak memory keeps growing with each extra slot.
+// synchronous work on the JS main thread (layout and drawing) cannot run in
+// parallel; extra concurrency overlaps the async portions, such as
+// `canvas.encode()`, which runs on libuv's threads (4 by default). Benchmarks
+// showed throughput saturating around 4–8 in-flight frames, while in-order
+// yielding retains one completed frame buffer per slot, so peak memory keeps
+// growing with each extra slot.
 // Pass `options.concurrency` to override.
 const MAX_DEFAULT_CONCURRENCY = 8;
 const defaultConcurrency = (): number =>

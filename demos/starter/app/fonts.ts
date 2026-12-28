@@ -1,30 +1,24 @@
-import type { FontData } from "@effing/canvas";
+import { loadFonts as loadFontFiles } from "@effing/canvas";
+import type { Fonts, FontSource } from "@effing/canvas";
 
-export type { FontData };
+export type { FontSource };
 
-export type Font = () => Promise<FontData>;
+const loaded = new Map<string, Promise<Fonts>>();
 
 /**
- * Load multiple fonts in parallel
+ * Loads fonts to give to `createCanvas`. It keeps them, so the next render
+ * with the same ones doesn't have to wait.
  */
-export async function loadFonts(fonts: Font[]): Promise<FontData[]> {
-  return Promise.all(fonts.map((font) => font()));
-}
-
-// Font cache to avoid re-fetching
-const fontCache = new Map<string, Promise<ArrayBuffer>>();
-
-async function fetchFont(url: string): Promise<ArrayBuffer> {
-  if (!fontCache.has(url)) {
-    fontCache.set(
-      url,
-      fetch(url).then((res) => {
-        if (!res.ok) throw new Error(`Failed to fetch font: ${url}`);
-        return res.arrayBuffer();
-      }),
-    );
+export function loadFonts(fonts: FontSource[]): Promise<Fonts> {
+  const key = JSON.stringify(fonts);
+  let loading = loaded.get(key);
+  if (!loading) {
+    loading = loadFontFiles(fonts);
+    loaded.set(key, loading);
+    // A download that failed is tried again the next time
+    loading.catch(() => loaded.delete(key));
   }
-  return fontCache.get(url)!;
+  return loading;
 }
 
 // Google Fonts URLs - fetched from Google Fonts CSS2 API
@@ -33,83 +27,62 @@ const GOOGLE_FONTS_BASE = "https://fonts.gstatic.com/s";
 /**
  * Inter Semi-Bold (600)
  */
-export const interSemiBold: Font = async () => ({
-  name: "Inter",
-  data: await fetchFont(
-    `${GOOGLE_FONTS_BASE}/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf`,
-  ),
+export const interSemiBold: FontSource = {
+  family: "Inter",
+  src: `${GOOGLE_FONTS_BASE}/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf`,
   weight: 600,
-  style: "normal",
-});
+};
 
 /**
  * Inter Bold (700)
  */
-export const interBold: Font = async () => ({
-  name: "Inter",
-  data: await fetchFont(
-    `${GOOGLE_FONTS_BASE}/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf`,
-  ),
+export const interBold: FontSource = {
+  family: "Inter",
+  src: `${GOOGLE_FONTS_BASE}/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf`,
   weight: 700,
-  style: "normal",
-});
+};
 
 /**
  * Roboto Regular (400)
  */
-export const robotoRegular: Font = async () => ({
-  name: "Roboto",
-  data: await fetchFont(
-    `${GOOGLE_FONTS_BASE}/roboto/v50/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWubEbWmT.ttf`,
-  ),
+export const robotoRegular: FontSource = {
+  family: "Roboto",
+  src: `${GOOGLE_FONTS_BASE}/roboto/v50/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWubEbWmT.ttf`,
   weight: 400,
-  style: "normal",
-});
+};
 
 /**
  * Roboto Bold (700)
  */
-export const robotoBold: Font = async () => ({
-  name: "Roboto",
-  data: await fetchFont(
-    `${GOOGLE_FONTS_BASE}/roboto/v50/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjammT.ttf`,
-  ),
+export const robotoBold: FontSource = {
+  family: "Roboto",
+  src: `${GOOGLE_FONTS_BASE}/roboto/v50/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjammT.ttf`,
   weight: 700,
-  style: "normal",
-});
+};
 
 /**
  * Open Sans Regular (400)
  */
-export const openSansRegular: Font = async () => ({
-  name: "Open Sans",
-  data: await fetchFont(
-    `${GOOGLE_FONTS_BASE}/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0C4n.ttf`,
-  ),
+export const openSansRegular: FontSource = {
+  family: "Open Sans",
+  src: `${GOOGLE_FONTS_BASE}/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0C4n.ttf`,
   weight: 400,
-  style: "normal",
-});
+};
 
 /**
  * Open Sans Semi-Bold (600)
  */
-export const openSansSemiBold: Font = async () => ({
-  name: "Open Sans",
-  data: await fetchFont(
-    `${GOOGLE_FONTS_BASE}/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1y4n.ttf`,
-  ),
+export const openSansSemiBold: FontSource = {
+  family: "Open Sans",
+  src: `${GOOGLE_FONTS_BASE}/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1y4n.ttf`,
   weight: 600,
-  style: "normal",
-});
+};
 
 /**
  * Open Sans Bold (700)
  */
-export const openSansBold: Font = async () => ({
-  name: "Open Sans",
-  data: await fetchFont(
-    `${GOOGLE_FONTS_BASE}/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n.ttf`,
-  ),
+export const openSansBold: FontSource = {
+  family: "Open Sans",
+  src: `${GOOGLE_FONTS_BASE}/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1y4n.ttf`,
   weight: 700,
-  style: "normal",
-});
+};

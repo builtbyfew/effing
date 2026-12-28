@@ -190,21 +190,35 @@ Audio supports `volume`, `fadeIn`, `fadeOut`, and `seek` for fine-grained contro
 
 ## 2. Generating Images with Canvas
 
-So far we've used external image URLs. But what if you want to generate images programmatically — say, a title card with custom text and styling? That's what `@effing/canvas` is for. It provides a server-side Skia canvas that, in addition to the standard canvas API, can render JSX elements with flexbox layout, CSS properties, fonts, emoji, gradients, and more.
+So far we've used external image URLs. But what if you want to generate images programmatically — say, a title card with custom text and styling? That's what `@effing/canvas` is for. It provides a server-side canvas that, in addition to the standard canvas API, draws JSX with inline CSS the way Chrome does: flexbox and grid, gradients, shadows, emoji, and more.
 
 Since we're using JSX from here on, rename your file to `video.tsx`. The `.tsx` extension tells `tsx` to handle JSX syntax.
 
 ### Rendering a PNG
 
-Add these imports and generate a title card before the composition. Text rendering uses system fonts by default — you can optionally provide custom fonts for more precise text metrics:
+Add these imports and generate a title card before the composition. A canvas has no fonts but the ones you give it, so that it draws the same on every machine. The first one is for text that doesn't name a `fontFamily`:
 
 ```typescript
-import { createCanvas, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
 
 const width = 1080;
 const height = 1920;
 
-const titleCanvas = createCanvas(width, height);
+const inter = "https://fonts.gstatic.com/s/inter/v20";
+const fonts = await loadFonts([
+  {
+    family: "Inter",
+    src: `${inter}/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfMZg.ttf`,
+    weight: 400,
+  },
+  {
+    family: "Inter",
+    src: `${inter}/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf`,
+    weight: 700,
+  },
+]);
+
+const titleCanvas = createCanvas(width, height, { fonts });
 const titleCtx = titleCanvas.getContext("2d");
 
 await renderReactElement(
@@ -213,6 +227,7 @@ await renderReactElement(
     style={{
       width,
       height,
+      boxSizing: "border-box",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
@@ -283,7 +298,7 @@ We can also use `titleUrl` as the `cover`, since it's a good preview image for t
 Each segment can have multiple layers, drawn bottom to top. Let's put that to use by generating a badge overlay that we can stack on top of the title card:
 
 ```typescript
-const badgeCanvas = createCanvas(width, height);
+const badgeCanvas = createCanvas(width, height, { fonts });
 const badgeCtx = badgeCanvas.getContext("2d");
 
 await renderReactElement(
@@ -292,6 +307,7 @@ await renderReactElement(
     style={{
       width,
       height,
+      boxSizing: "border-box",
       display: "flex",
       alignItems: "flex-end",
       justifyContent: "flex-end",
@@ -375,7 +391,7 @@ async function* generateFrames(width: number, height: number) {
 
   yield* tween(frameCount, async ({ lower: progress }) => {
     const eased = easeInOutCubic(progress);
-    const canvas = createCanvas(width, height);
+    const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
 
     await renderReactElement(
@@ -384,6 +400,7 @@ async function* generateFrames(width: number, height: number) {
         style={{
           width,
           height,
+          boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -434,24 +451,24 @@ The `lower` property gives you the progress at the start of each frame interval 
 
 `canvas.encode()` takes `"png"`, `"jpeg"` or `"qoi"`. Pick one per annie: frames may vary in size and alpha, but FFS can't render an annie that mixes formats. FFS renders all three about equally fast. What differs is how long your code takes to encode the frames, and how many bytes then travel to FFS, which also caches them:
 
-- **QOI** for text, shapes and anything with transparency, when encoding time matters. It's lossless with alpha, like PNG, but encodes 8 to 20 times faster, and for such frames its files are about 1.5 to 3 times PNG's size, more the emptier the frame, since QOI compresses large transparent areas less well.
-- **JPEG** for photos and other opaque frames with lots of detail. It's lossy and has no alpha, but PNG and QOI make photo frames about 6 to 10 times larger (6 and 7 times in the table below), and QOI encodes them no faster than JPEG.
-- **PNG** when bytes matter more than encoding time, for example for a short annie on a slow link to FFS.
+- **QOI** for text, shapes and anything with transparency. It's lossless with alpha, like PNG, and for such frames its files are about as large, but it encodes about six times faster.
+- **JPEG** for photos and other opaque frames with lots of detail. It's lossy and has no alpha, but PNG and QOI make photo frames about 8 to 10 times larger.
+- **PNG** when something else than FFS has to read the frames, such as a browser.
 
-For a 150-frame 1080×1920 annie, measured on an 18-core arm64 laptop, with `tween`'s default of eight frames in flight and with one at a time:
+For a 150-frame 1080×1920 annie, measured on an x64 cloud machine with 4 cores, with eight frames in flight and with one at a time:
 
-| Frames                       | Format       | Encode, per frame | Generate, 8 / 1 in flight | TAR size | FFS render |
-| ---------------------------- | ------------ | ----------------- | ------------------------- | -------- | ---------- |
-| Text and shapes, transparent | PNG          | 39 ms             | 0.9 s / 5.6 s             | 4.1 MB   | 0.4 s      |
-|                              | QOI          | 5 ms              | 0.1 s / 0.7 s             | 8.6 MB   | 0.4 s      |
-| Text and shapes, opaque      | PNG          | 35 ms             | 0.8 s / 5.2 s             | 5.6 MB   | 0.4 s      |
-|                              | JPEG (q. 90) | 5 ms              | 0.1 s / 0.7 s             | 6.1 MB   | 0.3 s      |
-|                              | QOI          | 5 ms              | 0.1 s / 0.7 s             | 7.9 MB   | 0.4 s      |
-| Photo, zooming in            | PNG          | 299 ms            | 6.8 s / 43 s              | 302 MB   | 0.9 s      |
-|                              | JPEG (q. 90) | 14 ms             | 0.8 s / 2.2 s             | 51 MB    | 0.7 s      |
-|                              | QOI          | 14 ms             | 0.9 s / 2.1 s             | 363 MB   | 0.8 s      |
+| Frames                       | Format       | Encode, per frame | Generate, 8 / 1 in flight | TAR size |
+| ---------------------------- | ------------ | ----------------- | ------------------------- | -------- |
+| Text and shapes, transparent | PNG          | 12 ms             | 1.4 s / 2.3 s             | 16 MB    |
+|                              | QOI          | 2 ms              | 0.8 s / 1.0 s             | 15 MB    |
+| Text and shapes, opaque      | PNG          | 11 ms             | 0.8 s / 2.2 s             | 15 MB    |
+|                              | JPEG (q. 90) | 25 ms             | 1.2 s / 4.4 s             | 10 MB    |
+|                              | QOI          | 2 ms              | 0.7 s / 1.1 s             | 12 MB    |
+| Photo, zooming in            | PNG          | 67 ms             | 3.2 s / 12 s              | 361 MB   |
+|                              | JPEG (q. 90) | 33 ms             | 1.8 s / 6.5 s             | 43 MB    |
+|                              | QOI          | 20 ms             | 1.9 s / 4.8 s             | 430 MB   |
 
-At 100 Mbit/s, the photo annie's extra 312 MB as QOI rather than JPEG take about 25 seconds to reach FFS, while the text annie's extra 4.5 MB as QOI rather than PNG take under half a second and save 0.8 to 5 seconds of encoding. Browsers can't show QOI in an `<img>`, so keep image fns that a page shows, and the composition's `cover`, PNG or JPEG.
+At 100 Mbit/s, the photo annie's extra 387 MB as QOI rather than JPEG take about 31 seconds to reach FFS. Browsers can't show QOI in an `<img>`, so keep image fns that a page shows, and the composition's `cover`, PNG or JPEG.
 
 ### Packaging as an Annie
 

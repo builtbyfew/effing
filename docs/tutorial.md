@@ -87,7 +87,7 @@ export async function runner({
   bounds: { width, height },
 }: RunnerArgs<SimpleSlideshowCoverProps>): ImageRunnerReturn {
   const fonts = await loadFonts([interSemiBold]);
-  const canvas = createCanvas(width, height);
+  const canvas = createCanvas(width, height, { fonts });
   const ctx = canvas.getContext("2d");
   await renderReactElement(
     ctx,
@@ -108,7 +108,6 @@ export async function runner({
         cursorShown={false}
       />
     </div>,
-    { fonts },
   );
   return canvas.encode("jpeg");
 }
@@ -139,7 +138,7 @@ Hot reload is wired up: save any `*.fn.tsx` and the preview page refreshes. No r
 
 The same shape, different outputs.
 
-**`app/annies/text-typewriter.fn.tsx`** — an annie. Same module shape as the cover, but `runner` is an `async function*` that yields frame buffers instead of returning a single image. It steps through `@effing/tween` in two phases — typing characters one at a time, then a blinking cursor — yielding one QOI image per frame. Like PNG, QOI is lossless and keeps transparency, but it encodes many times faster, which makes it the better fit for text on a transparent background (see [Choosing a Frame Format](fundamentals.md#choosing-a-frame-format)). The runtime packages those frames into a TAR archive (the annie format). The module also exports `TextTypewriterOverlay`, the JSX component the cover fn reuses.
+**`app/annies/text-typewriter.fn.tsx`** — an annie. Same module shape as the cover, but `runner` is an `async function*` that yields frame buffers instead of returning a single image. It steps through `@effing/tween` in two phases — typing characters one at a time, then a blinking cursor — yielding one QOI image per frame. Like PNG, QOI is lossless and keeps transparency, but it encodes several times faster, which makes it the better fit for text on a transparent background (see [Choosing a Frame Format](fundamentals.md#choosing-a-frame-format)). The runtime packages those frames into a TAR archive (the annie format). The module also exports `TextTypewriterOverlay`, the JSX component the cover fn reuses.
 
 **`app/annies/photo-zoom.fn.tsx`** — another annie. Fetches an image from a URL, cover-crops it to the target aspect ratio, and zooms toward the center over `frameCount` frames. Uses `loadImage` plus `ctx.drawImage` for the zoom — no JSX, because pixel-level control is more direct here. A reminder that runners can render however they like, as long as the bytes they yield are PNG, JPEG or QOI, in one format per annie. Photo frames are best as JPEG, as here, since PNG and QOI would make them about 6 to 10 times larger.
 

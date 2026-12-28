@@ -107,9 +107,9 @@ export async function startDevServer(
     optimizeDeps: { noDiscovery: true },
     ssr: {
       external: [
-        // `@effing/canvas` wraps `@effing/skia`, a native N-API addon
-        // (`.node` binary). Bundlers can't process native code; leaving it
-        // external defers loading to Node's runtime require resolver.
+        // `@effing/canvas` draws with a native N-API addon (`.node` binary).
+        // Bundlers can't process native code; leaving it external defers
+        // loading to Node's runtime resolver.
         "@effing/canvas",
         // `@effing/fn` holds module-level singleton state (the fn runtime's
         // moduleLoader + urlBuilder). The pre-built preview handler and the

@@ -16,7 +16,9 @@ npm install @effing/tween
 
 ```typescript
 import { tween, easeOutQuad } from "@effing/tween";
-import { createCanvas, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
+
+const fonts = await loadFonts([{ family: "Inter", src: "./fonts/Inter.ttf" }]);
 
 async function* generateFrames() {
   yield* tween(90, async ({ lower: progress }) => {
@@ -27,14 +29,13 @@ async function* generateFrames() {
     const scale = 1 + 0.5 * easedProgress;
     const opacity = easedProgress;
 
-    const canvas = createCanvas(1080, 1920);
+    const canvas = createCanvas(1080, 1920, { fonts });
     const ctx = canvas.getContext("2d");
     await renderReactElement(
       ctx,
       <div style={{ transform: `scale(${scale})`, opacity }}>
         Animated!
-      </div>,
-      { fonts }
+      </div>
     );
     return canvas.encode("png");
   });

@@ -1,5 +1,32 @@
 # @effing/ffs
 
+## 0.51.0
+
+### Patch Changes
+
+- 6a93472: Hold an annie's very last frame, and play effects over it
+
+  An annie that ends before its layer does shows its last frame until the layer ends. Two things now hold to that:
+
+  - A layer with a `delay` lost its last frame: an annie that ended early held its second-to-last frame instead, and an annie or image that ran to the layer's end usually showed its second-to-last frame twice (so an effect's last step was lost with it). It now shows its last frame.
+  - Effects now play over the held frame, as they would over copies of it. A fade or saturate that ran past an annie's last frame used to stop there, leaving the layer frozen part way (or not faded at all) until it was cut at its end; it now plays out. A scroll keeps moving over the held frame until the layer ends, as it does over an image layer, where it used to stop with the annie.
+
+  Annies whose frames cover their layer render the same, apart from that last frame of a delayed layer.
+
+- 01e0f1a: Respect segment-level audio seek
+
+  Segment audio now respects `seek`: each segment's audio starts at its own offset instead of always at 0, and its fades stay anchored to the segment's start and end. Effies that already set a segment audio `seek` (previously ignored) will now play from that offset. A negative seek is treated as 0, and a seek past the end of the source gives silence.
+
+  Segment audio is also always padded to the segment's full length, so audio that starts after 0 (such as the pre-rendered segments joined in a distributed render) no longer comes out short and pulls later segments' audio early.
+
+- 3b37f49: Snap segment and transition durations to whole frames
+
+  FFS now snaps segment and transition durations to whole frames, as it already did layer times. Off-grid durations let the audio drift from the video, and a transition whose offset rounded to the end of the previous segment truncated the render; a transition that rounds to no frames is now a cut. `snapEffieDataToFrames` in `@effing/effie` does the same snapping, so other timings can agree with the render; `effieDataForSegment` uses it for a video background's seek. A segment that rounds to no frames made FFS render forever, so the Effie schema and the FFS renderer now reject it, along with an empty `segments` list and a zero or negative width, height or fps.
+
+- Updated dependencies [3b37f49]
+  - @effing/effie@0.51.0
+  - @effing/annie@0.51.0
+
 ## 0.50.1
 
 ### Patch Changes

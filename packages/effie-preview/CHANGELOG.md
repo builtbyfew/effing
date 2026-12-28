@@ -1,5 +1,13 @@
 # @effing/effie-preview
 
+## 0.51.0
+
+### Patch Changes
+
+- Updated dependencies [3b37f49]
+  - @effing/effie@0.51.0
+  - @effing/annie-player@0.51.0
+
 ## 0.50.1
 
 ### Patch Changes

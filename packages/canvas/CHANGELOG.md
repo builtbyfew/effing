@@ -1,5 +1,27 @@
 # @effing/canvas
 
+## 0.51.0
+
+### Patch Changes
+
+- 6a93472: `effing render` reports layout and composition mistakes
+
+  `effing render` now reports what's wrong with what it renders, like a linter:
+
+  - **Images and annies**, rendered on their own or as the layers of an effie: text that spills out of the elements it's in, is cut off by `overflow: hidden`, runs past the edge of the frame or is drawn entirely out of view, judged by where `@effing/canvas` lays the text out. In an annie, a text is judged on the last frame (which FFS holds), not while it moves into or out of view. Text styled `text-overflow: clip` (on it or an element it's in) may be cut off or hidden by `overflow: hidden` or the frame.
+  - **Annies**: frames that mix PNG, JPEG and QOI (FFS needs one format per annie); PNG frames, which take 8–20× longer to encode than QOI; last frames that copy the one before them, which FFS would hold anyway; frames that never change, which an image fn would draw once; and, in an effie, frames its layer never shows.
+  - **Effies**, before FFS starts: compositions FFS can't render or likely renders wrong, such as a layer that never shows, an effect cut off at its layer's end, or an entry effect hidden under a transition. An effie with errors isn't rendered (`--skip-validation` renders it anyway).
+
+  In an effie, a finding that holds for only some of the layers or backgrounds showing a fn starts with those. Errors in images and annies make the command exit with code 1 once the file is written; warnings don't.
+
+- d7cf936: Depend on `@effing/skia` 1.2.1-effing.3
+
+  `registerFont` (and so JSX text) renders unchanged, since it always passes each font's weight and style. A font registered without descriptors, with `registerFontFromPath(path, family)` or through `GlobalFonts`, now declares its file's own weight and style (a variable font keeps its whole axes) instead of counting as normal, so a family registered one file per style that way draws each style from its own file.
+
+- 4de6717: Point to JSX for text and show textBox for pills and buttons
+
+  The `effing manual` now points to JSX for high-level things like labels and badges, keeping the Canvas API for low-level custom graphics, and shows `textBox: "trim-both cap alphabetic"` for text in pills and buttons. The `@effing/canvas` README shows it too.
+
 ## 0.50.1
 
 ## 0.50.0

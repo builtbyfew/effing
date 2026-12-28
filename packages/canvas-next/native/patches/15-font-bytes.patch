@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Give the bytes of a decoded font
+
+So that an embedder can look into a WOFF2 file, for the tables it has.
+
+diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
+index 908c6d37..05e7721d 100644
+--- a/takumi-core/src/resources/font.rs
++++ b/takumi-core/src/resources/font.rs
+@@ -1192,6 +1192,11 @@ impl<'a> FontSource<'a> {
+     )
+   }
+ 
++  /// The bytes of the font file: sfnt ones, after [`Self::into_decoded`].
++  pub fn bytes(&self) -> &[u8] {
++    self.bytes.as_ref()
++  }
++
+   /// The font decompressed to sfnt now, so loading it later costs no decoding, and its byte length.
+   pub fn into_decoded(self) -> Result<(FontSource<'static>, usize), FontError> {
+     let (data, id) = self.into_sfnt_with_id()?;

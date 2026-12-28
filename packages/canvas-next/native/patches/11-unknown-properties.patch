@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Only record an unknown property that a render lacks
+
+
+diff --git a/takumi-core/src/style/stylesheets.rs b/takumi-core/src/style/stylesheets.rs
+index 0783fc78..c32ba5fe 100644
+--- a/takumi-core/src/style/stylesheets.rs
++++ b/takumi-core/src/style/stylesheets.rs
+@@ -389,6 +389,19 @@ macro_rules! push_four_side_declarations {
+   }};
+ }
+ 
++/// The CSS name of the property a style object calls `name`: `WebkitFilter` is `-webkit-filter`.
++fn kebab_case(name: &str) -> String {
++  let mut kebab = String::with_capacity(name.len() + 4);
++
++  for letter in name.chars() {
++    if letter.is_ascii_uppercase() {
++      kebab.push('-');
++    }
++    kebab.push(letter.to_ascii_lowercase());
++  }
++  kebab
++}
++
+ /// Whether an unsupported property changes nothing in a render, which has no pointer, scrolling, or elapsed time.
+ fn is_inert_property(name: &str) -> bool {
+   let name = name.to_ascii_lowercase();
+@@ -413,6 +426,26 @@ fn is_inert_property(name: &str) -> bool {
+     )
+ }
+ 
++/// Whether an unsupported property says nothing of what a render lacks: it is written for another engine
++/// than Blink, or for who uses a page.
++fn is_beside_the_point(name: &str) -> bool {
++  let Some(name) = name.strip_prefix("-webkit-") else {
++    return name.starts_with('-') || is_inert_property(name);
++  };
++
++  is_inert_property(name)
++    || matches!(
++      name,
++      // Asked for next to `-webkit-line-clamp`, which does without it here.
++      "box-orient"
++        | "font-smoothing"
++        | "overflow-scrolling"
++        | "tap-highlight-color"
++        | "touch-callout"
++        | "user-drag"
++    )
++}
++
+ /// Logs the declaration of a property takumi has no support for, as a warning when it could change the render.
+ pub(crate) fn log_unsupported_property(name: &str, location: SourceLocation) {
+   // A vendor-prefixed property is written for another engine, not by mistake.
+@@ -3210,7 +3243,7 @@ pub struct StyleDeclarationBlock {
+   /// Properties that were marked with `!important`.
+   pub importance: DeclarationImportance,
+   /// The declarations parsing dropped from this block.
+-  pub(crate) ignored: ThinVec<IgnoredDeclaration>,
++  pub ignored: ThinVec<IgnoredDeclaration>,
+   /// What to warn of when a style sheet's rule first matches.
+   pub(crate) warnings: ThinVec<Arc<HeldWarning>>,
+ }
+@@ -3277,6 +3310,12 @@ impl StyleDeclarationBlock {
+     let property = PropertyId::from_camel_case(&key);
+ 
+     if property == PropertyId::Ignored {
++      let name = kebab_case(&key);
++
++      if is_beside_the_point(&name) {
++        return None;
++      }
++
+       self.ignored.push(IgnoredDeclaration::new(
+         key,
+         &css_input.to_string(),

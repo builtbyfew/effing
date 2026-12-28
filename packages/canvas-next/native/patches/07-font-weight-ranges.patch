@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Take a range of weights for a font, as `@font-face` does
+
+
+diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
+index ff8db6a7..908c6d37 100644
+--- a/takumi-core/src/resources/font.rs
++++ b/takumi-core/src/resources/font.rs
+@@ -1299,8 +1299,9 @@ impl FromStr for GenericFamily {
+ pub struct FontOverride {
+   /// Family name to register the font under, instead of its embedded name.
+   pub family_name: Option<Arc<str>>,
+-  /// Font weight (CSS numeric, e.g. `400.0`) to use instead of the embedded one.
+-  pub weight: Option<f32>,
++  /// The range of font weights (CSS numeric, e.g. `(100.0, 900.0)`) to use instead of the embedded
++  /// one, its ends the same for a font of one weight.
++  pub weight: Option<(f32, f32)>,
+   /// Font style (slant) to use instead of the embedded one.
+   pub style: Option<CssFontStyle>,
+   /// Font width as a percentage (e.g. `100.0` for normal) to use instead of the embedded one.
+@@ -1314,7 +1315,7 @@ impl FontOverride {
+   fn descriptors(&self) -> FontFaceDescriptors {
+     FontFaceDescriptors {
+       family: self.family_name.clone(),
+-      weight: self.weight.map(|weight| (weight, weight)),
++      weight: self.weight,
+       width: self.width.map(|width| (width, width)),
+       slope: self.style.map(|style| (style.slope(), style.slope())),
+       variation_settings: self
+@@ -1758,7 +1759,7 @@ mod tests {
+       .register(
+         FontResource::new(geist_bytes()).override_info(FontOverride {
+           family_name: Some("Geist".into()),
+-          weight: Some(weight),
++          weight: Some((weight, weight)),
+           ..Default::default()
+         }),
+       )
+@@ -1887,7 +1888,7 @@ mod tests {
+       .load(
+         FontResource::new(geist_bytes()).override_info(FontOverride {
+           family_name: Some("Shared".into()),
+-          weight: Some(700.0),
++          weight: Some((700.0, 700.0)),
+           ..Default::default()
+         }),
+       )
+@@ -2041,7 +2042,7 @@ mod tests {
+           FontResource::new(bytes)
+             .override_info(FontOverride {
+               family_name: Some("Geist".into()),
+-              weight: Some(weight),
++              weight: Some((weight, weight)),
+               ..Default::default()
+             })
+             .unicode_range(latin.clone()),

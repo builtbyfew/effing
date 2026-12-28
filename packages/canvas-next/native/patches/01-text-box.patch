@@ -1,0 +1,876 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Trim text boxes: `text-box`
+
+
+diff --git a/takumi-core/src/layout/block_layout_algorithm.rs b/takumi-core/src/layout/block_layout_algorithm.rs
+index 2a4cfabe..75f5c952 100644
+--- a/takumi-core/src/layout/block_layout_algorithm.rs
++++ b/takumi-core/src/layout/block_layout_algorithm.rs
+@@ -22,6 +22,7 @@ use crate::{
+     bfc_rect::BfcOffset,
+     constraint_space::{
+       AdjoiningObjectTypes, AutoSizeBehavior, BaselineAlgorithmType, CacheSlot, ConstraintSpace,
++      TextBoxTrimLines,
+     },
+     content_alignment::BlockContentAlignment,
+     exclusions::exclusion_space::ExclusionSpace,
+@@ -58,7 +59,10 @@ use crate::{
+     widget::default_checkable_size,
+   },
+   layout_unit::LayoutUnit,
+-  style::{AlignItems, Direction, MaxLines, TextAlign, TextFitMode, TextFitTarget, TextWrapStyle},
++  style::{
++    AlignItems, Direction, MaxLines, TextAlign, TextBoxTrim, TextFitMode, TextFitTarget,
++    TextWrapStyle,
++  },
+ };
+ 
+ /// Blink's `PreviousInflowPosition`.
+@@ -357,6 +361,72 @@ struct PlacedChild {
+   result: Rc<LayoutResult>,
+ }
+ 
++/// What Blink's `BlockLayoutAlgorithm` keeps for `text-box-trim`.
++#[derive(Debug, Default)]
++struct BlockTextBoxTrim {
++  /// What is left to trim.
++  lines: TextBoxTrimLines,
++  /// How many lines were laid out.
++  line_count: usize,
++  /// Blink's `last_non_empty_inflow_child_`: the last line that isn't empty.
++  last_line: Option<usize>,
++  /// Blink's `override_text_box_trim_end_child_`: the line to trim though others follow it.
++  forced_line: Option<usize>,
++}
++
++impl BlockTextBoxTrim {
++  /// Blink's `SetInitialTextBoxTrim`: what the `space` passes down, unless a border or padding is
++  /// in between, and what the box itself asks for.
++  fn new(trim: TextBoxTrim, space: &ConstraintSpace, border_padding: LogicalBoxStrut) -> Self {
++    let mut lines = space.text_box_trim;
++
++    if border_padding.block_start != LayoutUnit::ZERO {
++      lines.remove(TextBoxTrimLines::START);
++    }
++    if border_padding.block_end != LayoutUnit::ZERO {
++      lines.remove(TextBoxTrimLines::END);
++    }
++    if trim.start() {
++      lines.insert(TextBoxTrimLines::START);
++    }
++    if trim.end() {
++      lines.insert(TextBoxTrimLines::END);
++    }
++
++    Self {
++      lines,
++      ..Self::default()
++    }
++  }
++
++  /// Blink's `UpdateTextBoxTrim` after a line. A line that `line-clamp` trims needs nothing here:
++  /// the clamp keeps `layout` from forcing a line.
++  fn update_after_line(&mut self, line: &LineBoxFragment<'_, '_>) {
++    if line
++      .break_token
++      .as_ref()
++      .is_none_or(|token| token.is_past_first_formatted_line)
++    {
++      self.lines.remove(TextBoxTrimLines::START);
++    }
++    if !line.is_empty_line_box {
++      self.last_line = Some(self.line_count);
++      // It trimmed itself.
++      if line.break_token.is_none() {
++        self.lines.remove(TextBoxTrimLines::END);
++      }
++    }
++    self.line_count += 1;
++  }
++
++  /// The line to lay out again to trim it, once all of them are there: the last was empty.
++  fn line_to_force(&self) -> Option<usize> {
++    self
++      .last_line
++      .filter(|_| self.lines.contains(TextBoxTrimLines::END) && self.forced_line.is_none())
++  }
++}
++
+ /// Blink's `BlockLayoutAlgorithm` with its `BoxFragmentBuilder`.
+ pub(crate) struct BlockLayoutAlgorithm<'t, 'r> {
+   tree: &'t mut LayoutTree<'r>,
+@@ -374,6 +444,7 @@ pub(crate) struct BlockLayoutAlgorithm<'t, 'r> {
+   is_pushed_by_floats: bool,
+   abort_when_bfc_block_offset_updated: bool,
+   line_clamp_data: BlockLineClampData,
++  text_box_trim: BlockTextBoxTrim,
+   intrinsic_block_size: LayoutUnit,
+   first_baseline: Option<LayoutUnit>,
+   last_baseline: Option<LayoutUnit>,
+@@ -420,6 +491,17 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+     let child_percentage_size =
+       child_percentage_size(space, tree.is_anonymous(node), child_available_size);
+ 
++    let text_box_trim = BlockTextBoxTrim::new(
++      tree
++        .render_node(node)
++        .context
++        .style
++        .misc4_data
++        .text_box_trim,
++      space,
++      border_padding,
++    );
++
+     #[cfg_attr(not(feature = "fragmentation"), allow(unused_mut))]
+     let mut algorithm = Self {
+       exclusion_space: (*space.exclusion_space).clone(),
+@@ -439,6 +521,7 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+       is_pushed_by_floats: false,
+       abort_when_bfc_block_offset_updated: false,
+       line_clamp_data: BlockLineClampData::default(),
++      text_box_trim,
+       intrinsic_block_size: LayoutUnit::ZERO,
+       first_baseline: None,
+       last_baseline: None,
+@@ -467,6 +550,41 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+     algorithm
+   }
+ 
++  /// Blink's `SetTextBoxTrimOnChildSpaceBuilder`: what is left to trim in an in-flow child, the
++  /// next line for none. It finds out by itself whether it is the last.
++  fn text_box_trim_for_child(&self, child: Option<NodeId>, is_new_fc: bool) -> TextBoxTrimLines {
++    let mut trim = self.text_box_trim.lines;
++
++    if is_new_fc || !self.line_clamp_data.data.is_line_clamp_context() {
++      trim.remove(TextBoxTrimLines::CLAMPED_END);
++    } else if trim.contains(TextBoxTrimLines::END) {
++      trim.insert(TextBoxTrimLines::CLAMPED_END);
++    }
++    match child {
++      Some(child) if !self.is_last_inflow_child(child) => trim.remove(TextBoxTrimLines::END),
++      None if self.text_box_trim.forced_line == Some(self.text_box_trim.line_count) => {
++        trim.insert(TextBoxTrimLines::FORCED_END);
++      }
++      _ => {}
++    }
++    trim
++  }
++
++  /// Blink's `IsLastInflowChild`.
++  fn is_last_inflow_child(&self, child: NodeId) -> bool {
++    self
++      .tree
++      .child_nodes(self.node)
++      .iter()
++      .rev()
++      .find(|&&child| {
++        let style = self.tree.layout_style_rc(child);
++
++        !style.is_out_of_flow() && !style.is_floating()
++      })
++      .is_some_and(|&last| last == child)
++  }
++
+   fn direction(&self) -> Direction {
+     self.space.direction
+   }
+@@ -597,6 +715,23 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+     if self.should_relayout_ignoring_line_clamp() {
+       return self.relayout_ignoring_line_clamp();
+     }
++    // Blink does this in a line-clamp container too, but then loses all of the content. Here the
++    // end stays as it is.
++    if let Some(line) = self.text_box_trim.line_to_force()
++      && self
++        .line_clamp_data
++        .previous_inflow_position_when_clamped
++        .is_none()
++      && self
++        .tree
++        .render_node(self.node)
++        .context
++        .style
++        .line_clamp()
++        .is_none()
++    {
++      return self.relayout_for_text_box_trim_end(line);
++    }
+ 
+     self.intrinsic_block_size = self.border_padding.block_start;
+     self.finish_layout(&mut previous, items_data.as_deref().zip(lines))
+@@ -610,6 +745,14 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+         .should_relayout_with_no_forced_truncate()
+   }
+ 
++  /// Blink's `RelayoutForTextBoxTrimEnd`.
++  fn relayout_for_text_box_trim_end(self, line: usize) -> LayoutResult {
++    let mut relayout = Self::new(self.tree, self.node, self.space, &self.input);
++
++    relayout.text_box_trim.forced_line = Some(line);
++    relayout.layout()
++  }
++
+   /// Blink's `RelayoutIgnoringLineClamp`.
+   fn relayout_ignoring_line_clamp(self) -> LayoutResult {
+     Self::new(self.tree, self.node, self.space, &self.input)
+@@ -1608,6 +1751,7 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+     }
+     builder.clearance_offset = clearance_offset;
+     builder.baseline_algorithm = space.baseline_algorithm;
++    builder.text_box_trim = self.text_box_trim_for_child(child, is_new_fc);
+ 
+     if child_data.is_pushed_by_floats {
+       builder.is_pushed_by_floats = true;
+@@ -1783,6 +1927,7 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+     ) {
+       return Err(LayoutStatus::NeedsLineClampRelayout);
+     }
++    self.text_box_trim.lines.remove(TextBoxTrimLines::START);
+     self.update_break_opportunity_before_next_child(&result, Some(&child_break_token));
+ 
+     Ok(())
+@@ -2168,6 +2313,7 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+           offset,
+           Self::child_fragment_index(child_break_token),
+         );
++        self.text_box_trim.lines.remove(TextBoxTrimLines::START);
+       }
+       (InflowChild::Inline(inline_child), Some(mut line)) => {
+         // Where the line box sits in the block formatting context, which `offset` places, and
+@@ -2186,6 +2332,7 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+         ));
+         inline_child.break_token = line.break_token.clone();
+         self.add_line_for_fragmentation(&line, offset.block_offset);
++        self.text_box_trim.update_after_line(&line);
+         inline_child.lines.push(line);
+       }
+       // An inline child lays out a line, so this only skips one that did not.
+@@ -2519,7 +2666,13 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+     let Some(marker) = inline_child.unpositioned_list_marker.take() else {
+       return;
+     };
+-    let marker_block_offset = marker.add_to_box(line, block_offset, &mut self.box_atomic_inline());
++    let is_trimmed = self.text_box_trim.lines.contains(TextBoxTrimLines::START);
++    let marker_block_offset = marker.add_to_box(
++      line,
++      block_offset,
++      is_trimmed,
++      &mut self.box_atomic_inline(),
++    );
+ 
+     line.list_marker_intruded_float_offset =
+       Some(self.list_marker_intruded_float_offset(marker.node, marker_block_offset));
+@@ -2549,6 +2702,7 @@ impl<'t, 'r> BlockLayoutAlgorithm<'t, 'r> {
+       &line_result,
+       content_baseline,
+       &mut offset.block_offset,
++      self.text_box_trim.lines.contains(TextBoxTrimLines::START),
+     );
+     let render_node = self.tree.render_node(marker);
+     let inline_offset = UnpositionedListMarker { node: render_node }
+diff --git a/takumi-core/src/layout/constraint_space.rs b/takumi-core/src/layout/constraint_space.rs
+index 37266f19..50818926 100644
+--- a/takumi-core/src/layout/constraint_space.rs
++++ b/takumi-core/src/layout/constraint_space.rs
+@@ -64,6 +64,22 @@ bitflags! {
+   }
+ }
+ 
++bitflags! {
++  /// Blink's `ShouldTextBoxTrimNodeStart` and its likes: which lines in a box `text-box-trim` trims,
++  /// be it that of the box or of one around it.
++  #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
++  pub(crate) struct TextBoxTrimLines: u8 {
++    /// The top of the first.
++    const START = 0b0001;
++    /// The bottom of the last.
++    const END = 0b0010;
++    /// The bottom of the one that a line clamp ends at.
++    const CLAMPED_END = 0b0100;
++    /// The bottom of a line that only empty ones follow.
++    const FORCED_END = 0b1000;
++  }
++}
++
+ /// Blink's `ConstraintSpace`.
+ #[derive(Debug, Clone, PartialEq)]
+ pub(crate) struct ConstraintSpace {
+@@ -114,6 +130,7 @@ pub(crate) struct ConstraintSpace {
+   pub(crate) ancestor_has_clearance_past_adjoining_floats: bool,
+   pub(crate) is_pushed_by_floats: bool,
+   pub(crate) baseline_algorithm: BaselineAlgorithmType,
++  pub(crate) text_box_trim: TextBoxTrimLines,
+   pub(crate) cache_slot: CacheSlot,
+   /// Whether a measure here may leave out the baselines and the children's final layouts.
+   pub(crate) skip_measure_baselines: bool,
+@@ -189,6 +206,7 @@ impl ConstraintSpace {
+       ancestor_has_clearance_past_adjoining_floats: false,
+       is_pushed_by_floats: false,
+       baseline_algorithm: BaselineAlgorithmType::Default,
++      text_box_trim: TextBoxTrimLines::empty(),
+       cache_slot: CacheSlot::Layout,
+       skip_measure_baselines: false,
+       ignore_block_margins_for_stretch: (false, false),
+diff --git a/takumi-core/src/layout/inline/inline_box_state.rs b/takumi-core/src/layout/inline/inline_box_state.rs
+index a3b02ceb..0b5a45b8 100644
+--- a/takumi-core/src/layout/inline/inline_box_state.rs
++++ b/takumi-core/src/layout/inline/inline_box_state.rs
+@@ -658,7 +658,7 @@ impl<'a, 'c> InlineLayoutStateStack<'a, 'c> {
+     let mut block_size = LayoutUnit::ZERO;
+ 
+     if !self.is_empty_line {
+-      // The font's height, without `line-height`.
++      // The font's height, without `line-height`, or what `text-box-trim` leaves of it.
+       let font = text_scale.scaled_font.as_deref().unwrap_or(&box_state.font);
+       let font_metrics = font.primary_font_metrics();
+       let scale = text_scale.paint_scale;
+@@ -668,6 +668,21 @@ impl<'a, 'c> InlineLayoutStateStack<'a, 'c> {
+         font_metrics.map_or_else(FontHeight::default, PrimaryFontMetrics::float_font_height)
+       };
+ 
++      if let Some(font) = font_metrics {
++        let style = &box_state.style.style;
++        let (trim, edge) = (
++          style.misc4_data.text_box_trim,
++          style.inherited_data.text_box_edge,
++        );
++
++        if trim.start() {
++          metrics.ascent = edge.ascent(font);
++        }
++        if trim.end() {
++          metrics.descent = edge.descent(font);
++        }
++      }
++
+       if scale != 1.0 {
+         metrics.ascent *= scale;
+         metrics.descent *= scale;
+diff --git a/takumi-core/src/layout/inline/inline_layout_algorithm.rs b/takumi-core/src/layout/inline/inline_layout_algorithm.rs
+index 234f9594..690be31b 100644
+--- a/takumi-core/src/layout/inline/inline_layout_algorithm.rs
++++ b/takumi-core/src/layout/inline/inline_layout_algorithm.rs
+@@ -29,7 +29,7 @@ use crate::{
+   geometry::NodeId,
+   layout::{
+     bfc_rect::BfcOffset,
+-    constraint_space::{AdjoiningObjectTypes, ConstraintSpace},
++    constraint_space::{AdjoiningObjectTypes, ConstraintSpace, TextBoxTrimLines},
+     exclusions::{
+       exclusion_space::ExclusionSpace,
+       layout_opportunity::{LayoutOpportunity, LineLayoutOpportunity},
+@@ -64,6 +64,8 @@ pub(crate) struct LineBoxFragment<'a, 'c> {
+   /// The width of the spaces hanging past the line's end.
+   pub(crate) hang_inline_size: LayoutUnit,
+   pub(crate) block_size: LayoutUnit,
++  /// Blink's `TrimBlockEndBy`: how much of the line's bottom `text-box-trim` takes off.
++  pub(crate) trim_block_end_by: LayoutUnit,
+   pub(crate) base_direction: TextDirection,
+   pub(crate) break_token: Option<InlineBreakToken>,
+   pub(crate) is_empty_line_box: bool,
+@@ -111,6 +113,7 @@ impl<'c> LineBoxFragment<'_, 'c> {
+       inline_size: LayoutUnit::ZERO,
+       hang_inline_size: LayoutUnit::ZERO,
+       block_size: LayoutUnit::ZERO,
++      trim_block_end_by: LayoutUnit::ZERO,
+       base_direction: TextDirection::Ltr,
+       break_token: None,
+       is_empty_line_box: false,
+@@ -197,14 +200,7 @@ impl<'c> LineBoxFragment<'_, 'c> {
+       *block_offset += offset.block_offset;
+     }
+ 
+-    for child in &mut self.items.children {
+-      if let Some(LineFragment::Float {
+-        positioned_float, ..
+-      }) = &mut child.layout_result
+-      {
+-        positioned_float.bfc_offset = positioned_float.bfc_offset + offset;
+-      }
+-    }
++    self.items.move_floats_by(offset);
+   }
+ 
+   /// Blink's `LineBoxFragmentBuilder::ToLineBoxFragment`: the line's layout in `space`.
+@@ -222,7 +218,10 @@ impl<'c> LineBoxFragment<'_, 'c> {
+       adjoining_object_types: self.adjoining_object_types,
+       is_self_collapsing: self.is_empty_line_box,
+       is_pushed_by_floats: self.is_pushed_by_floats,
+-      ..BoxLayoutResult::new(LogicalSize::new(space.inline_size(), self.block_size))
++      ..BoxLayoutResult::new(LogicalSize::new(
++        space.inline_size(),
++        self.block_size - self.trim_block_end_by,
++      ))
+     }
+   }
+ }
+@@ -734,7 +733,6 @@ impl<'s, 'a, 'c> InlineLayoutAlgorithm<'s, 'a, 'c> {
+     }
+ 
+     let line_box_metrics = box_states.line_box_state().metrics;
+-
+     let line_clamp_state = self.line_clamp_state(line_info);
+ 
+     // Approximate: Blink also truncates the layout that measures a consistent `text-fit`, so the
+@@ -816,12 +814,56 @@ impl<'s, 'a, 'c> InlineLayoutAlgorithm<'s, 'a, 'c> {
+       return;
+     }
+ 
++    self.apply_text_box_trim(line_info, &line_box_metrics, line_box);
+     // The items sat on a baseline at zero; the line box's top is zero from here.
+     line_box.move_in_block_direction(line_box_metrics.ascent);
+     self.container_builder.text_fit_scale = line_info.text_fit_scale;
+     self.container_builder.inline_size = inline_size;
+   }
+ 
++  /// Blink's `ApplyTextBoxTrim`: moves the line up, with the floats on it, and takes off its
++  /// bottom, as far as `text-box-edge` says.
++  fn apply_text_box_trim(
++    &mut self,
++    line_info: &LineInfo<'a, 'c>,
++    metrics: &FontHeight,
++    line_box: &mut LogicalLineItems<'a, 'c>,
++  ) {
++    let space = self.constraint_space;
++    let trim = space.text_box_trim;
++    let trims_start = trim.contains(TextBoxTrimLines::START) && line_info.is_first_formatted_line;
++    let trims_end = trim.contains(TextBoxTrimLines::FORCED_END)
++      || (trim.contains(TextBoxTrimLines::END) && line_info.break_token.is_none())
++      || (trim.contains(TextBoxTrimLines::CLAMPED_END)
++        && space.line_clamp_data.is_at_clamp_point());
++
++    self.container_builder.trim_block_end_by = LayoutUnit::ZERO;
++    if !trims_start && !trims_end {
++      return;
++    }
++
++    let line_box_state = self.context.box_states().line_box_state();
++    let Some(font) = line_box_state.font.primary_font_metrics() else {
++      return;
++    };
++    let scale = line_info.text_fit_scale;
++    let scaled = |mut height: LayoutUnit| {
++      height *= scale;
++      height
++    };
++    let edge = self.node.block.context.style.inherited_data.text_box_edge;
++
++    if trims_start && let Some(offset) = &mut self.container_builder.line_box_bfc_block_offset {
++      let block_offset = scaled(edge.ascent(font)) - metrics.ascent;
++
++      *offset += block_offset;
++      line_box.move_floats_by(BfcOffset::new(LayoutUnit::ZERO, block_offset));
++    }
++    if trims_end {
++      self.container_builder.trim_block_end_by = metrics.descent - scaled(edge.descent(font));
++    }
++  }
++
+   /// Blink's `GetLineClampState`.
+   fn line_clamp_state(&self, line_info: &LineInfo<'a, 'c>) -> LineClampState {
+     let style = &self.node.block.context.style;
+@@ -1011,7 +1053,8 @@ impl<'s, 'a, 'c> InlineLayoutAlgorithm<'s, 'a, 'c> {
+       .unwrap_or(LayoutUnit::ZERO);
+     let mut bfc_offset = BfcOffset::new(
+       LayoutUnit::ZERO,
+-      line_box_bfc_block_offset + self.container_builder.line_height(),
++      line_box_bfc_block_offset + self.container_builder.line_height()
++        - self.container_builder.trim_block_end_by,
+     );
+     let block_end_offset_without_clearance = bfc_offset.block_offset;
+     let clear_type = object
+diff --git a/takumi-core/src/layout/inline/line_breaker.rs b/takumi-core/src/layout/inline/line_breaker.rs
+index c346048b..abc40f4a 100644
+--- a/takumi-core/src/layout/inline/line_breaker.rs
++++ b/takumi-core/src/layout/inline/line_breaker.rs
+@@ -31,7 +31,7 @@ use crate::{
+   },
+   layout::{
+     bfc_rect::BfcOffset,
+-    constraint_space::ConstraintSpace,
++    constraint_space::{ConstraintSpace, TextBoxTrimLines},
+     exclusions::{exclusion_space::ExclusionSpace, layout_opportunity::LineLayoutOpportunity},
+     floats_utils::{
+       UnpositionedFloat, compute_margin_box_inline_size_for_unpositioned_float, position_float,
+@@ -2545,6 +2545,14 @@ impl<'a, 'b, 'c> LineBreaker<'a, 'b, 'c> {
+       let mut child_space = self.constraint_space.clone();
+ 
+       child_space.exclusion_space = self.exclusion_space.clone().into_rc();
++      // There is always a line after it, which only turns out to be empty later.
++      let trim = &mut child_space.text_box_trim;
++
++      trim.set(
++        TextBoxTrimLines::END,
++        trim.contains(TextBoxTrimLines::FORCED_END),
++      );
++      trim.remove(TextBoxTrimLines::FORCED_END);
+ 
+       let result = self
+         .atomic_inline
+diff --git a/takumi-core/src/layout/inline/logical_line_item.rs b/takumi-core/src/layout/inline/logical_line_item.rs
+index dedade27..328b5a10 100644
+--- a/takumi-core/src/layout/inline/logical_line_item.rs
++++ b/takumi-core/src/layout/inline/logical_line_item.rs
+@@ -460,6 +460,18 @@ impl<'a, 'c> LogicalLineItems<'a, 'c> {
+     self.move_in_block_direction_range(delta, 0, self.children.len());
+   }
+ 
++  /// Moves the floats placed on the line.
++  pub(crate) fn move_floats_by(&mut self, offset: BfcOffset) {
++    for child in &mut self.children {
++      if let Some(LineFragment::Float {
++        positioned_float, ..
++      }) = &mut child.layout_result
++      {
++        positioned_float.bfc_offset = positioned_float.bfc_offset + offset;
++      }
++    }
++  }
++
+   /// Blink's `MoveInBlockDirection` of `start..end`.
+   pub(crate) fn move_in_block_direction_range(
+     &mut self,
+diff --git a/takumi-core/src/layout/inline/unpositioned_list_marker.rs b/takumi-core/src/layout/inline/unpositioned_list_marker.rs
+index c31c6223..8aad411a 100644
+--- a/takumi-core/src/layout/inline/unpositioned_list_marker.rs
++++ b/takumi-core/src/layout/inline/unpositioned_list_marker.rs
+@@ -55,17 +55,19 @@ impl<'c> UnpositionedListMarker<'c> {
+       .find_map(|line| Some((line, line.list_marker_intruded_float_offset?)))
+   }
+ 
+-  /// Blink's `AddToBox` block offset.
++  /// Blink's `AddToBox` block offset. A marker that reaches higher than the content moves it down,
++  /// unless its top `is_trimmed` by `text-box-trim`.
+   pub(crate) fn block_offset_beside(
+     result: &LayoutResult,
+     content_baseline: LayoutUnit,
+     block_offset: &mut LayoutUnit,
++    is_trimmed: bool,
+   ) -> LayoutUnit {
+     let marker_offset = *block_offset;
+     let baseline_adjust =
+       content_baseline - result.baseline_metrics(&LineBoxStrut::default()).ascent;
+ 
+-    if baseline_adjust >= LayoutUnit::ZERO {
++    if baseline_adjust >= LayoutUnit::ZERO || is_trimmed {
+       return marker_offset + baseline_adjust;
+     }
+     *block_offset -= baseline_adjust;
+@@ -77,12 +79,14 @@ impl<'c> UnpositionedListMarker<'c> {
+     self,
+     line: &LineBoxFragment<'_, 'c>,
+     block_offset: &mut LayoutUnit,
++    is_trimmed: bool,
+     atomic_inline: &mut dyn AtomicInlineLayout<'c>,
+   ) -> LayoutUnit {
+     Self::block_offset_beside(
+       &self.layout(atomic_inline),
+       line.metrics.ascent,
+       block_offset,
++      is_trimmed,
+     )
+   }
+ 
+diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
+index 60929615..ff8db6a7 100644
+--- a/takumi-core/src/resources/font.rs
++++ b/takumi-core/src/resources/font.rs
+@@ -1066,8 +1066,7 @@ impl PrimaryFontMetrics {
+ 
+   /// Blink's `FontMetrics::XHeight`: the font's x-height, or 56% of the ascent, as Blink's
+   /// `SimpleFontData::PlatformInit` guesses for a font without one.
+-  #[cfg(feature = "svg")]
+-  fn float_x_height(self) -> f32 {
++  pub(crate) fn float_x_height(self) -> f32 {
+     self
+       .x_height
+       .filter(|x_height| *x_height > 0.0)
+diff --git a/takumi-core/src/style/animation.rs b/takumi-core/src/style/animation.rs
+index 3d505cd5..73004046 100644
+--- a/takumi-core/src/style/animation.rs
++++ b/takumi-core/src/style/animation.rs
+@@ -734,6 +734,7 @@ impl_passthrough_animatable!(
+   GridAutoFlow,
+   GridLine,
+   GridTemplateAreas,
++  TextBoxEdge,
+   TextOverflow,
+   FontStyle,
+   FontFamily,
+diff --git a/takumi-core/src/style/properties/mod.rs b/takumi-core/src/style/properties/mod.rs
+index 5dcced81..22b7efc5 100644
+--- a/takumi-core/src/style/properties/mod.rs
++++ b/takumi-core/src/style/properties/mod.rs
+@@ -69,6 +69,7 @@ mod space_pair;
+ mod svg;
+ mod tab_size;
+ mod text_align_last;
++mod text_box;
+ mod text_decoration;
+ mod text_fit;
+ mod text_indent;
+@@ -166,6 +167,7 @@ pub use space_pair::*;
+ pub use svg::*;
+ pub use tab_size::*;
+ pub use text_align_last::*;
++pub use text_box::*;
+ pub use text_decoration::*;
+ pub use text_fit::*;
+ pub use text_indent::*;
+diff --git a/takumi-core/src/style/properties/text_box.rs b/takumi-core/src/style/properties/text_box.rs
+new file mode 100644
+index 00000000..3761ca73
+--- /dev/null
++++ b/takumi-core/src/style/properties/text_box.rs
+@@ -0,0 +1,220 @@
++//! Trimming what a font keeps free above and below its letters:
++//! <https://drafts.csswg.org/css-inline-3/#text-box-trim>.
++
++use std::fmt;
++
++use cssparser::Parser;
++
++use crate::{
++  layout_unit::LayoutUnit,
++  resources::font::PrimaryFontMetrics,
++  style::{FromCss, MakeComputed, ParseMode, ParseResult, ToCss, impl_css_enum},
++};
++
++/// Which of a block's first and last line `text-box-trim` trims.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum TextBoxTrim {
++  /// Neither.
++  #[default]
++  None,
++  /// The top of the first.
++  Start,
++  /// The bottom of the last.
++  End,
++  /// Both.
++  Both,
++}
++
++impl_css_enum!(
++  TextBoxTrim,
++  "none" => TextBoxTrim::None,
++  "trim-start" => TextBoxTrim::Start,
++  "trim-end" => TextBoxTrim::End,
++  "trim-both" => TextBoxTrim::Both
++);
++
++impl TextBoxTrim {
++  /// Whether it trims the first line.
++  pub fn start(self) -> bool {
++    matches!(self, Self::Start | Self::Both)
++  }
++
++  /// Whether it trims the last line.
++  pub fn end(self) -> bool {
++    matches!(self, Self::End | Self::Both)
++  }
++}
++
++/// Up to where `text-box-edge` has a line trimmed. `auto` is the same as `text`.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub struct TextBoxEdge {
++  /// Above the baseline.
++  pub over: TextOverEdge,
++  /// Below it.
++  pub under: TextUnderEdge,
++}
++
++impl TextBoxEdge {
++  /// How far above the baseline the edge is in `font`.
++  pub(crate) fn ascent(self, font: PrimaryFontMetrics) -> LayoutUnit {
++    LayoutUnit::from_float_round(match self.over {
++      TextOverEdge::Text => font.ascent,
++      TextOverEdge::Cap => font.cap_height,
++      TextOverEdge::Ex => font.float_x_height(),
++    })
++  }
++
++  /// How far below the baseline the edge is in `font`.
++  pub(crate) fn descent(self, font: PrimaryFontMetrics) -> LayoutUnit {
++    LayoutUnit::from_float_round(match self.under {
++      TextUnderEdge::Text => font.descent,
++      TextUnderEdge::Alphabetic => 0.0,
++    })
++  }
++}
++
++/// What a line's top is trimmed to.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum TextOverEdge {
++  /// The font's ascent.
++  #[default]
++  Text,
++  /// The top of its capitals.
++  Cap,
++  /// The top of its small letters.
++  Ex,
++}
++
++impl_css_enum!(
++  TextOverEdge,
++  "text" => TextOverEdge::Text,
++  "cap" => TextOverEdge::Cap,
++  "ex" => TextOverEdge::Ex
++);
++
++/// What a line's bottom is trimmed to.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum TextUnderEdge {
++  /// The font's descent.
++  #[default]
++  Text,
++  /// The baseline itself.
++  Alphabetic,
++}
++
++impl_css_enum!(
++  TextUnderEdge,
++  "text" => TextUnderEdge::Text,
++  "alphabetic" => TextUnderEdge::Alphabetic
++);
++
++impl MakeComputed for TextBoxEdge {}
++
++impl<'i> FromCss<'i> for TextBoxEdge {
++  fn from_css_in(input: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
++    if input
++      .try_parse(|input| input.expect_ident_matching("auto"))
++      .is_ok()
++    {
++      return Ok(Self::default());
++    }
++    let over = TextOverEdge::from_css_in(input, mode)?;
++    let under = input.try_parse(|input| TextUnderEdge::from_css_in(input, mode));
++
++    Ok(Self {
++      over,
++      // Only `text` goes for both edges.
++      under: match over {
++        TextOverEdge::Text => under.unwrap_or_default(),
++        _ => under?,
++      },
++    })
++  }
++
++  const VALID_TOKENS: &'static [&'static str] = &["auto", "text", "cap", "ex", "alphabetic"];
++}
++
++impl ToCss for TextBoxEdge {
++  fn to_css<W: fmt::Write>(&self, dest: &mut W) -> fmt::Result {
++    self.over.to_css(dest)?;
++    dest.write_char(' ')?;
++    self.under.to_css(dest)
++  }
++}
++
++/// The `text-box` shorthand.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub struct TextBox {
++  /// `text-box-trim`: both when only an edge is given.
++  pub trim: TextBoxTrim,
++  /// `text-box-edge`.
++  pub edge: TextBoxEdge,
++}
++
++impl<'i> FromCss<'i> for TextBox {
++  fn from_css_in(input: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
++    if input
++      .try_parse(|input| input.expect_ident_matching("normal"))
++      .is_ok()
++    {
++      return Ok(Self::default());
++    }
++
++    let (mut trim, mut edge) = (None, None);
++    while !input.is_exhausted() {
++      if trim.is_none()
++        && let Ok(value) = input.try_parse(|input| TextBoxTrim::from_css_in(input, mode))
++      {
++        trim = Some(value);
++      } else if edge.is_none() {
++        edge = Some(TextBoxEdge::from_css_in(input, mode)?);
++      } else {
++        return Err(input.new_error_for_next_token());
++      }
++    }
++
++    Ok(Self {
++      trim: trim.unwrap_or(TextBoxTrim::Both),
++      edge: edge.unwrap_or_default(),
++    })
++  }
++
++  const VALID_TOKENS: &'static [&'static str] = &["normal", "trim-start", "trim-end", "trim-both"];
++}
++
++#[cfg(test)]
++mod tests {
++  use super::*;
++  use crate::style::FromCssStr;
++
++  #[test]
++  fn an_edge_that_is_left_out_is_that_of_the_text() {
++    let css = |value| {
++      TextBox::from_css_str(value)
++        .map(|TextBox { trim, edge }| format!("{} {}", trim.to_css_string(), edge.to_css_string()))
++        .ok()
++    };
++
++    assert_eq!(
++      css("trim-both cap alphabetic").as_deref(),
++      Some("trim-both cap alphabetic")
++    );
++    assert_eq!(css("trim-both").as_deref(), Some("trim-both text text"));
++    assert_eq!(
++      css("text trim-start").as_deref(),
++      Some("trim-start text text")
++    );
++    assert_eq!(css("ex trim-start"), None);
++    assert_eq!(
++      css("cap alphabetic").as_deref(),
++      Some("trim-both cap alphabetic")
++    );
++    assert_eq!(css("normal").as_deref(), Some("none text text"));
++    assert_eq!(css("trim-both alphabetic"), None);
++  }
++}
+diff --git a/takumi-core/src/style/stylesheets.rs b/takumi-core/src/style/stylesheets.rs
+index 4fc81f0d..0783fc78 100644
+--- a/takumi-core/src/style/stylesheets.rs
++++ b/takumi-core/src/style/stylesheets.rs
+@@ -2000,10 +2000,12 @@ define_style! {
+     /// Blink's `misc->misc4` field group, which Blink nests in `misc`.
+     misc4_data: StyleMisc4Data {
+       text_overflow: TextOverflow where anonymous = true,
++      text_box_trim: TextBoxTrim,
+       translate: Option<SpacePair<Length>> where parse = parse_translate_property,
+     }
+     /// Blink's `inherited` field group, plus the inherited fields Blink keeps on `ComputedStyleBase` itself.
+     inherited_data: StyleInheritedData {
++      text_box_edge: TextBoxEdge where inherit = true,
+       text_transform: TextTransform where inherit = true,
+       font_style: FontStyle where inherit = true,
+       font_stretch: FontStretch where inherit = true,
+@@ -2274,6 +2276,10 @@ define_style! {
+           .collect(),
+       )));
+     },
++    text_box: TextBox => [TextBoxTrim, TextBoxEdge] |value, target| {
++      target.push(StyleDeclaration::text_box_trim(value.trim));
++      target.push(StyleDeclaration::text_box_edge(value.edge));
++    },
+     gap: SpacePair<Gap> => [RowGap, ColumnGap] |value, target| {
+       push_axis_declarations!(target, value, row_gap, column_gap);
+     },

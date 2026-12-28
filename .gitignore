@@ -7,3 +7,9 @@ packages/create/template/
 test-output/
 .DS_Store
 .pnpm-store/
+packages/canvas-next/chrome-suite/report/
+packages/canvas-next/native/third-party
+packages/canvas-next/native/target/
+packages/canvas-next/native/*.node
+# Zig leaves it behind when it compiles for macOS.
+packages/canvas-next/native/a.o

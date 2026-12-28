@@ -1,0 +1,225 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 18:39:25 +0000
+Subject: [PATCH] Ask for a picture where U+FE0F asks for an emoji that fonts
+ only have as a symbol
+
+
+diff --git a/takumi-core/src/fonts/font_fallback_list.rs b/takumi-core/src/fonts/font_fallback_list.rs
+index d40b53f8..d2fb3f4a 100644
+--- a/takumi-core/src/fonts/font_fallback_list.rs
++++ b/takumi-core/src/fonts/font_fallback_list.rs
+@@ -9,12 +9,13 @@ use super::{
+   font_face::{FaceData, PendingSource},
+   font_fallback_iterator::FontFallbackIterator,
+   font_fallback_priority::FontFallbackPriority,
+-  shaping::shape_cache::ShapeCache,
++  shaping::{harfbuzz_shaper::is_unmatched_variation_sequence, shape_cache::ShapeCache},
+   simple_font_data::SimpleFontData,
+ };
+ use crate::{
+   resources::font::{Fonts, MISSING_FAMILY_LOG_TARGET, MatchedFace},
+   style::{FontFamilyToken, GenericFamilyType},
++  text::character::VARIATION_SELECTOR_16,
+ };
+ 
+ /// Blink's `FontData`.
+@@ -264,6 +265,24 @@ impl FontFallbackList {
+     faces
+   }
+ 
++  /// Whether a loaded face draws `character` as an emoji when U+FE0F follows it.
++  pub(crate) fn has_emoji(&self, character: char) -> bool {
++    let mut iterator = FontFallbackIterator::new(self, FontFallbackPriority::EmojiBySelector);
++    let hint_list = [character];
++    let sequence = String::from_iter([character, VARIATION_SELECTOR_16]);
++
++    while iterator.has_next() {
++      if let Some(font_data) = iterator.next(&hint_list).font_data()
++        && font_data.has_glyph(character)
++        && !is_unmatched_variation_sequence(font_data, &sequence)
++      {
++        return true;
++      }
++    }
++
++    false
++  }
++
+   /// The face shaping reaches for `character`; approximate, hinting with `character` alone.
+   pub(crate) fn face_for_character(
+     &self,
+diff --git a/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs b/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs
+index 9e30d6d7..40c4d7b1 100644
+--- a/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs
++++ b/takumi-core/src/fonts/shaping/harfbuzz_shaper.rs
+@@ -343,7 +343,7 @@ impl FontFuncs for SimpleFontData {
+ 
+ /// Blink's `HarfBuzzGetGlyph` answering `kUnmatchedVSGlyphId` for `text`'s variation sequence.
+ /// Approximate: checked after shaping, as harfrust has no glyph callback.
+-fn is_unmatched_variation_sequence(font: &SimpleFontData, text: &str) -> bool {
++pub(crate) fn is_unmatched_variation_sequence(font: &SimpleFontData, text: &str) -> bool {
+   let mut characters = text.chars();
+   let (Some(character), Some(selector)) = (characters.next(), characters.next()) else {
+     return false;
+diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
+index d624b381..ba92f762 100644
+--- a/takumi-core/src/layout/needs.rs
++++ b/takumi-core/src/layout/needs.rs
+@@ -30,7 +30,10 @@ use crate::{
+     BackgroundImage, BasicShape, DeclarationOrigin, Display, Float, FontVariantCaps,
+     IgnoredDeclaration, IgnoredReason, ToCss, find_keyframes,
+   },
+-  text::character::{treat_as_space, treat_as_zero_width_space},
++  text::character::{
++    COMBINING_ENCLOSING_KEYCAP, VARIATION_SELECTOR_16, is_emoji_keycap_base, treat_as_space,
++    treat_as_zero_width_space,
++  },
+ };
+ 
+ /// The images a render tree looks up by URL and the pending fonts its text loads.
+@@ -49,8 +52,9 @@ pub struct RenderNeeds {
+   pub loaded_font_files: BTreeSet<String>,
+   /// The characters no face font fallback reaches draws, the last resort included, each once in document order.
+   pub missing_characters: Vec<char>,
+-  /// The graphemes of inline text that hold a missing character, each once in document order, for
+-  /// a host to load a font or, with [`grapheme_images`](crate::context::RenderContextInit), an image for.
++  /// The graphemes of inline text that hold a missing character, or that ask for an emoji by U+FE0F
++  /// where no face has one in color, each once in document order, for a host to load a font or, with
++  /// [`grapheme_images`](crate::context::RenderContextInit), an image for.
+   pub fallbacks: Vec<Fallback>,
+   /// The families of the text's `font-family` stacks that no face provides, of stacks without any that is
+   /// there, and those of the render's fallback.
+@@ -100,7 +104,7 @@ impl Extend<RenderNeeds> for RenderNeeds {
+   }
+ }
+ 
+-/// A grapheme no face draws, by the presentation font fallback gives it.
++/// A grapheme no face draws as it asks to be, by the presentation font fallback gives it.
+ #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
+ #[serde(tag = "type", rename_all = "camelCase")]
+ pub enum Fallback {
+@@ -117,12 +121,17 @@ pub enum Fallback {
+ }
+ 
+ impl Fallback {
+-  /// The fallback for `grapheme`, at the presentation [`SymbolsIterator`] gives its first symbol.
++  /// The fallback for `grapheme`, at the presentation [`SymbolsIterator`] gives its first symbol. A
++  /// keycap is an emoji too when U+FE0F is left out of it.
+   fn of(grapheme: &str) -> Self {
++    let is_keycap = grapheme
++      .strip_suffix(COMBINING_ENCLOSING_KEYCAP)
++      .and_then(|base| base.parse().ok())
++      .is_some_and(is_emoji_keycap_base);
+     let grapheme = grapheme.to_owned();
+ 
+     match SymbolsIterator::new(&grapheme).consume() {
+-      Some((_, priority)) if priority.is_emoji() => Self::Emoji { grapheme },
++      Some((_, priority)) if priority.is_emoji() || is_keycap => Self::Emoji { grapheme },
+       _ => Self::Text { grapheme },
+     }
+   }
+@@ -149,6 +158,8 @@ struct NeedsCollector {
+   files: FontFiles,
+   /// The characters `needs.missing_characters` holds.
+   missing: FxHashSet<char>,
++  /// The characters that U+FE0F follows somewhere, and that no face has as an emoji.
++  no_emoji: FxHashSet<char>,
+   /// The graphemes `needs.fallbacks` holds.
+   fallback_graphemes: FxHashSet<String>,
+   /// The families `needs.unresolved_families` holds, folded as family matching folds them.
+@@ -392,26 +403,33 @@ impl NeedsCollector {
+       }
+     }
+ 
+-    if !text
+-      .chars()
+-      .any(|character| self.missing.contains(&character))
+-    {
++    if !self.lacks(text) {
+       return;
+     }
+ 
+     for (cluster, _) in held_clusters(&data.items, text) {
+       let cluster = &text[cluster];
+ 
+-      if cluster
+-        .chars()
+-        .any(|character| self.missing.contains(&character))
+-        && self.fallback_graphemes.insert(cluster.to_owned())
+-      {
++      if self.lacks(cluster) && self.fallback_graphemes.insert(cluster.to_owned()) {
+         self.needs.fallbacks.push(Fallback::of(cluster));
+       }
+     }
+   }
+ 
++  /// Whether no face has a character of `text`, or an emoji that it asks for. A digit is only one
++  /// in a keycap.
++  fn lacks(&self, text: &str) -> bool {
++    let has_keycap = text.contains(COMBINING_ENCLOSING_KEYCAP);
++    let next = text.chars().skip(1).map(Some).chain([None]);
++
++    text.chars().zip(next).any(|(character, next)| {
++      self.missing.contains(&character)
++        || next == Some(VARIATION_SELECTOR_16)
++          && self.no_emoji.contains(&character)
++          && (has_keycap || !is_emoji_keycap_base(character))
++    })
++  }
++
+   /// Adds the pending faces `font` would load to draw `text`, the loaded `@font-face` files it draws
+   /// with, and the characters it has no face for, at Blink's `SymbolsIterator` priorities.
+   fn add_text(&mut self, fonts: &Fonts, font: &Font, text: &str) {
+@@ -461,6 +479,10 @@ impl NeedsCollector {
+           }
+         }
+ 
++        if characters.peek() == Some(&VARIATION_SELECTOR_16) && !list.has_emoji(character) {
++          self.no_emoji.insert(character);
++        }
++
+         reach(
+           &mut self.needs,
+           &mut self.files,
+@@ -618,7 +640,7 @@ mod tests {
+   use super::{Fallback, RenderNeeds};
+   use crate::{
+     context::RenderContext,
+-    fonts::shaping::testing::{GEIST_MONO, register},
++    fonts::shaping::testing::{GEIST, GEIST_MONO, register},
+     layout::{
+       inline::{
+         GraphemeImages,
+@@ -896,6 +918,31 @@ mod tests {
+     );
+   }
+ 
++  #[test]
++  fn reports_an_emoji_that_a_text_font_has_as_a_symbol() {
++    let fallbacks = |text: &str| {
++      let mut fonts = Fonts::default();
++
++      register(&mut fonts, GEIST, "Geist");
++      render_with_fonts(
++        &fonts,
++        Node::text(text).with_class_name("text"),
++        ".text { font-family: Geist }",
++      )
++      .needs()
++      .fallbacks
++    };
++
++    assert!(fallbacks("©").is_empty());
++    assert!(fallbacks("©\u{FE0E} 1\u{FE0F}").is_empty());
++    assert_eq!(
++      fallbacks("©\u{FE0F}"),
++      [Fallback::Emoji {
++        grapheme: "©\u{FE0F}".to_owned()
++      }]
++    );
++  }
++
+   #[test]
+   fn reports_no_character_a_pending_face_covers() {
+     let mut fonts = Fonts::default();

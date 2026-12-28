@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 17:50:36 +0000
+Subject: [PATCH] Give the stroke of a text no shadow
+
+
+diff --git a/takumi-core/src/paint_tree/record.rs b/takumi-core/src/paint_tree/record.rs
+index 8194b623..f145e324 100644
+--- a/takumi-core/src/paint_tree/record.rs
++++ b/takumi-core/src/paint_tree/record.rs
+@@ -467,7 +467,6 @@ impl Recorder {
+     let Ok(index) = self.runs.binary_search(&run.index) else {
+       return;
+     };
+-    let text_stroke = self.text_stroke(run, style);
+ 
+     if let Some(shadow) = self.shadow {
+       let Some(color) = self.visible(shadow.color) else {
+@@ -484,16 +483,6 @@ impl Recorder {
+         blur,
+         None,
+       );
+-      if let Some((stroke, _)) = text_stroke {
+-        self.glyphs(
+-          Role::TextShadow,
+-          index,
+-          Paint::Color { color },
+-          offset,
+-          blur,
+-          Some(stroke),
+-        );
+-      }
+       return;
+     }
+ 

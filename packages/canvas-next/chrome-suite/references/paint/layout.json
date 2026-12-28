@@ -1,0 +1,1885 @@
+{
+ "colours in every notation": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 440,
+    "height": 90
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 50,
+    "height": 50
+   },
+   {
+    "name": "<div> 3",
+    "x": 90,
+    "y": 20,
+    "width": 50,
+    "height": 50
+   },
+   {
+    "name": "<div> 4",
+    "x": 160,
+    "y": 20,
+    "width": 50,
+    "height": 50
+   },
+   {
+    "name": "<div> 5",
+    "x": 230,
+    "y": 20,
+    "width": 50,
+    "height": 50
+   },
+   {
+    "name": "<div> 6",
+    "x": 300,
+    "y": 20,
+    "width": 50,
+    "height": 50
+   },
+   {
+    "name": "<div> 7",
+    "x": 370,
+    "y": 20,
+    "width": 50,
+    "height": 50
+   }
+  ],
+  "lines": []
+ },
+ "linear gradients": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 420,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "radial and conic gradients": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 6",
+    "x": 420,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "repeating gradients": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "gradients mixed in another colour space": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 220,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "background sizes": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 6",
+    "x": 420,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "background positions and repeats": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 6",
+    "x": 420,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "a few pixels as a large background, once and repeated": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "background origin and clip": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "several backgrounds": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 220,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "backgrounds blended together": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 220,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "a gradient in letters": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 280,
+    "height": 85
+   }
+  ],
+  "lines": [
+   {
+    "text": "Gradient",
+    "x": 10,
+    "y": 11,
+    "width": 230.27,
+    "height": 63
+   }
+  ]
+ },
+ "a photo in letters": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 260,
+    "height": 100
+   }
+  ],
+  "lines": [
+   {
+    "text": "PHOTO",
+    "x": 0,
+    "y": 10,
+    "width": 254.72,
+    "height": 80
+   }
+  ]
+ },
+ "border styles": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 420,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "borders of different sides": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "rounded corners": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 40
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 6",
+    "x": 420,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "rounded borders": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 420,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "outlines": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "a triangle made of borders": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 120,
+    "height": 110
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "shadows": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 6",
+    "x": 420,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "shadows of rounded boxes": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "inset shadows": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "a shadow doesn't show through its box": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 120,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "object fit": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 510,
+    "height": 110
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 90
+   },
+   {
+    "name": "<img> 3",
+    "x": 110,
+    "y": 10,
+    "width": 90,
+    "height": 90
+   },
+   {
+    "name": "<img> 4",
+    "x": 210,
+    "y": 10,
+    "width": 90,
+    "height": 90
+   },
+   {
+    "name": "<img> 5",
+    "x": 310,
+    "y": 10,
+    "width": 90,
+    "height": 90
+   },
+   {
+    "name": "<img> 6",
+    "x": 410,
+    "y": 10,
+    "width": 90,
+    "height": 90
+   }
+  ],
+  "lines": []
+ },
+ "object position": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 310,
+    "height": 90
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 50,
+    "height": 70
+   },
+   {
+    "name": "<img> 3",
+    "x": 70,
+    "y": 10,
+    "width": 50,
+    "height": 70
+   },
+   {
+    "name": "<img> 4",
+    "x": 130,
+    "y": 10,
+    "width": 50,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "a photo stored on its side": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 210,
+    "height": 90
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 3",
+    "x": 110,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "rounded and bordered images": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 310,
+    "height": 90
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 3",
+    "x": 110,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 4",
+    "x": 210,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "a transparent PNG": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 110,
+    "height": 90
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "a transparent WebP": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 110,
+    "height": 90
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "hard pixels, scaled up": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 190,
+    "height": 100
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<img> 3",
+    "x": 100,
+    "y": 10,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "an image at its own size, and sized by one side": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 380,
+    "height": 160
+   },
+   {
+    "name": "<img> 2",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 160
+   },
+   {
+    "name": "<img> 3",
+    "x": 246,
+    "y": 0,
+    "width": 60,
+    "height": 40
+   },
+   {
+    "name": "<img> 4",
+    "x": 312,
+    "y": 0,
+    "width": 60,
+    "height": 40
+   }
+  ],
+  "lines": []
+ },
+ "images much smaller than they are": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 370,
+    "height": 150
+   },
+   {
+    "name": "<img> 2",
+    "x": 0,
+    "y": 0,
+    "width": 37,
+    "height": 24.66
+   },
+   {
+    "name": "<img> 3",
+    "x": 43,
+    "y": 0,
+    "width": 200,
+    "height": 150
+   },
+   {
+    "name": "<img> 4",
+    "x": 249,
+    "y": 0,
+    "width": 70,
+    "height": 52.5
+   },
+   {
+    "name": "<img> 5",
+    "x": 325,
+    "y": 0,
+    "width": 30,
+    "height": 22.5
+   }
+  ],
+  "lines": []
+ },
+ "opacity of a group": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 130,
+    "height": 130
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 90,
+    "height": 90
+   },
+   {
+    "name": "<div> 3",
+    "x": 40,
+    "y": 60,
+    "width": 60,
+    "height": 60
+   }
+  ],
+  "lines": []
+ },
+ "clip paths": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 6",
+    "x": 420,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "masks": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 420,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 320,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "masks put together": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "filters": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 610,
+    "height": 90
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 3",
+    "x": 110,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 4",
+    "x": 210,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 5",
+    "x": 310,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 6",
+    "x": 410,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   },
+   {
+    "name": "<img> 7",
+    "x": 510,
+    "y": 10,
+    "width": 90,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "drop shadow follows the shape": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 260,
+    "height": 110
+   },
+   {
+    "name": "<img> 2",
+    "x": 10,
+    "y": 10,
+    "width": 90,
+    "height": 90
+   },
+   {
+    "name": "<div> 3",
+    "x": 120,
+    "y": 10,
+    "width": 87.22,
+    "height": 90
+   }
+  ],
+  "lines": [
+   {
+    "text": "Text",
+    "x": 120,
+    "y": 10,
+    "width": 87.22,
+    "height": 49
+   }
+  ]
+ },
+ "a blurred panel over a photo": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 160
+   },
+   {
+    "name": "<div> 2",
+    "x": 30,
+    "y": 50,
+    "width": 180,
+    "height": 70
+   }
+  ],
+  "lines": []
+ },
+ "blurs that end at the edges of their box and of the page": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 220,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 75,
+    "y": 10,
+    "width": 90,
+    "height": 45
+   },
+   {
+    "name": "<div> 3",
+    "x": 145,
+    "y": 65,
+    "width": 75,
+    "height": 55
+   },
+   {
+    "name": "<div> 4",
+    "x": 20.57,
+    "y": 52.53,
+    "width": 88.86,
+    "height": 64.95
+   }
+  ],
+  "lines": []
+ },
+ "panels that filter what is below them, and are see-through, masked or filtered": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 330,
+    "height": 295
+   },
+   {
+    "name": "<div> 2",
+    "x": 15.39,
+    "y": 19.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 3",
+    "x": 60.39,
+    "y": 64.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 4",
+    "x": 125.39,
+    "y": 19.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 5",
+    "x": 170.39,
+    "y": 64.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 6",
+    "x": 235.39,
+    "y": 19.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 7",
+    "x": 280.39,
+    "y": 64.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 8",
+    "x": 15.39,
+    "y": 114.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 9",
+    "x": 60.39,
+    "y": 159.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 10",
+    "x": 116.69,
+    "y": 102.87,
+    "width": 97.41,
+    "height": 88.44
+   },
+   {
+    "name": "<div> 11",
+    "x": 155.55,
+    "y": 160.55,
+    "width": 52.55,
+    "height": 43.58
+   },
+   {
+    "name": "<div> 12",
+    "x": 235.39,
+    "y": 114.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 13",
+    "x": 280.39,
+    "y": 159.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 14",
+    "x": 15.39,
+    "y": 209.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 15",
+    "x": 60.39,
+    "y": 254.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 16",
+    "x": 125.39,
+    "y": 209.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 17",
+    "x": 170.39,
+    "y": 254.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 18",
+    "x": 235.39,
+    "y": 209.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 19",
+    "x": 280.39,
+    "y": 254.59,
+    "width": 45,
+    "height": 30
+   }
+  ],
+  "lines": []
+ },
+ "blend modes": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 430,
+    "height": 150
+   },
+   {
+    "name": "<div> 2",
+    "x": 9,
+    "y": 9,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 3",
+    "x": 78,
+    "y": 9,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 4",
+    "x": 147,
+    "y": 9,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 5",
+    "x": 216,
+    "y": 9,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 6",
+    "x": 285,
+    "y": 9,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 7",
+    "x": 354,
+    "y": 9,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 8",
+    "x": 9,
+    "y": 79.5,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 9",
+    "x": 78,
+    "y": 79.5,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 10",
+    "x": 147,
+    "y": 79.5,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 11",
+    "x": 216,
+    "y": 79.5,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 12",
+    "x": 285,
+    "y": 79.5,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 13",
+    "x": 354,
+    "y": 79.5,
+    "width": 60,
+    "height": 60
+   }
+  ],
+  "lines": []
+ },
+ "blend modes by hue, saturation, colour and lightness": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 290,
+    "height": 80
+   },
+   {
+    "name": "<div> 2",
+    "x": 10,
+    "y": 10,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 3",
+    "x": 80,
+    "y": 10,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 4",
+    "x": 150,
+    "y": 10,
+    "width": 60,
+    "height": 60
+   },
+   {
+    "name": "<div> 5",
+    "x": 220,
+    "y": 10,
+    "width": 60,
+    "height": 60
+   }
+  ],
+  "lines": []
+ },
+ "a blend stays in its isolated group": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 160,
+    "height": 100
+   },
+   {
+    "name": "<div> 2",
+    "x": 0,
+    "y": 0,
+    "width": 160,
+    "height": 100
+   },
+   {
+    "name": "<div> 3",
+    "x": 20,
+    "y": 20,
+    "width": 80,
+    "height": 60
+   }
+  ],
+  "lines": []
+ },
+ "2D transforms": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 520,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 8.73,
+    "y": 8.73,
+    "width": 102.54,
+    "height": 102.54
+   },
+   {
+    "name": "<div> 3",
+    "x": 132,
+    "y": 12,
+    "width": 56,
+    "height": 96
+   },
+   {
+    "name": "<div> 4",
+    "x": 209.28,
+    "y": 20,
+    "width": 101.44,
+    "height": 80
+   },
+   {
+    "name": "<div> 5",
+    "x": 322.82,
+    "y": 4.82,
+    "width": 90.36,
+    "height": 90.36
+   },
+   {
+    "name": "<div> 6",
+    "x": 416,
+    "y": 20,
+    "width": 96,
+    "height": 80
+   }
+  ],
+  "lines": []
+ },
+ "transform origin and the separate properties": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 120
+   },
+   {
+    "name": "<div> 2",
+    "x": 22.41,
+    "y": 11.14,
+    "width": 102.54,
+    "height": 102.54
+   },
+   {
+    "name": "<div> 3",
+    "x": 160,
+    "y": 60,
+    "width": 40,
+    "height": 40
+   },
+   {
+    "name": "<div> 4",
+    "x": 224.81,
+    "y": 26.81,
+    "width": 78.38,
+    "height": 78.38
+   }
+  ],
+  "lines": []
+ },
+ "rotated text, image and border": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 38.18,
+    "y": 20.62,
+    "width": 175.64,
+    "height": 158.43
+   },
+   {
+    "name": "<img> 2",
+    "x": 51.23,
+    "y": 33.66,
+    "width": 145.18,
+    "height": 111.79
+   }
+  ],
+  "lines": []
+ },
+ "a clipped box that is turned": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 22.82,
+    "y": 16.96,
+    "width": 124.37,
+    "height": 96.08
+   },
+   {
+    "name": "<img> 2",
+    "x": 4.4,
+    "y": 25.85,
+    "width": 160,
+    "height": 106.66
+   }
+  ],
+  "lines": []
+ },
+ "boxes on fractions of a pixel": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 160,
+    "height": 0
+   },
+   {
+    "name": "<div> 2",
+    "x": 10.25,
+    "y": 10.25,
+    "width": 30.5,
+    "height": 60.3
+   },
+   {
+    "name": "<div> 3",
+    "x": 60.5,
+    "y": 10.5,
+    "width": 30.5,
+    "height": 60.3
+   },
+   {
+    "name": "<div> 4",
+    "x": 110.75,
+    "y": 10.75,
+    "width": 30.5,
+    "height": 60.3
+   }
+  ],
+  "lines": []
+ },
+ "hairlines": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 160,
+    "height": 73
+   },
+   {
+    "name": "<div> 2",
+    "x": 10,
+    "y": 10,
+    "width": 140,
+    "height": 0.5
+   },
+   {
+    "name": "<div> 3",
+    "x": 10,
+    "y": 22.5,
+    "width": 140,
+    "height": 1
+   },
+   {
+    "name": "<div> 4",
+    "x": 10,
+    "y": 35.5,
+    "width": 140,
+    "height": 1.5
+   },
+   {
+    "name": "<div> 5",
+    "x": 10,
+    "y": 49,
+    "width": 140,
+    "height": 2
+   }
+  ],
+  "lines": []
+ },
+ "text on a filled line": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 260,
+    "height": 67
+   }
+  ],
+  "lines": [
+   {
+    "text": "marked",
+    "x": 14,
+    "y": 15,
+    "width": 101.14,
+    "height": 36
+   },
+   {
+    "text": " and ",
+    "x": 115.14,
+    "y": 15,
+    "width": 65.69,
+    "height": 36
+   },
+   {
+    "text": "filled",
+    "x": 180.83,
+    "y": 15,
+    "width": 61.45,
+    "height": 36
+   }
+  ]
+ }
+}

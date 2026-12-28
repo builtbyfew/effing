@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 20:03:55 +0000
+Subject: [PATCH] Report a clip path of an SVG on a box, which isn't drawn
+
+
+diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
+index c793fe3d..d624b381 100644
+--- a/takumi-core/src/layout/needs.rs
++++ b/takumi-core/src/layout/needs.rs
+@@ -26,7 +26,10 @@ use crate::{
+     font::Fonts,
+     image::{ImageSource, is_svg_like},
+   },
+-  style::{BackgroundImage, Display, Float, FontVariantCaps, IgnoredDeclaration, find_keyframes},
++  style::{
++    BackgroundImage, BasicShape, DeclarationOrigin, Display, Float, FontVariantCaps,
++    IgnoredDeclaration, IgnoredReason, ToCss, find_keyframes,
++  },
+   text::character::{treat_as_space, treat_as_zero_width_space},
+ };
+ 
+@@ -249,6 +252,7 @@ impl RenderNode {
+     // `walked`: an ancestor's inline walk already read this node's text.
+     while let Some((node, walked)) = stack.pop() {
+       needs.add_style(&node.context);
++      needs.add_clip_path(&node.context);
+       needs.add_primary_face(&node.context);
+ 
+       if let Some(NodeKind::Image(image)) = node.node.as_ref().map(|node| &node.kind) {
+@@ -290,6 +294,22 @@ impl RenderNode {
+ }
+ 
+ impl NeedsCollector {
++  /// Reports a `clip-path: url()`, as a box can't be clipped to the `clipPath` of an SVG.
++  fn add_clip_path(&mut self, context: &RenderContext) {
++    if let Some(url @ BasicShape::Url(_)) = &context.style.misc1_data.clip_path {
++      let ignored = IgnoredDeclaration::new(
++        "clip-path",
++        &url.to_css_string(),
++        IgnoredReason::InvalidValue,
++        DeclarationOrigin::StyleObject,
++      );
++
++      if !self.needs.ignored_declarations.contains(&ignored) {
++        self.needs.ignored_declarations.push(ignored);
++      }
++    }
++  }
++
+   /// Adds the images the box's style draws.
+   fn add_style(&mut self, context: &RenderContext) {
+     for_each_style_image(context, |_, url| {

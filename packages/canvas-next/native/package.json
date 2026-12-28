@@ -1,0 +1,38 @@
+{
+  "name": "@effing/canvas-native",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The native part of @effing/canvas",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/builtbyfew/effing.git",
+    "directory": "packages/canvas-next/native"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "napi": {
+    "binaryName": "canvas",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-gnu",
+      "aarch64-unknown-linux-musl",
+      "aarch64-apple-darwin"
+    ],
+    "dtsHeaderFile": "words.d.ts"
+  },
+  "scripts": {
+    "compile": "node compile.mts"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@napi-rs/cli": "^3.13.0"
+  }
+}

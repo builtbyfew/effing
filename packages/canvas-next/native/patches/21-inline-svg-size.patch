@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 18:29:27 +0000
+Subject: [PATCH] Take the size of an inline SVG from its style
+
+Its width and height attributes are style already, where they can be 0 and
+in units of the viewport, neither of which an SVG image can have.
+
+diff --git a/takumi-core/src/svg/mod.rs b/takumi-core/src/svg/mod.rs
+index 5dfca785..b98f1df6 100644
+--- a/takumi-core/src/svg/mod.rs
++++ b/takumi-core/src/svg/mod.rs
+@@ -123,22 +123,30 @@ impl SvgDocument {
+       .find(|node| node.element().is_some())
+       .ok_or_else(|| ImageError::svg_parse(SvgSizeError::InvalidRoot))?;
+ 
+-    Self::build(root)
++    Self::build(root, SvgSize::from_root(|name| root.attribute(name)))
+   }
+ 
+   /// The document of an inline `svg` element, every attribute of it and of its descendants kept in
+-  /// their attribute maps.
++  /// their attribute maps. Its `width` and `height` are style, which can make it as small as 0.
+   pub(crate) fn from_element(root: &Node) -> Result<Self, ImageError> {
+-    Self::build(root)
++    let attribute = |name: &str| match name {
++      "width" | "height" => None,
++      name => root.attribute(name),
++    };
++
++    Self::build(root, SvgSize::from_root(attribute))
+   }
+ 
+-  /// The document of the root element `root`, which must be an `svg` element.
+-  fn build<'a>(root: impl Markup<'a>) -> Result<Self, ImageError> {
++  /// The document of the root element `root`, which must be an `svg` element, in `size`.
++  fn build<'a>(
++    root: impl Markup<'a>,
++    size: Result<SvgSize, SvgSizeError>,
++  ) -> Result<Self, ImageError> {
+     if root.element() != Some(("svg", true)) {
+       return Err(ImageError::svg_parse(SvgSizeError::InvalidRoot));
+     }
+ 
+-    let size = SvgSize::from_root(|name| root.attribute(name)).map_err(ImageError::svg_parse)?;
++    let size = size.map_err(ImageError::svg_parse)?;
+     let mut sheets = Vec::new();
+ 
+     root.style_sheets(&mut sheets);

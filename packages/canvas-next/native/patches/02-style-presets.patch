@@ -1,0 +1,19 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Let a host that builds its own nodes read the style presets
+
+
+diff --git a/takumi-core/src/html/mod.rs b/takumi-core/src/html/mod.rs
+index 6a339615..441a649a 100644
+--- a/takumi-core/src/html/mod.rs
++++ b/takumi-core/src/html/mod.rs
+@@ -274,7 +274,7 @@ impl StylePresets {
+   }
+ 
+   /// The preset of `tag`, shared until an element changes its copy.
+-  fn get(&self, tag: &str) -> Option<&Arc<Style>> {
++  pub fn get(&self, tag: &str) -> Option<&Arc<Style>> {
+     self.0.get(tag)
+   }
+ }

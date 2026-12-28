@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 14:27:40 +0000
+Subject: [PATCH] Clip a mask to the box and the corners of `mask-clip`, on
+ whole pixels as a backdrop
+
+
+diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
+index 9384af55..bdbe8488 100644
+--- a/takumi-core/src/paint_tree/walk.rs
++++ b/takumi-core/src/paint_tree/walk.rs
+@@ -1,6 +1,8 @@
+ //! Walks the stacking-context scene in paint order, recording each node and the steps that
+ //! paint it.
+ 
++use core::slice;
++
+ use super::{
+   document::{
+     DrawPart, Drawable, Effects, ElementInfo, ImageSource, NodeKind, Paint, PaintFilter,
+@@ -17,7 +19,7 @@ use crate::{
+   font_style::SizedFontStyle,
+   geometry::{ComputedLayout, Point, Size},
+   layout::{
+-    background_image_geometry::{BoxBackgroundPaintContext, FillLayers},
++    background_image_geometry::{BackgroundLayer, BoxBackgroundPaintContext, FillLayers},
+     inline::{InlineBackgroundFragment, InlineBoxKind, ProcessedInlineSpan},
+     inline_box::{ReplacedInlineBox, resolve_inline_box},
+     node::{ImageData, ImageSourceInput},
+@@ -1201,6 +1203,15 @@ fn effects(painter: &BoxPainter<'_>, layout: ComputedLayout) -> Effects {
+   let context = painter.context();
+   let style = &context.style;
+   let size = layout.size;
++  let snapped = painter.snapped();
++  let in_place = |area: BackgroundClipArea| {
++    let shape = area.shape(snapped.size())?;
++
++    Some(Shape::of(
++      &shape,
++      Affine::translation(snapped.offset().x, snapped.offset().y),
++    ))
++  };
+   let backdrop: Vec<Filter> = style
+     .misc1_data
+     .backdrop_filter
+@@ -1214,24 +1225,27 @@ fn effects(painter: &BoxPainter<'_>, layout: ComputedLayout) -> Effects {
+     .as_deref()
+     .filter(|images| images.iter().any(BackgroundImage::paints))
+     .map(|images| {
++      let offset = context.box_paint_offset(layout);
+       let layers = FillLayers::mask(style).resolve(
+         images,
+-        &BoxBackgroundPaintContext::mask(layout, context.box_paint_offset(layout)),
++        &BoxBackgroundPaintContext::mask(layout, offset),
+         context,
+       );
++      let fill = |layer: &BackgroundLayer<'_>| {
++        let area = BackgroundClipArea::mask(layer.clip, layout, *painter.border(), offset);
++        let shape = in_place(area)?;
++        let (paint, blend_mode) = Paint::layers(slice::from_ref(layer), context).pop()?;
+ 
+-      Paint::layers(&layers, context)
+-        .into_iter()
+-        .map(|(paint, blend_mode)| Drawable::Fill {
++        Some(Drawable::Fill {
+           role: Role::Background,
+-          shape: Shape::Rect {
+-            rect: PaintRect::sized(Point::ZERO, size),
+-          },
++          shape,
+           paint,
+           blend_mode,
+           clips: Vec::new(),
+         })
+-        .collect()
++      };
++
++      layers.iter().filter_map(fill).collect()
+     });
+ 
+   Effects {
+@@ -1240,12 +1254,8 @@ fn effects(painter: &BoxPainter<'_>, layout: ComputedLayout) -> Effects {
+     isolation: style.misc_data.isolation == Isolation::Isolate,
+     filters: PaintFilter::chain(&style.misc1_data.filter, size, context),
+     backdrop_clip: (!backdrop.is_empty()).then(|| {
+-      Shape::of(
+-        &BackgroundClipArea::BorderBox(*painter.border())
+-          .shape(size)
+-          .unwrap_or(FillShape::Rect(size)),
+-        Affine::IDENTITY,
+-      )
++      in_place(BackgroundClipArea::BorderBox(*painter.border()))
++        .unwrap_or_else(|| Shape::of(&FillShape::Rect(size), Affine::IDENTITY))
+     }),
+     backdrop_filters: PaintFilter::chain(&backdrop, size, context),
+     clip: painter

@@ -1,0 +1,229 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Put baselines on whole pixels
+
+
+diff --git a/takumi-core/src/layout/inline/fragment_items.rs b/takumi-core/src/layout/inline/fragment_items.rs
+index 9f814238..cfcf2511 100644
+--- a/takumi-core/src/layout/inline/fragment_items.rs
++++ b/takumi-core/src/layout/inline/fragment_items.rs
+@@ -174,6 +174,8 @@ struct RunPlacement {
+   relative_offset: Point<f32>,
+   /// The top and bottom of the line box it sits in.
+   line_box: (f32, f32),
++  /// The top of the innermost box it sits in: that of a span, or else the line box.
++  box_top: f32,
+ }
+ 
+ /// The glyphs of every run of a [`FragmentItems`], in two encodings.
+@@ -611,6 +613,7 @@ impl FragmentItems {
+         paint_offset,
+         relative_offset: item.placement.relative_offset,
+         line_box: item.placement.line_box,
++        box_top: item.placement.box_top,
+         #[cfg(feature = "paint-tree")]
+         index,
+       });
+diff --git a/takumi-core/src/layout/inline/fragment_items/builder.rs b/takumi-core/src/layout/inline/fragment_items/builder.rs
+index d53f12d1..faf8d734 100644
+--- a/takumi-core/src/layout/inline/fragment_items/builder.rs
++++ b/takumi-core/src/layout/inline/fragment_items/builder.rs
+@@ -40,14 +40,20 @@ use crate::{
+ };
+ 
+ /// What a line gives the texts on it: where its content box sits, its baseline and line box, its
+-/// root box's font, and the baselines of the spans on it.
++/// root box's font, and the spans on it that have a box.
+ struct TextLine<'l> {
+   content: Point<f32>,
+   baseline: f32,
+   /// The line box's top and bottom.
+   line_box: (f32, f32),
+   root_font: BoxFont,
+-  span_baselines: &'l FxHashMap<usize, f32>,
++  span_boxes: &'l FxHashMap<usize, SpanBox>,
++}
++
++/// The box of a span on a line: its top, and the baseline of its text.
++struct SpanBox {
++  top: f32,
++  baseline: f32,
+ }
+ 
+ /// What the texts of an inline formatting context draw from: its items, their spans, and its
+@@ -154,8 +160,8 @@ impl FragmentItems {
+       let line_left = line.bfc_line_offset.to_float();
+       let baseline = line_top + line.metrics.ascent.to_float();
+       let line_box = (line_top, line_top + line.block_size.to_float());
+-      // Where each span on the line has its baseline, for the decorations it paints.
+-      let mut span_baselines: FxHashMap<usize, f32> = FxHashMap::default();
++      // The spans on the line that have a box, for the texts in it and the decorations it paints.
++      let mut span_boxes: FxHashMap<usize, SpanBox> = FxHashMap::default();
+ 
+       if line.line_box_bfc_block_offset.is_some() {
+         items.line_boxes.push(line_box);
+@@ -286,11 +292,14 @@ impl FragmentItems {
+               .primary_font_metrics()
+               .map_or(0.0, |metrics| metrics.font_height().ascent.to_float());
+ 
+-            span_baselines.insert(
++            span_boxes.insert(
+               decoration.decoration.id,
+-              origin.y
+-                + (fragment.borders.line_over + fragment.padding.line_over).to_float()
+-                + ascent,
++              SpanBox {
++                top: origin.y,
++                baseline: origin.y
++                  + (fragment.borders.line_over + fragment.padding.line_over).to_float()
++                  + ascent,
++              },
+             );
+           }
+           None => {
+@@ -301,7 +310,7 @@ impl FragmentItems {
+                 baseline,
+                 line_box,
+                 root_font,
+-                span_baselines: &span_baselines,
++                span_boxes: &span_boxes,
+               };
+ 
+               let source = TextSource {
+@@ -443,16 +452,21 @@ impl FragmentItems {
+         (
+           link.decoration.font,
+           line
+-            .span_baselines
++            .span_boxes
+             .get(&link.decoration.id)
+-            .copied()
+-            .unwrap_or(line.baseline),
++            .map_or(line.baseline, |span| span.baseline),
+         )
+       })
+       .collect();
+ 
+     decorating.reverse();
+ 
++    let box_top = chain
++      .into_iter()
++      .flat_map(DecorationLink::ancestors)
++      .find_map(|link| line.span_boxes.get(&link.decoration.id))
++      .map_or(line.line_box.0, |span| span.top);
++
+     let text_font = chain.map_or(line.root_font, |link| link.decoration.font);
+     let scale = child
+       .text_fit_scale
+@@ -673,6 +687,7 @@ impl FragmentItems {
+           decoration_placement,
+           relative_offset: Point::ZERO,
+           line_box: line.line_box,
++          box_top,
+         },
+         |glyph, resolved| {
+           include_glyph_ink(&mut ink.content, glyph, resolved, scaled, scale);
+diff --git a/takumi-core/src/layout/inline/runs.rs b/takumi-core/src/layout/inline/runs.rs
+index 63973c2d..fa3f8521 100644
+--- a/takumi-core/src/layout/inline/runs.rs
++++ b/takumi-core/src/layout/inline/runs.rs
+@@ -226,6 +226,9 @@ pub struct PositionedInlineRun {
+   pub(crate) relative_offset: Point<f32>,
+   /// The top and bottom of the line box it sits in, below the content box's top.
+   pub(crate) line_box: (f32, f32),
++  /// The top of the innermost box it sits in, a span's or else the line's, below the content box's
++  /// top.
++  pub(crate) box_top: f32,
+   /// Where the run sits among its block's runs.
+   #[cfg(feature = "paint-tree")]
+   pub(crate) index: usize,
+diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
+index 2597f844..6faf5813 100644
+--- a/takumi-core/src/paint_tree/document.rs
++++ b/takumi-core/src/paint_tree/document.rs
+@@ -343,9 +343,9 @@ pub enum Drawable {
+     run: usize,
+     /// What fills the glyphs.
+     paint: Paint,
+-    /// How far the glyphs move.
++    /// How far the glyphs move, not scaled by the run's transform.
+     offset: PaintPoint,
+-    /// The standard deviation of a text shadow's blur.
++    /// The standard deviation of a text shadow's blur, not scaled by the run's transform.
+     blur: f32,
+     /// Strokes the outlines instead of filling them.
+     #[serde(skip_serializing_if = "Option::is_none")]
+@@ -483,6 +483,8 @@ pub struct TextRun {
+   pub x: f32,
+   /// Start of the baseline, in the text node's local space.
+   pub y: f32,
++  /// How far below `y` the run draws, to have its baseline on a whole pixel.
++  pub snap: f32,
+   /// The run's advance.
+   pub width: f32,
+   /// Index of the line the run sits on, from 0.
+@@ -501,7 +503,8 @@ pub struct TextRun {
+   pub letter_spacing: f32,
+   /// Glyph ids positioned from the baseline start.
+   pub glyphs: Vec<PaintGlyph>,
+-  /// Present when `text-fit` scales the line; applies on top of the node's transform.
++  /// Present when `text-fit` scales the line; applies between the glyphs and their place, about
++  /// the start of the baseline as it is drawn.
+   #[serde(skip_serializing_if = "Option::is_none")]
+   pub transform: Option<Matrix>,
+ }
+diff --git a/takumi-core/src/paint_tree/runs.rs b/takumi-core/src/paint_tree/runs.rs
+index d617a614..2d263d9b 100644
+--- a/takumi-core/src/paint_tree/runs.rs
++++ b/takumi-core/src/paint_tree/runs.rs
+@@ -34,7 +34,8 @@ pub(super) enum GlyphPaint<'g> {
+ pub(super) struct PlacedGlyph<'g> {
+   /// The glyph.
+   pub(super) glyph: &'g Arc<ResolvedGlyph>,
+-  /// Maps the glyph's own space into the block's border box, the line's `text-fit` scale included.
++  /// Maps the glyph's own space into the block's border box, the line's `text-fit` scale included,
++  /// and what puts the baseline on a whole pixel.
+   pub(super) transform: Affine,
+   /// The glyph's origin from the run's baseline start, before the line's scale.
+   pub(super) offset: Point<f32>,
+@@ -54,6 +55,17 @@ impl PositionedInlineRun {
+     }
+   }
+ 
++  /// How far down Blink draws the run, to have its baseline on a whole pixel of the space it lays
++  /// out in. Transforms come after that, so that what they move keeps moving by less than a pixel.
++  pub(super) fn snap(&self, layout: ComputedLayout) -> f32 {
++    let round = |y: f32| (y + 0.5).floor();
++    let baseline = self.paint_offset.y + self.origin(layout).y;
++    let box_top = self.paint_offset.y + self.glyph_offset(layout).y + self.box_top;
++
++    // Blink rounds where the box of the text is, and Skia the baseline that comes out of that.
++    round(round(box_top) - box_top + baseline) - baseline
++  }
++
+   /// The run's glyphs in the block at `layout`, in order.
+   pub(super) fn placed_glyphs(
+     &self,
+@@ -65,7 +77,8 @@ impl PositionedInlineRun {
+   /// Every glyph of the run in the block at `layout`, in order, `None` for one that did not
+   /// resolve.
+   fn each_glyph(&self, layout: ComputedLayout) -> impl Iterator<Item = Option<PlacedGlyph<'_>>> {
+-    let run_transform = self.transform(Affine::IDENTITY);
++    let run_transform =
++      Affine::translation(0.0, self.snap(layout)) * self.transform(Affine::IDENTITY);
+     let glyph_offset = self.glyph_offset(layout);
+     let shaped = &self.glyph_run;
+ 
+diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
+index 6a0d8ab9..911678f8 100644
+--- a/takumi-core/src/paint_tree/walk.rs
++++ b/takumi-core/src/paint_tree/walk.rs
+@@ -619,6 +619,7 @@ impl Walker {
+           element: ElementInfo::authored(block, run.element(spans), block_path),
+           x: origin.x,
+           y: origin.y,
++          snap: run.snap(layout),
+           width: shaped.advance,
+           line: baselines
+             .iter()

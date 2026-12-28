@@ -58,3 +58,42 @@ jobs:
         run: |
           pnpm docs:api
           git diff --exit-code docs/api || (echo "docs/api is stale — run pnpm docs:api and commit" && exit 1)
+
+  chrome-references:
+    name: Chrome references
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the pinned Chrome
+        run: pnpm --filter @effing/canvas-next chrome:install
+
+      - name: Check the references are what Chrome makes of the fixtures
+        run: |
+          pnpm --filter @effing/canvas-next chrome:references
+          git add --all packages/canvas-next/chrome-suite/references
+          git diff --cached --stat --exit-code || (echo "They aren't. Run chrome:references and commit the result, see packages/canvas-next/chrome-suite/README.md" && exit 1)
+
+      - name: Upload what Chrome makes of them here
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-references
+          path: packages/canvas-next/chrome-suite/references

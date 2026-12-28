@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Sun, 27 Dec 2026 14:11:00 +0000
+Subject: [PATCH] Size a box by its content unless it says otherwise, as CSS
+ does
+
+
+diff --git a/takumi-core/src/style/properties/mod.rs b/takumi-core/src/style/properties/mod.rs
+index 22b7efc5..87a882fb 100644
+--- a/takumi-core/src/style/properties/mod.rs
++++ b/takumi-core/src/style/properties/mod.rs
+@@ -482,9 +482,9 @@ impl<'i> FromCss<'i> for BorderRadius {
+ #[non_exhaustive]
+ pub enum BoxSizing {
+   /// The width and height properties include padding and border, but not the content area
++  #[default]
+   ContentBox,
+   /// The width and height properties include the content area, but not padding and border
+-  #[default]
+   BorderBox,
+ }
+ 

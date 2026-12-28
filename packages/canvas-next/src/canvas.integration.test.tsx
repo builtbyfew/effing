@@ -1,0 +1,723 @@
+import { PNG } from "pngjs";
+import type { ReactElement } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { decodeQoi } from "../../annie-player/src/qoi.ts";
+import { SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
+import {
+  DOMMatrix,
+  ImageData,
+  Path2D,
+  createCanvas,
+  findLargestUsableFontSize,
+  loadFonts,
+  loadImage,
+  renderReactElement,
+} from "./index.ts";
+import type { Fonts, MatrixInit } from "./index.ts";
+
+const SQUARE = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#00f"/></svg>`,
+)}`;
+
+const svgFile = (content: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="50" height="50">${content}</svg>`,
+  )}`;
+
+/** A PNG of which only the start is there. */
+const BROKEN_IMAGE = `data:image/png;base64,${PNG.sync
+  .write(new PNG({ width: 50, height: 50 }))
+  .subarray(0, 30)
+  .toString("base64")}`;
+
+const SANS = SANS_FACES[0]!.family;
+
+let fonts: Fonts;
+beforeAll(async () => {
+  const faces = SANS_FACES.map((face) => ({ ...face, src: fontData(face) }));
+  fonts = await loadFonts(faces);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function newContext(width = 100, height = 100) {
+  return createCanvas(width, height, { fonts }).getContext("2d");
+}
+
+type Context = ReturnType<typeof newContext>;
+
+function colorAt(ctx: Context, x: number, y: number) {
+  return Array.from(ctx.getImageData(x, y, 1, 1).data);
+}
+
+function isBlank(ctx: Context) {
+  const { width, height } = ctx.canvas;
+  return ctx.getImageData(0, 0, width, height).data.every((n) => n === 0);
+}
+
+describe("fonts", () => {
+  it("fails on a font it wasn't given", () => {
+    const ctx = newContext();
+    ctx.font = "20px Helvetica";
+    expect(() => ctx.fillText("Hi", 0, 50)).toThrow("Helvetica");
+  });
+
+  it("passes over a font it wasn't given if the next one is there", () => {
+    const [ctx, plain] = [newContext(), newContext()];
+    ctx.font = `20px Helvetica, "${SANS}"`;
+    plain.font = `20px "${SANS}"`;
+    expect(ctx.measureText("Hi")).toEqual(plain.measureText("Hi"));
+  });
+
+  it("fails on a character that no font has, before it draws anything", async () => {
+    const ctx = newContext();
+    expect(() => ctx.fillText("Hi 屋", 0, 50)).toThrow("屋");
+    await expect(renderReactElement(ctx, <p>Hi 屋</p>)).rejects.toThrow("屋");
+    expect(isBlank(ctx)).toBe(true);
+  });
+
+  it("fails on text without any fonts", () => {
+    const ctx = createCanvas(100, 100).getContext("2d");
+    expect(() => ctx.fillText("Hi", 0, 50)).toThrow("There is no font");
+  });
+
+  it("knows how high its first font is, whatever text it measures", () => {
+    const ctx = newContext();
+    ctx.font = "100px sans-serif";
+    const { width, fontBoundingBoxAscent, emHeightAscent } =
+      ctx.measureText("");
+    expect(width).toBe(0);
+    expect(fontBoundingBoxAscent).toBeGreaterThan(80);
+    expect(ctx.measureText("Hi")).toMatchObject({
+      fontBoundingBoxAscent,
+      emHeightAscent,
+    });
+  });
+
+  it.each([
+    [{ weight: "heavy" }, "weight"],
+    [{ weight: 0 }, "weight"],
+    [{ style: "slanted" }, "style"],
+    [{ unicodeRange: "U+110000" }, "unicodeRange"],
+    [{ unicodeRange: "U+0-1000000" }, "unicodeRange"],
+  ])("fails on %o, naming the font", async (descriptor, name) => {
+    const src = fontData(SANS_FACES[0]!);
+    const loading = loadFonts([{ family: "House", src, ...descriptor }]);
+    await expect(loading).rejects.toThrow(name);
+    await expect(loading).rejects.toThrow("House");
+  });
+
+  it("fails on a file that isn't a font, or only a part of one", async () => {
+    const src = fontData(SANS_FACES[0]!);
+    for (const bad of [new Uint8Array(100), src.subarray(0, 3000)]) {
+      const loading = loadFonts([{ family: "Bad", src: bad }]);
+      await expect(loading).rejects.toThrow('the file of the font "Bad"');
+    }
+  });
+
+  it("only takes text styles that say all there is to know", () => {
+    const ctx = newContext();
+    ctx.font = "20px sans-serif";
+    const fonts = ["inherit", "20px var(--x)", "2em A", "20px A !important"];
+    for (const font of fonts) {
+      expect(() => (ctx.font = font)).toThrow("font of a context");
+    }
+    expect(() => (ctx.letterSpacing = "10%")).toThrow("letterSpacing");
+    expect(() => (ctx.direction = "RTL" as "rtl")).toThrow("ltr, rtl");
+    expect(ctx.font).toBe("20px sans-serif");
+  });
+
+  it("has the caps of the font until they are set by themselves", () => {
+    const ctx = newContext();
+    ctx.font = "20px sans-serif";
+    const { width } = ctx.measureText("Abc");
+    ctx.font = "small-caps 20px sans-serif";
+    expect(ctx.fontVariantCaps).toBe("small-caps");
+    expect(ctx.measureText("Abc").width).not.toBe(width);
+    ctx.fontVariantCaps = "normal";
+    expect(ctx.measureText("Abc").width).toBe(width);
+  });
+});
+
+describe("images", () => {
+  it("names the image that it can't read", async () => {
+    await expect(loadImage("./nowhere.png")).rejects.toThrow(
+      "Can't get ./nowhere.png: ENOENT",
+    );
+    const text = "data:text/plain,hello";
+    await expect(loadImage(text)).rejects.toThrow(`Can't read ${text}`);
+  });
+
+  it("leaves the canvas as it is under what a file lacks", async () => {
+    const photo = newContext();
+    photo.fillRect(0, 0, 100, 100);
+    const file = await photo.canvas.encode("jpeg");
+    const ctx = newContext();
+    ctx.fillStyle = "#f00";
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.drawImage(await loadImage(file.subarray(0, -8)), 0, 0);
+    expect(colorAt(ctx, 50, 5)).toEqual([0, 0, 0, 255]);
+    expect(colorAt(ctx, 50, 95)).toEqual([255, 0, 0, 255]);
+  });
+
+  it("says what the server said", async () => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    const url = "https://example.com/a.png";
+    await expect(loadImage(url)).rejects.toThrow(`Can't get ${url}: 404`);
+  });
+
+  it("asks with the User-Agent it is given", async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 404 }));
+    vi.stubGlobal("fetch", fetch);
+    const loading = loadImage("https://example.com/", { userAgent: "effing" });
+    await expect(loading).rejects.toThrow();
+    expect(fetch).toHaveBeenCalledWith("https://example.com/", {
+      headers: { "User-Agent": "effing" },
+    });
+  });
+
+  it("loads an image of JSX once for all that share a cache", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchSquare = vi.fn(async () => new Response(svg));
+    vi.stubGlobal("fetch", fetchSquare);
+    const imageCache = new Map();
+    const image = <img src="https://example.com/square.svg" />;
+
+    const ctx = newContext();
+    await renderReactElement(ctx, image, { imageCache });
+    await renderReactElement(newContext(), image, { imageCache });
+    expect(fetchSquare).toHaveBeenCalledTimes(1);
+    expect(colorAt(ctx, 5, 5)).toEqual([0, 0, 255, 255]);
+  });
+
+  it("tries again after an image that didn't load", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchSquare = vi
+      .fn(async () => new Response(svg))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+    vi.stubGlobal("fetch", fetchSquare);
+    const imageCache = new Map();
+    const image = <img src="https://example.com/square.svg" />;
+
+    const ctx = newContext();
+    const drawing = renderReactElement(ctx, image, { imageCache });
+    await expect(drawing).rejects.toThrow("500");
+    await renderReactElement(ctx, image, { imageCache });
+    expect(colorAt(ctx, 5, 5)).toEqual([0, 0, 255, 255]);
+  });
+
+  it("fails on text in an SVG that no font has", async () => {
+    const svg = (text: string) =>
+      `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><text y="40">${text}</text></svg>`)}`;
+    const ctx = newContext();
+    const image = await loadImage(svg("屋"));
+    expect(() => ctx.drawImage(image, 0, 0)).toThrow("屋");
+    const drawing = renderReactElement(ctx, <img src={svg("屋")} />);
+    await expect(drawing).rejects.toThrow("屋");
+    expect(isBlank(ctx)).toBe(true);
+    ctx.drawImage(await loadImage(svg("H")), 0, 0);
+    expect(isBlank(ctx)).toBe(false);
+  });
+});
+
+describe("JSX", () => {
+  it.each([
+    ["a style that doesn't exist", { colour: "red" }, "colour"],
+    ["a value that isn't one", { color: "reddish" }, "reddish"],
+    ["a filter that isn't there", { filter: "url(#blur)" }, "#blur"],
+    ["a font that isn't there", { fontFamily: "Helvetica" }, "Helvetica"],
+    ["a prefixed one too", { WebkitUserMode: "none" }, "WebkitUserMode"],
+    ["a number that isn't one", { width: NaN }, "width: NaN"],
+  ])("fails on %s", async (_, style, message) => {
+    const ctx = newContext();
+    const text = <p style={style as object}>Hi</p>;
+    await expect(renderReactElement(ctx, text)).rejects.toThrow(message);
+    expect(isBlank(ctx)).toBe(true);
+  });
+
+  it("goes under what is set on the context", async () => {
+    const ctx = newContext();
+    ctx.translate(50, 0);
+    ctx.globalAlpha = 0.5;
+    const box = <div style={{ height: 10, background: "#f00" }} />;
+    await renderReactElement(ctx, box);
+    expect(colorAt(ctx, 40, 5)).toEqual([0, 0, 0, 0]);
+    expect(colorAt(ctx, 60, 5)).toEqual([255, 0, 0, 128]);
+  });
+
+  it("doesn't cut what a filter is on", async () => {
+    const accents = `Z${"\u0301".repeat(20)}g${"\u0323".repeat(20)}`;
+    const style = { position: "absolute", left: 40, top: 140 } as const;
+    const rows = async (filter?: string) => {
+      const ctx = newContext(100, 300);
+      const text = <p style={{ ...style, filter }}>{accents}</p>;
+      await renderReactElement(ctx, text);
+      const { data } = ctx.getImageData(0, 0, 100, 300);
+      const inked = Array.from({ length: 300 }, (_, y) =>
+        data.subarray(400 * y, 400 * (y + 1)).some((level) => level > 0),
+      );
+      return [inked.indexOf(true), inked.lastIndexOf(true)];
+    };
+    const [top, bottom] = await rows();
+    expect(bottom! - top!).toBeGreaterThan(80);
+    expect(await rows("invert(1)")).toEqual([top, bottom]);
+  });
+
+  it("filters an SVG as far as it draws outside its own box", async () => {
+    const ctx = newContext();
+    const src = `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect x="-20" width="50" height="10"/></svg>`,
+    )}`;
+    const style = { width: 100, height: 20, borderRadius: 4 } as const;
+    await renderReactElement(
+      ctx,
+      <div style={{ filter: "invert(1)" }}>
+        <img src={src} style={{ ...style, objectFit: "contain" }} />
+      </div>,
+    );
+    expect(colorAt(ctx, 10, 10)).toEqual([255, 255, 255, 255]);
+  });
+
+  it("filters a filtered backdrop as far as it reaches", async () => {
+    const ctx = newContext();
+    const at = { position: "absolute", left: 0, top: 0 } as const;
+    await renderReactElement(
+      ctx,
+      <div style={{ filter: "invert(1)" }}>
+        <div style={{ ...at, width: 20, height: 20, background: "#0ff" }} />
+        <div
+          style={{ ...at, width: 80, height: 80, backdropFilter: "blur(8px)" }}
+        />
+      </div>,
+    );
+    expect(colorAt(ctx, 26, 10)[3]).toBeGreaterThan(20);
+  });
+
+  it("draws photos that are in the elements themselves", async () => {
+    const pixels = Uint8ClampedArray.from({ length: 40_000 }, (_, i) =>
+      i % 4 === 3 ? 255 : (i * i) % 251,
+    );
+    const photo = newContext();
+    photo.putImageData(new ImageData(pixels, 100, 100), 0, 0);
+    const url = `data:image/png;base64,${(await photo.canvas.encode("png")).toString("base64")}`;
+    const size = { width: 100, height: 100 };
+    const elements = {
+      image: <img src={url} style={size} />,
+      backgroundImage: (
+        <div style={{ ...size, backgroundImage: `url("${url}")` }} />
+      ),
+      backgrounds: (
+        <div style={{ ...size, background: `url(${url}), url(${url})` }} />
+      ),
+      svg: (
+        <svg {...size}>
+          <image href={url} {...size} />
+        </svg>
+      ),
+      svgImage: (
+        <img
+          src={`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><image href='${url}' width='100' height='100'/></svg>`}
+        />
+      ),
+      wrapped: <img src={url.replaceAll(/.{76}/g, "$&\n")} style={size} />,
+    };
+    for (const [name, element] of Object.entries(elements)) {
+      const ctx = newContext();
+      await renderReactElement(ctx, element);
+      const { data } = ctx.getImageData(0, 0, 100, 100);
+      expect(Buffer.from(data).equals(Buffer.from(pixels)), name).toBe(true);
+    }
+  });
+
+  it("lays out in the size it is given", async () => {
+    const ctx = newContext();
+    const half = (
+      <div style={{ width: "50%", height: 9, background: "#f00" }} />
+    );
+    await renderReactElement(ctx, half, { width: 40 });
+    expect(colorAt(ctx, 19, 5)).toEqual([255, 0, 0, 255]);
+    expect(colorAt(ctx, 20, 5)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("fails on a clip path of an SVG in the style of a box", async () => {
+    const style = { clipPath: "url(#star)" };
+    for (const Box of ["div", "svg"] as const) {
+      const drawing = renderReactElement(newContext(), <Box style={style} />);
+      await expect(drawing).rejects.toThrow("#star");
+    }
+  });
+
+  it("fails on a clip path of a kind that it doesn't have", async () => {
+    for (const clipPath of ["xywh(0 0 5px 5px)", "border-box"]) {
+      const drawing = renderReactElement(
+        newContext(),
+        <div style={{ clipPath }} />,
+      );
+      await expect(drawing).rejects.toThrow(clipPath);
+    }
+  });
+
+  it("fails on a size that isn't one", async () => {
+    for (const width of [NaN, 0, Infinity]) {
+      const drawing = renderReactElement(newContext(), <p />, { width });
+      await expect(drawing).rejects.toThrow(`${width} by 100`);
+    }
+  });
+
+  it("draws an emoji that no font has as a picture", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
+    vi.stubGlobal("fetch", fetchEmoji);
+    const ctx = newContext();
+    await renderReactElement(ctx, <div style={{ fontSize: 50 }}>🏡</div>);
+    expect(fetchEmoji.mock.calls[0]![0]).toContain("twemoji");
+    expect(colorAt(ctx, 25, 30)).toEqual([0, 0, 255, 255]);
+  });
+
+  it("draws a symbol that its font has as an emoji only when it asks for one", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = (text: string, emoji?: "none") =>
+      renderReactElement(newContext(), <p>{text}</p>, { emoji });
+
+    await draw("© ©\u{FE0E}");
+    await draw("©\u{FE0F}", "none");
+    expect(fetchEmoji).not.toHaveBeenCalled();
+    await draw("©\u{FE0F}");
+    expect(fetchEmoji.mock.calls[0]![0]).toContain("a9.svg");
+    await draw("1\u{20E3}");
+    expect(fetchEmoji.mock.calls[1]![0]).toContain("31-20e3.svg");
+  });
+
+  it("takes no letter for a keycap", async () => {
+    const drawing = renderReactElement(newContext(), <p>{"A\u{20E3}"}</p>);
+    await expect(drawing).rejects.toThrow("U+20E3");
+  });
+
+  it("blurs what is behind a box as much as the box is far away", async () => {
+    const draw = async (matrix: DOMMatrix) => {
+      const ctx = newContext();
+      for (let x = 0; x < 100; x += 10) ctx.fillRect(x, 0, 5, 100);
+      ctx.transform(matrix.rotate(20));
+      const style = { height: 80, backdropFilter: "blur(4px)" };
+      await renderReactElement(ctx, <div style={style} />);
+      return ctx.getImageData(0, 0, 100, 100).data;
+    };
+    const far = new DOMMatrix();
+    far.m44 = 2;
+    expect(await draw(far)).toEqual(await draw(new DOMMatrix().scale(0.5)));
+  });
+
+  it("fails on an emoji when it may not draw it as a picture", async () => {
+    const drawing = renderReactElement(newContext(), <p>🏡</p>, {
+      emoji: "none",
+    });
+    await expect(drawing).rejects.toThrow("🏡");
+  });
+
+  it("says so when elements are nested too deep", async () => {
+    const nested = (depth: number): ReactElement =>
+      depth === 0 ? <b>Hi</b> : <div>{nested(depth - 1)}</div>;
+    const ctx = newContext();
+    await renderReactElement(ctx, nested(50));
+    expect(isBlank(ctx)).toBe(false);
+    await expect(renderReactElement(ctx, nested(1000))).rejects.toThrow("deep");
+  });
+
+  it.each([
+    ["that isn't all there", BROKEN_IMAGE],
+    ["that it would have to load", "https://example.com/a.png"],
+  ])("fails on an image in an SVG %s", async (_, href) => {
+    const size = { width: 50, height: 50 };
+    const inline = (
+      <svg {...size}>
+        <image href={href} {...size} />
+      </svg>
+    );
+    const file = svgFile(`<image href="${href}" width="50" height="50"/>`);
+    const filter = svgFile(
+      `<filter id="f"><feImage xlink:href="${href}"/></filter>`,
+    );
+    const message = `Can't read an image in an SVG`;
+    for (const svg of [
+      inline,
+      <img key="1" src={file} />,
+      <img key="2" src={filter} />,
+    ]) {
+      const ctx = newContext();
+      await expect(renderReactElement(ctx, svg)).rejects.toThrow(message);
+      expect(isBlank(ctx)).toBe(true);
+    }
+    const nested = svgFile(`<image href="${file}"/>`);
+    await expect(loadImage(nested)).rejects.toThrow(message);
+  });
+
+  it("takes an option that is undefined for one that is left out", async () => {
+    const ctx = newContext();
+    const full = (
+      <div style={{ width: "100%", height: 9, background: "red" }} />
+    );
+    await renderReactElement(ctx, full, { width: undefined, emoji: undefined });
+    expect(colorAt(ctx, 99, 5)).toEqual([255, 0, 0, 255]);
+  });
+});
+
+describe("the context", () => {
+  it("fails on a value that isn't one, and keeps the one it had", () => {
+    const ctx = newContext();
+    ctx.fillStyle = "#f00";
+    expect(() => (ctx.fillStyle = "reddish")).toThrow("reddish");
+    expect(ctx.fillStyle).toBe("#ff0000");
+    expect(() => (ctx.filter = "blurry(2px)")).toThrow("blurry");
+    expect(ctx.filter).toBe("none");
+  });
+
+  it("gives its matrix, and takes one that turns it in 3D", () => {
+    const ctx = newContext();
+    ctx.translate(10, 20);
+    expect(ctx.getTransform()).toEqual(new DOMMatrix([1, 0, 0, 1, 10, 20]));
+    const turned = new DOMMatrix().rotate(0, 60);
+    ctx.setTransform(turned);
+    ctx.fillRect(0, 0, 100, 100);
+    expect(colorAt(ctx, 45, 50)[3]).toBe(255);
+    expect(colorAt(ctx, 55, 50)[3]).toBe(0);
+  });
+
+  it("puts back what it was", () => {
+    const ctx = newContext();
+    ctx.save();
+    ctx.lineWidth = 5;
+    ctx.restore();
+    expect(ctx.lineWidth).toBe(1);
+    ctx.lineWidth = 5;
+    ctx.fillRect(0, 0, 10, 10);
+    ctx.reset();
+    expect(ctx.lineWidth).toBe(1);
+    expect(isBlank(ctx)).toBe(true);
+  });
+
+  it("draws another canvas as it is at that moment", () => {
+    const [from, to] = [newContext(), newContext()];
+    from.fillRect(0, 0, 100, 100);
+    to.drawImage(from.canvas, 0, 0);
+    from.reset();
+    expect(colorAt(to, 50, 50)).toEqual([0, 0, 0, 255]);
+  });
+
+  it("draws and repeats a canvas on itself", () => {
+    const ctx = newContext();
+    ctx.fillRect(0, 0, 10, 10);
+    ctx.drawImage(ctx.canvas, 50, 0);
+    expect(colorAt(ctx, 55, 5)).toEqual([0, 0, 0, 255]);
+    ctx.fillStyle = ctx.createPattern(ctx.canvas, "repeat");
+    ctx.translate(0, 50);
+    ctx.fillRect(0, 0, 100, 50);
+    expect(colorAt(ctx, 5, 55)).toEqual([0, 0, 0, 255]);
+    expect(colorAt(ctx, 20, 55)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("takes a path or what was drawn last", () => {
+    const ctx = newContext();
+    const path = new Path2D("M 0 0 H 10 V 10 H 0 Z");
+    ctx.rect(50, 0, 10, 10);
+    expect(ctx.isPointInPath(path, 5, 5)).toBe(true);
+    expect(ctx.isPointInPath(5, 5)).toBe(false);
+    expect(ctx.isPointInPath(55, 5, "evenodd")).toBe(true);
+    ctx.fill(path);
+    expect(colorAt(ctx, 55, 5)[3]).toBe(0);
+    ctx.fill("evenodd");
+    expect(colorAt(ctx, 55, 5)[3]).toBe(255);
+  });
+
+  it("takes a matrix by the six names of a flat one", () => {
+    const ctx = newContext();
+    ctx.setTransform({ a: 2, e: 10 });
+    expect(ctx.getTransform()).toEqual(new DOMMatrix([2, 0, 0, 1, 10, 0]));
+    const path = new Path2D();
+    path.addPath(new Path2D("M 0 0 H 10 V 10 H 0 Z"), { a: 2, e: 10 });
+    ctx.resetTransform();
+    expect(ctx.isPointInPath(path, 25, 5)).toBe(true);
+  });
+
+  it("keeps a path where it is when the canvas turns in 3D", () => {
+    const ctx = newContext();
+    ctx.rect(20, 20, 60, 60);
+    ctx.save();
+    ctx.setTransform(new DOMMatrix().rotate(0, 60));
+    expect(ctx.isPointInPath(75, 50)).toBe(true);
+    ctx.restore();
+    ctx.fill();
+    expect(colorAt(ctx, 75, 50)[3]).toBe(255);
+  });
+
+  it("goes all the way round, also backwards", () => {
+    const ctx = newContext();
+    ctx.arc(50, 50, 40, 0, 2 * Math.PI, true);
+    ctx.fill();
+    expect(colorAt(ctx, 50, 50)[3]).toBe(255);
+  });
+
+  it("takes a list of numbers for a matrix, and no CSS", () => {
+    const ctx = newContext();
+    ctx.setTransform([2, 0, 0, 2, 0, 0] as MatrixInit);
+    expect(ctx.getTransform().a).toBe(2);
+    const css = "scale(2)" as MatrixInit;
+    expect(() => ctx.setTransform(css)).toThrow("not of CSS");
+  });
+
+  it("leaves the canvas alone when there is nothing to draw", () => {
+    const ctx = newContext();
+    ctx.fillRect(0, 0, 100, 100);
+    ctx.globalCompositeOperation = "copy";
+    ctx.fill();
+    ctx.fillRect(5, 5, 0, 0);
+    ctx.scale(0, 0);
+    ctx.fillRect(5, 5, 10, 10);
+    expect(colorAt(ctx, 50, 50)).toEqual([0, 0, 0, 255]);
+  });
+
+  it("refuses to draw what isn't a picture", () => {
+    const pixels = new ImageData(1, 1);
+    expect(() => newContext().drawImage(pixels, 0, 0)).toThrow("Only an image");
+  });
+
+  it("refuses a size that isn't one", () => {
+    expect(() => createCanvas(0, 10)).toThrow("width of a canvas");
+    expect(() => createCanvas(10, 1.5)).toThrow("1.5");
+    expect(() => createCanvas(2 ** 32 + 10, 1)).toThrow("too large");
+    const ctx = newContext();
+    expect(() => ctx.createImageData(Infinity, 1)).toThrow("Infinity");
+    expect(() => ctx.getImageData(0, 0, NaN, 1)).toThrow("NaN");
+  });
+});
+
+describe("pixels", () => {
+  it("reads a rectangle in either direction, and past the edges", () => {
+    const ctx = newContext(10, 10);
+    ctx.fillRect(0, 0, 10, 10);
+    const { data, width, height } = ctx.getImageData(5, 5, -10, -5);
+    expect([width, height]).toEqual([10, 5]);
+    expect(data[3]).toBe(0);
+    expect(data.at(-1)).toBe(255);
+  });
+
+  it("finds nothing far away", () => {
+    const ctx = newContext(10, 10);
+    ctx.fillRect(0, 0, 10, 10);
+    expect(colorAt(ctx, 2 ** 32, 0)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("puts a part of them in place of what is there", () => {
+    const ctx = newContext(10, 10);
+    ctx.fillRect(0, 0, 10, 10);
+    ctx.putImageData(new ImageData(10, 10), 2.9, 0, 0, 0, 3, 10);
+    const alphas = [1, 2, 4, 5].map((x) => colorAt(ctx, x, 5)[3]);
+    expect(alphas).toEqual([255, 0, 0, 255]);
+  });
+});
+
+describe("encode", () => {
+  it("makes files with the colours that were drawn", async () => {
+    const ctx = newContext(20, 10);
+    ctx.fillStyle = "#4080c0";
+    ctx.fillRect(0, 0, 20, 10);
+
+    for (const format of ["png", "jpeg"] as const) {
+      const image = await loadImage(await ctx.canvas.encode(format));
+      expect([image.width, image.height]).toEqual([20, 10]);
+      const copy = newContext(20, 10);
+      copy.drawImage(image, 0, 0);
+      colorAt(copy, 10, 5).forEach((level, i) =>
+        expect(Math.abs(level - [64, 128, 192, 255][i]!)).toBeLessThan(3),
+      );
+    }
+  });
+
+  it.each(["png", "qoi"] as const)(
+    "keeps every pixel in %s",
+    async (format) => {
+      for (const alpha of [1, 0.4]) {
+        const ctx = newContext(300, 200);
+        const colors = ctx.createLinearGradient(0, 0, 300, 100);
+        ["#f00", "#0f08", "#00f0", "#fff"].forEach((color, i) =>
+          colors.addColorStop(i / 3, color),
+        );
+        ctx.fillStyle = "#123";
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(0, 0, 300, alpha === 1 ? 200 : 150);
+        ctx.fillStyle = colors;
+        ctx.fillRect(0, 50, 300, 50);
+        ctx.font = `90px "${SANS}"`;
+        ctx.fillText("Hello", 20, 140);
+
+        const file = await ctx.canvas.encode(format);
+        const { width, height, data } =
+          format === "png" ? PNG.sync.read(file) : decodeQoi(file);
+        expect([width, height]).toEqual([300, 200]);
+        const { data: drawn } = ctx.getImageData(0, 0, 300, 200);
+        expect(data.every((n, i) => Math.abs(n - drawn[i]!) <= 1)).toBe(true);
+      }
+    },
+  );
+
+  it("has the canvas as it was when it was called", async () => {
+    const ctx = newContext();
+    ctx.fillRect(0, 0, 100, 100);
+    const before = await ctx.canvas.encode("png");
+    const encoding = ctx.canvas.encode("png");
+    ctx.reset();
+    expect(await encoding).toEqual(before);
+  });
+});
+
+describe("encode, given what it can't do", () => {
+  it.each([
+    ["webp", 92, "webp"],
+    ["jpeg", 500, "500"],
+  ])("rejects %s at %i", async (format, quality, message) => {
+    const encoding = createCanvas(1, 1).encode(format as "jpeg", quality);
+    await expect(encoding).rejects.toThrow(message);
+  });
+});
+
+describe("findLargestUsableFontSize", () => {
+  const box = { text: "A house by the sea", maxWidth: 300, maxHeight: 100 };
+
+  it("fits text over several lines, or on one", async () => {
+    const wrapped = findLargestUsableFontSize({ ...box, fonts });
+    const style = { whiteSpace: "nowrap" };
+    const single = findLargestUsableFontSize({ ...box, fonts, style });
+    expect(wrapped).toBeGreaterThan(single);
+
+    const ctx = newContext();
+    ctx.font = `${single}px "${SANS}"`;
+    expect(ctx.measureText(box.text).width).toBeLessThanOrEqual(300);
+    ctx.font = `${single + 1}px "${SANS}"`;
+    expect(ctx.measureText(box.text).width).toBeGreaterThan(300);
+  });
+
+  it("stays between the sizes it is given", () => {
+    const small = { ...box, fonts, maxWidth: 5, minFontSize: 8 };
+    expect(findLargestUsableFontSize(small)).toBe(8);
+    const none = { ...box, fonts, minFontSize: NaN };
+    expect(() => findLargestUsableFontSize(none)).toThrow("NaN");
+    const between = { ...box, fonts, minFontSize: 8.2, maxFontSize: 8.8 };
+    expect(() => findLargestUsableFontSize(between)).toThrow("8.2 to 8.8");
+    const endless = { ...box, fonts, maxFontSize: Infinity };
+    expect(() => findLargestUsableFontSize(endless)).toThrow("Infinity");
+    const large = { ...box, fonts, maxFontSize: 12.5 };
+    expect(findLargestUsableFontSize(large)).toBe(12);
+  });
+
+  it("fails on a missing font or character, also with one size", () => {
+    const one = { ...box, fonts, minFontSize: 24, maxFontSize: 24 };
+    expect(findLargestUsableFontSize(one)).toBe(24);
+    const style = { fontFamily: "Helvetica" };
+    expect(() => findLargestUsableFontSize({ ...one, style })).toThrow(
+      "Helvetica",
+    );
+    expect(() => findLargestUsableFontSize({ ...one, text: "家" })).toThrow(
+      "家",
+    );
+  });
+});

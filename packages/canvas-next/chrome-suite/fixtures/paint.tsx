@@ -412,6 +412,15 @@ const paint: FixtureGroup = {
           maskSize: "100%",
           maskComposite: "exclude",
         },
+        {
+          maskImage:
+            "linear-gradient(90deg, #000, transparent), linear-gradient(#000, #000)",
+          maskComposite: "intersect",
+          maskClip: "content-box, border-box",
+          padding: 15,
+          boxSizing: "border-box" as const,
+          borderRadius: 24,
+        },
       ].map((style) => ({ background: STRIPES, ...style })),
     ),
     images(
@@ -486,6 +495,72 @@ const paint: FixtureGroup = {
               ...place,
             }}
           />
+        ))}
+      </div>,
+    ),
+    page(
+      "panels that filter what is below them, and are see-through, masked or filtered",
+      [330, 295],
+      <div
+        style={{
+          height: 295,
+          background:
+            "linear-gradient(90deg, #1d3557 0 55px, #ffb703 0 165px, #e63946 0 275px, #1d3557 0)",
+        }}
+      >
+        {[
+          { opacity: 0.5, background: "white" },
+          {
+            opacity: 0.6,
+            background: "rgba(255, 255, 255, 0.4)",
+            boxShadow: "0 6px 10px black",
+          },
+          { filter: "invert(1)", background: "rgba(200, 220, 255, 0.5)" },
+          {
+            background: "white",
+            maskImage: "linear-gradient(transparent, black)",
+          },
+          {
+            opacity: 0.6,
+            rotate: "20deg",
+            background: "rgba(200, 220, 255, 0.5)",
+          },
+          { mixBlendMode: "multiply" as const, background: "#a8dadc" },
+          {
+            filter: "drop-shadow(5px 5px 0 black)",
+            background: "rgba(255, 255, 255, 0.5)",
+          },
+          { filter: "blur(3px)", opacity: 0.7, background: "#a8dadc" },
+          {
+            filter: "hue-rotate(120deg) drop-shadow(5px 5px 0 black)",
+            maskImage: "linear-gradient(transparent, black)",
+          },
+        ].map((style, i) => (
+          <div
+            key={i}
+            style={{
+              position: "absolute",
+              // Chrome has them on whole pixels.
+              left: 15.4 + (i % 3) * 110,
+              top: 19.6 + Math.floor(i / 3) * 95,
+              width: 80,
+              height: 65,
+              borderRadius: 12,
+              backdropFilter: "blur(6px)",
+              ...style,
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                left: 45,
+                top: 45,
+                width: 45,
+                height: 30,
+                background: "#2a9d8f",
+              }}
+            />
+          </div>
         ))}
       </div>,
     ),

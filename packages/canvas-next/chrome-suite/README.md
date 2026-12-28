@@ -39,11 +39,12 @@ pnpm --filter @effing/canvas-next chrome:references text     # makes one group
 
 To move to another Chrome, change its version in the `chrome:install` script and in `chrome.ts`, make the references again and look at what changed.
 
-The page Chrome gets has the fonts of the fixture and a body of its size without margins. Everything else is the browser's default. Three things are set to suit video:
+The page Chrome gets has the fonts of the fixture and a body of its size without margins. Everything else is the browser's default. Four things are set, the first three to suit video:
 
 - Letters keep their own shape and width (`--font-render-hinting=none`), as on a phone or a Mac. Chrome on Linux fits them to whole pixels otherwise.
 - Letters have no coloured edges for the subpixels of a screen (`--disable-lcd-text`).
 - A page in 3D is drawn at four times its size and then made smaller, as Chrome turns a picture of the page and blurs it.
+- Layers are put together as with a GPU, which SwiftShader stands in for. Without one, Chrome uses other code, which gets a `backdrop-filter` with opacity or a mask wrong.
 
 ## Adding a fixture
 

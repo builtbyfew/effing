@@ -1190,7 +1190,7 @@
     "name": "<div> 1",
     "x": 0,
     "y": 0,
-    "width": 220,
+    "width": 320,
     "height": 120
    },
    {
@@ -1203,6 +1203,13 @@
    {
     "name": "<div> 3",
     "x": 120,
+    "y": 20,
+    "width": 80,
+    "height": 80
+   },
+   {
+    "name": "<div> 4",
+    "x": 220,
     "y": 20,
     "width": 80,
     "height": 80
@@ -1346,6 +1353,144 @@
     "y": 52.53,
     "width": 88.86,
     "height": 64.95
+   }
+  ],
+  "lines": []
+ },
+ "panels that filter what is below them, and are see-through, masked or filtered": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 330,
+    "height": 295
+   },
+   {
+    "name": "<div> 2",
+    "x": 15.39,
+    "y": 19.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 3",
+    "x": 60.39,
+    "y": 64.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 4",
+    "x": 125.39,
+    "y": 19.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 5",
+    "x": 170.39,
+    "y": 64.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 6",
+    "x": 235.39,
+    "y": 19.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 7",
+    "x": 280.39,
+    "y": 64.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 8",
+    "x": 15.39,
+    "y": 114.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 9",
+    "x": 60.39,
+    "y": 159.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 10",
+    "x": 116.69,
+    "y": 102.87,
+    "width": 97.41,
+    "height": 88.44
+   },
+   {
+    "name": "<div> 11",
+    "x": 155.55,
+    "y": 160.55,
+    "width": 52.55,
+    "height": 43.58
+   },
+   {
+    "name": "<div> 12",
+    "x": 235.39,
+    "y": 114.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 13",
+    "x": 280.39,
+    "y": 159.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 14",
+    "x": 15.39,
+    "y": 209.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 15",
+    "x": 60.39,
+    "y": 254.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 16",
+    "x": 125.39,
+    "y": 209.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 17",
+    "x": 170.39,
+    "y": 254.59,
+    "width": 45,
+    "height": 30
+   },
+   {
+    "name": "<div> 18",
+    "x": 235.39,
+    "y": 209.59,
+    "width": 80,
+    "height": 65
+   },
+   {
+    "name": "<div> 19",
+    "x": 280.39,
+    "y": 254.59,
+    "width": 45,
+    "height": 30
    }
   ],
   "lines": []

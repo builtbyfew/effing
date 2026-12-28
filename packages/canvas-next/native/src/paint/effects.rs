@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     fonts::Fonts,
-    skia::{BlendMode, Filter, Layer, Matrix, Path, Point, Spread, filter},
+    skia::{BlendMode, Filter, Layer, Matrix, Paint, Path, Point, Rect, Spread, filter},
 };
 
 impl<'a> Painter<'a, '_> {
@@ -30,38 +30,42 @@ impl<'a> Painter<'a, '_> {
         if let Some(clip) = &effects.clip {
             self.canvas.clip(&clip.into());
         }
-        if !effects.backdrop_filters.is_empty() {
-            self.filter_backdrop(node, effects);
-        }
 
-        let filter = filter(&effects.filters, SharedPtr::null());
-        let opacity = effects.opacity;
-        let blend = blend_mode(&effects.blend_mode);
         // A layer as small as can be saves the most time there is to save here.
         let bounds = self.bounds(steps).unwrap_or_default();
-        if effects.filters.is_empty() {
-            self.canvas.set_matrix(&self.origin);
-            self.canvas.begin_layer(&Layer { bounds, opacity, blend, ..Layer::default() });
-            return;
+        let mut layer = Layer {
+            bounds,
+            opacity: effects.opacity,
+            blend: blend_mode(&effects.blend_mode),
+            filter: filter(&effects.filters, SharedPtr::null()),
+            ..Layer::default()
+        };
+        let filtered = !effects.filters.is_empty();
+        if filtered {
+            // A filter goes by the space of the box: it turns and grows along.
+            let place = matrix(&self.node(node).transform);
+            layer.bounds = place.inverse().map(|back| back.map_rect(&bounds)).unwrap_or_default();
         }
 
-        // A filter goes by the space of the box: it turns and grows along.
-        let place = matrix(&self.node(node).transform);
-        let bounds = place.inverse().map(|back| back.map_rect(&bounds)).unwrap_or_default();
-        if effects.mask.is_none() {
-            self.canvas.begin_layer(&Layer { bounds, opacity, blend, filter, ..Layer::default() });
-        } else {
-            // The mask is not to be filtered, so what it masks has a layer to itself.
+        if let Some(clip) = &effects.backdrop_clip {
+            // How far a filter reaches isn't known.
+            let bounds = if filtered { Rect::default() } else { bounds };
+            self.begin_backdrop(effects, &clip.into(), &bounds);
+            layer.opacity = 1.0;
+        } else if has_outer_layer(effects) {
+            let Layer { opacity, blend, .. } = layer;
             self.canvas.begin_layer(&Layer { opacity, blend, ..Layer::default() });
-            self.canvas.begin_layer(&Layer { bounds, filter, ..Layer::default() });
+            (layer.opacity, layer.blend) = (1.0, BlendMode::SrcOver);
         }
+        if !filtered {
+            self.canvas.set_matrix(&self.origin);
+        }
+        self.canvas.begin_layer(&layer);
     }
 
     pub(super) fn end_group(&mut self, node: usize) {
-        if let Some(effects) = self.effects(node)
-            && effects.mask.is_some()
-        {
-            if !effects.filters.is_empty() {
+        if let Some(effects) = self.effects(node) {
+            if has_outer_layer(effects) {
                 self.canvas.restore();
             }
             self.mask(node, effects);
@@ -78,31 +82,42 @@ impl<'a> Painter<'a, '_> {
         }
     }
 
-    /// Filters what is below a box, in the shape of the box.
-    fn filter_backdrop(&mut self, node: usize, effects: &Effects) {
-        let Some(clip) = effects.backdrop_clip.as_ref().map(Path::from) else { return };
-
-        self.canvas.save();
-        self.canvas.clip(&clip);
-
+    /// Starts a layer with what is below a box, filtered and in the shape of the box. What the box
+    /// draws, within `bounds`, comes on top of that, and its opacity and mask are for both together.
+    /// Chrome moves it to whole pixels under any transform, which would make it shake in an animation.
+    fn begin_backdrop(&mut self, effects: &Effects, shape: &Path, bounds: &Rect) {
         // A box that is turned looks through an upright window that is just as large as it needs.
-        let matrix = self.canvas.matrix();
-        let mut window = clip.bounds();
-        let size = matrix.magnification(window.center());
-        if !matrix.is_upright() && size.is_normal() {
-            window = (Matrix::scale(1.0 / size, 1.0 / size) * matrix).map_rect(&window);
+        let place = self.canvas.matrix();
+        let mut window = shape.bounds();
+        let size = place.magnification(window.center());
+        if !place.is_upright() && size.is_normal() {
+            window = (Matrix::scale(1.0 / size, 1.0 / size) * place).map_rect(&window);
             self.canvas.set_matrix(&Matrix::scale(size, size));
         }
+        let bounds = match self.canvas.matrix().inverse() {
+            Some(back) if *bounds != Rect::default() => {
+                window.union((back * self.origin).map_rect(bounds))
+            }
+            _ => Rect::default(),
+        };
 
         // Past the edges of the window it sees it mirrored, not what is next to it.
         let below = filter::crop(&window, Spread::Reflect, &SharedPtr::null());
+        let seen = filter(&effects.backdrop_filters, below);
+        // The filters of the box itself don't get to see that it has edges. Only the window is
+        // filtered, not all of the layer: that would be slow.
+        let seen = filter(&effects.filters, seen);
         self.canvas.begin_layer(&Layer {
+            bounds,
             opacity: effects.opacity,
-            backdrop: filter(&effects.backdrop_filters, below),
+            backdrop: filter::crop(&window, Spread::Decal, &seen),
             ..Layer::default()
         });
-        self.mask(node, effects);
-        self.canvas.restore();
+
+        self.canvas.set_matrix(&place);
+        self.canvas.save();
+        self.canvas.clip_out(shape);
+        self.canvas.fill(&Paint { blend: BlendMode::Clear, ..Paint::default() });
         self.canvas.restore();
     }
 
@@ -117,6 +132,12 @@ impl<'a> Painter<'a, '_> {
             self.canvas.restore();
         }
     }
+}
+
+/// Whether what a box draws has a layer to itself in the one with its opacity and mask: neither the
+/// mask nor what is below the box goes through the filter of what it draws.
+fn has_outer_layer(effects: &Effects) -> bool {
+    effects.backdrop_clip.is_some() || (effects.mask.is_some() && !effects.filters.is_empty())
 }
 
 /// A list of CSS filters as one, each applied to what the one before it gives and the first to

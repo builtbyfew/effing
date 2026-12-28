@@ -19,9 +19,12 @@ impl Painter<'_, '_> {
                 self.clip(clips);
                 match blend.as_deref().map(blend_mode) {
                     None => self.fill(&shape.into(), paint, &Paint::default()),
+                    // Some modes also change what is there where nothing is drawn, but only in it.
                     Some(blend) => {
+                        let shape = Path::from(shape);
+                        self.canvas.clip(&shape);
                         self.canvas.begin_layer(&Layer { blend, ..Layer::default() });
-                        self.fill(&shape.into(), paint, &Paint::default());
+                        self.fill(&Path::rect(&shape.bounds()), paint, &Paint::default());
                         self.canvas.restore();
                     }
                 }

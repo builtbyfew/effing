@@ -145,9 +145,20 @@ export async function openChrome(): Promise<Chrome> {
   }
   const browser = await chromium.launch({
     executablePath: CHROME,
-    // Letters keep their own shape and width, as on a phone or a Mac, instead
-    // of being fitted to whole pixels, and have no coloured edges.
-    args: ["--font-render-hinting=none", "--disable-lcd-text"],
+    args: [
+      // Letters keep their own shape and width, as on a phone or a Mac, instead
+      // of being fitted to whole pixels, and have no coloured edges.
+      "--font-render-hinting=none",
+      "--disable-lcd-text",
+      // Layers are put together by the code for a GPU, which is what people
+      // see. The one for a computer without is another, and does it wrong
+      // where a backdrop filter meets opacity or a mask.
+      "--use-angle=swiftshader",
+      // What is on a layer is still drawn without one, as its edges would
+      // depend on the GPU.
+      "--disable-gpu-rasterization",
+      "--disable-accelerated-2d-canvas",
+    ],
   });
   const open = async (deviceScaleFactor: number) => {
     const page = await browser.newPage({ deviceScaleFactor });

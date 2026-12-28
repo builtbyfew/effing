@@ -20,6 +20,36 @@ const text = (
     { fonts },
   );
 
+/** A box that hugs its text: what it trims shows in its height. */
+const Trimmed = ({
+  textBox = "trim-both cap alphabetic",
+  style,
+  children,
+}: {
+  textBox?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) => (
+  <div style={{ background: "#ffb703", textBox, ...style } as CSSProperties}>
+    {children}
+  </div>
+);
+
+const trimmed = (name: string, children: ReactNode) =>
+  text(
+    name,
+    <div style={{ display: "grid", gap: 12 }}>{children}</div>,
+    { fontSize: 22 },
+    [240, 260],
+  );
+
+const clampedTo = (lines: number): CSSProperties => ({
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical",
+  WebkitLineClamp: lines,
+  overflow: "hidden",
+});
+
 const group: FixtureGroup = {
   name: "text",
   fixtures: [
@@ -363,20 +393,223 @@ const group: FixtureGroup = {
       { fontSize: 34 },
     ),
     text(
-      "trimmed in the first and last of its blocks",
+      "a gradient in text that is at a fraction of a pixel",
       <div
+        style={{
+          marginTop: 0.4,
+          color: "transparent",
+          background: "linear-gradient(90deg, #d62828, #003049)",
+          backgroundClip: "text",
+        }}
+      >
+        For sale
+      </div>,
+      { fontSize: 40 },
+    ),
+    text(
+      "text that starts at half a pixel above its box",
+      <div style={{ position: "absolute", top: -0.5 }}>
+        For{" "}
+        <span
+          style={{
+            background: "#ffb703",
+            fontSize: 20,
+            verticalAlign: "sub",
+          }}
+        >
+          sale
+        </span>
+      </div>,
+      { fontSize: 40, position: "relative" },
+    ),
+    text("fitted to its width", [
+      <div key="a" style={{ textFit: "grow" } as CSSProperties}>
+        A <u>few</u> words
+      </div>,
+      <div key="c" style={{ textFit: "grow" } as CSSProperties}>
+        One <u style={{ background: "#ffb703" }}>in a box</u>
+      </div>,
+      <div
+        key="b"
         style={
           {
-            display: "flow-root",
-            background: "#ffb703",
-            textBox: "trim-both cap alphabetic",
+            textFit: "shrink",
+            whiteSpace: "nowrap",
+            WebkitTextStroke: "1px #d62828",
           } as CSSProperties
         }
       >
+        A line that is far too long for its box
+      </div>,
+    ]),
+    trimmed("trimmed in the first and last of its blocks", [
+      <Trimmed key="a">
         <div>A title</div>
         <div>in two blocks</div>
+      </Trimmed>,
+      <Trimmed key="b">
+        <div>
+          <div style={{ fontSize: 34 }}>12 homes</div>
+          <div>for sale</div>
+        </div>
+        <div>near the river</div>
+        <div>
+          <div style={{ fontSize: 14 }}>from January</div>
+        </div>
+      </Trimmed>,
+      <Trimmed key="c" textBox="trim-start ex text">
+        <div>only</div>
+        <div>the top</div>
+      </Trimmed>,
+    ]),
+    trimmed("trimmed up to a border, a padding or a flex box", [
+      <Trimmed key="a">
+        <div style={{ paddingTop: 4 }}>A padding</div>
+        <div style={{ borderBottom: "2px solid #e63946" }}>and a border</div>
+      </Trimmed>,
+      <Trimmed key="b">
+        <div style={{ display: "flex" }}>A flex box</div>
+        <div style={{ display: "flow-root" }}>and another box</div>
+      </Trimmed>,
+    ]),
+    trimmed("trimmed where text is next to blocks", [
+      <Trimmed key="a">
+        Text
+        <div>and a block</div>
+      </Trimmed>,
+      <Trimmed key="b">
+        <div>A block</div>
+        and text
+      </Trimmed>,
+      <Trimmed key="c">
+        <span>
+          <div>A block</div>
+          in the text
+          <div>and one after it</div>
+        </span>
+      </Trimmed>,
+    ]),
+    trimmed("trimmed at the line it is clamped to", [
+      <Trimmed key="a" style={clampedTo(2)}>
+        A title that would take three lines if it were not clamped to two
+      </Trimmed>,
+      <Trimmed key="b" style={clampedTo(3)}>
+        <div>The first of two blocks</div>
+        <div>
+          and the second, where the last line is cut, as more of it would follow
+        </div>
+      </Trimmed>,
+    ]),
+    trimmed("trimmed where only empty lines follow the text", [
+      <Trimmed key="a">
+        Text
+        <br />
+        <span />
+      </Trimmed>,
+      <Trimmed key="b">
+        <div>A block</div>
+        <div>
+          <span>
+            and text
+            <div />
+          </span>
+        </div>
+      </Trimmed>,
+      <div key="c" style={clampedTo(3)}>
+        <Trimmed>
+          In a box that is clamped
+          <br />
+          <span />
+        </Trimmed>
       </div>,
-      { fontSize: 34 },
+    ]),
+    trimmed("absolute boxes and floats in trimmed text", [
+      <Trimmed key="a">
+        <div style={{ position: "absolute", left: 100 }}>Before</div>
+        Text
+        <div style={{ position: "absolute", left: 100 }}>and after</div>
+      </Trimmed>,
+      <Trimmed key="b" style={{ marginTop: 20 }}>
+        <div style={{ float: "right" }}>Float</div>
+        Text
+      </Trimmed>,
+    ]),
+    trimmed("trimmed and clamped to as many lines as there are", [
+      <Trimmed key="a" style={clampedTo(2)}>
+        One
+        <br />
+        two
+      </Trimmed>,
+    ]),
+    trimmed("trimmed at the top and fitted to its width", [
+      <Trimmed
+        key="a"
+        textBox="trim-start cap alphabetic"
+        style={{ textFit: "grow" } as CSSProperties}
+      >
+        Only its top
+      </Trimmed>,
+    ]),
+    trimmed("a shadow of text that is fitted to its width", [
+      <div
+        key="a"
+        style={
+          {
+            textFit: "grow",
+            textShadow: "4px 20px 2px #d62828",
+          } as CSSProperties
+        }
+      >
+        With a shadow
+      </div>,
+    ]),
+    trimmed("trimmed and fitted to its width", [
+      <Trimmed key="a" style={{ textFit: "grow" } as CSSProperties}>
+        A few words
+      </Trimmed>,
+      <Trimmed
+        key="b"
+        style={
+          {
+            textFit: "shrink",
+            whiteSpace: "nowrap",
+            width: 224,
+          } as CSSProperties
+        }
+      >
+        A line that is too long for its box
+      </Trimmed>,
+    ]),
+    text(
+      "a trimmed box in a line",
+      [
+        "Now ",
+        <span
+          key="a"
+          style={
+            {
+              background: "#ffb703",
+              padding: 4,
+              textBox: "trim-both cap alphabetic",
+            } as CSSProperties
+          }
+        >
+          for sale
+        </span>,
+        " or for rent, with a garden",
+      ],
+      { fontSize: 26 },
+    ),
+    trimmed(
+      "trimmed list",
+      <Trimmed>
+        <ol style={{ margin: 0 }}>
+          <li>Kitchen</li>
+          <li>
+            <div>Garden</div>
+          </li>
+        </ol>
+      </Trimmed>,
     ),
     text(
       "right to left",

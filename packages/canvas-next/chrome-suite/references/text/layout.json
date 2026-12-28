@@ -1581,6 +1581,143 @@
    }
   ]
  },
+ "a gradient in text that is at a fraction of a pixel": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 61.39
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8.39,
+    "width": 224,
+    "height": 45
+   }
+  ],
+  "lines": [
+   {
+    "text": "For sale",
+    "x": 8,
+    "y": 8.39,
+    "width": 144.5,
+    "height": 44
+   }
+  ]
+ },
+ "text that starts at half a pixel above its box": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 16
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": -0.5,
+    "width": 107.83,
+    "height": 50
+   }
+  ],
+  "lines": [
+   {
+    "text": "For ",
+    "x": 8,
+    "y": -0.5,
+    "width": 71.13,
+    "height": 44
+   },
+   {
+    "text": "sale",
+    "x": 79.13,
+    "y": 26.5,
+    "width": 36.7,
+    "height": 22
+   }
+  ]
+ },
+ "fitted to its width": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 129.63
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 49.45
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 57.45,
+    "width": 224,
+    "height": 47.08
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 104.53,
+    "width": 224,
+    "height": 17.09
+   }
+  ],
+  "lines": [
+   {
+    "text": "A ",
+    "x": 8,
+    "y": 9,
+    "width": 36.97,
+    "height": 46.14
+   },
+   {
+    "text": "few",
+    "x": 44.95,
+    "y": 9,
+    "width": 64.66,
+    "height": 46.14
+   },
+   {
+    "text": " words",
+    "x": 109.61,
+    "y": 9,
+    "width": 122.38,
+    "height": 46.14
+   },
+   {
+    "text": "One ",
+    "x": 8,
+    "y": 58.45,
+    "width": 85.64,
+    "height": 43.88
+   },
+   {
+    "text": "in a box",
+    "x": 93.64,
+    "y": 58.45,
+    "width": 138.34,
+    "height": 43.88
+   },
+   {
+    "text": "A line that is far too long for its box",
+    "x": 8,
+    "y": 104.53,
+    "width": 224,
+    "height": 16.27
+   }
+  ]
+ },
  "trimmed in the first and last of its blocks": {
   "boxes": [
    {
@@ -1588,44 +1725,850 @@
     "x": 0,
     "y": 0,
     "width": 240,
-    "height": 78.39
+    "height": 221.16
    },
    {
     "name": "<div> 2",
     "x": 8,
     "y": 8,
     "width": 224,
-    "height": 62.39
+    "height": 205.16
    },
    {
     "name": "<div> 3",
     "x": 8,
     "y": 8,
     "width": 224,
-    "height": 31.39
+    "height": 41.14
    },
    {
     "name": "<div> 4",
     "x": 8,
-    "y": 39.39,
+    "y": 8,
     "width": 224,
-    "height": 31
+    "height": 21.14
+   },
+   {
+    "name": "<div> 5",
+    "x": 8,
+    "y": 29.14,
+    "width": 224,
+    "height": 20
+   },
+   {
+    "name": "<div> 6",
+    "x": 8,
+    "y": 61.14,
+    "width": 224,
+    "height": 96.39
+   },
+   {
+    "name": "<div> 7",
+    "x": 8,
+    "y": 61.14,
+    "width": 224,
+    "height": 57.39
+   },
+   {
+    "name": "<div> 8",
+    "x": 8,
+    "y": 61.14,
+    "width": 224,
+    "height": 31.39
+   },
+   {
+    "name": "<div> 9",
+    "x": 8,
+    "y": 92.53,
+    "width": 224,
+    "height": 26
+   },
+   {
+    "name": "<div> 10",
+    "x": 8,
+    "y": 118.53,
+    "width": 224,
+    "height": 26
+   },
+   {
+    "name": "<div> 11",
+    "x": 8,
+    "y": 144.53,
+    "width": 224,
+    "height": 13
+   },
+   {
+    "name": "<div> 12",
+    "x": 8,
+    "y": 144.53,
+    "width": 224,
+    "height": 13
+   },
+   {
+    "name": "<div> 13",
+    "x": 8,
+    "y": 169.53,
+    "width": 224,
+    "height": 43.63
+   },
+   {
+    "name": "<div> 14",
+    "x": 8,
+    "y": 169.53,
+    "width": 224,
+    "height": 17.63
+   },
+   {
+    "name": "<div> 15",
+    "x": 8,
+    "y": 187.16,
+    "width": 224,
+    "height": 26
    }
   ],
   "lines": [
    {
     "text": "A title",
     "x": 8,
-    "y": 0.39,
-    "width": 83.17,
-    "height": 38
+    "y": 3.14,
+    "width": 53.81,
+    "height": 25
    },
    {
     "text": "in two blocks",
     "x": 8,
-    "y": 39.39,
-    "width": 194.64,
+    "y": 29.14,
+    "width": 125.95,
+    "height": 25
+   },
+   {
+    "text": "12 homes",
+    "x": 8,
+    "y": 53.53,
+    "width": 149.33,
     "height": 38
+   },
+   {
+    "text": "for sale",
+    "x": 8,
+    "y": 92.53,
+    "width": 72.16,
+    "height": 25
+   },
+   {
+    "text": "near the river",
+    "x": 8,
+    "y": 118.53,
+    "width": 129.63,
+    "height": 25
+   },
+   {
+    "text": "from January",
+    "x": 8,
+    "y": 144.53,
+    "width": 81.7,
+    "height": 16
+   },
+   {
+    "text": "only",
+    "x": 8,
+    "y": 161.16,
+    "width": 40.36,
+    "height": 25
+   },
+   {
+    "text": "the top",
+    "x": 8,
+    "y": 187.16,
+    "width": 67.28,
+    "height": 25
+   }
+  ]
+ },
+ "trimmed up to a border, a padding or a flex box": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 132
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 116
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 58
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 30
+   },
+   {
+    "name": "<div> 5",
+    "x": 8,
+    "y": 38,
+    "width": 224,
+    "height": 28
+   },
+   {
+    "name": "<div> 6",
+    "x": 8,
+    "y": 78,
+    "width": 224,
+    "height": 46
+   },
+   {
+    "name": "<div> 7",
+    "x": 8,
+    "y": 78,
+    "width": 224,
+    "height": 26
+   },
+   {
+    "name": "<div> 8",
+    "x": 8,
+    "y": 104,
+    "width": 224,
+    "height": 20
+   }
+  ],
+  "lines": [
+   {
+    "text": "A padding",
+    "x": 8,
+    "y": 12,
+    "width": 97.88,
+    "height": 25
+   },
+   {
+    "text": "and a border",
+    "x": 8,
+    "y": 38,
+    "width": 124.77,
+    "height": 25
+   },
+   {
+    "text": "A flex box",
+    "x": 8,
+    "y": 78,
+    "width": 95.39,
+    "height": 25
+   },
+   {
+    "text": "and another box",
+    "x": 8,
+    "y": 104,
+    "width": 159.03,
+    "height": 25
+   }
+  ]
+ },
+ "trimmed where text is next to blocks": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 189.42
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 173.42
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 29.14,
+    "width": 224,
+    "height": 20
+   },
+   {
+    "name": "<div> 5",
+    "x": 8,
+    "y": 61.14,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<div> 6",
+    "x": 8,
+    "y": 61.14,
+    "width": 224,
+    "height": 21.14
+   },
+   {
+    "name": "<div> 7",
+    "x": 8,
+    "y": 114.28,
+    "width": 224,
+    "height": 67.14
+   },
+   {
+    "name": "<div> 8",
+    "x": 8,
+    "y": 114.28,
+    "width": 224,
+    "height": 21.14
+   },
+   {
+    "name": "<div> 9",
+    "x": 8,
+    "y": 161.42,
+    "width": 224,
+    "height": 20
+   }
+  ],
+  "lines": [
+   {
+    "text": "Text",
+    "x": 8,
+    "y": 3.14,
+    "width": 40.36,
+    "height": 25
+   },
+   {
+    "text": "and a block",
+    "x": 8,
+    "y": 29.14,
+    "width": 112.53,
+    "height": 25
+   },
+   {
+    "text": "A block",
+    "x": 8,
+    "y": 56.28,
+    "width": 70.94,
+    "height": 25
+   },
+   {
+    "text": "and text",
+    "x": 8,
+    "y": 82.28,
+    "width": 78.28,
+    "height": 25
+   },
+   {
+    "text": "A block",
+    "x": 8,
+    "y": 109.42,
+    "width": 70.94,
+    "height": 25
+   },
+   {
+    "text": "in the text",
+    "x": 8,
+    "y": 135.42,
+    "width": 95.39,
+    "height": 25
+   },
+   {
+    "text": "and one after it",
+    "x": 8,
+    "y": 161.42,
+    "width": 146.78,
+    "height": 25
+   }
+  ]
+ },
+ "trimmed at the line it is clamped to": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 136.28
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 120.28
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 61.14,
+    "width": 224,
+    "height": 67.14
+   },
+   {
+    "name": "<div> 5",
+    "x": 8,
+    "y": 61.14,
+    "width": 224,
+    "height": 21.14
+   },
+   {
+    "name": "<div> 6",
+    "x": 8,
+    "y": 82.28,
+    "width": 224,
+    "height": 46
+   }
+  ],
+  "lines": []
+ },
+ "trimmed where only empty lines follow the text": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 137.42
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 121.42
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 15.14
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 35.14,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<div> 5",
+    "x": 8,
+    "y": 35.14,
+    "width": 224,
+    "height": 21.14
+   },
+   {
+    "name": "<div> 6",
+    "x": 8,
+    "y": 56.28,
+    "width": 224,
+    "height": 20
+   },
+   {
+    "name": "<div> 7",
+    "x": 8,
+    "y": 76.28,
+    "width": 224,
+    "height": 0
+   },
+   {
+    "name": "<div> 8",
+    "x": 8,
+    "y": 88.28,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<div> 9",
+    "x": 8,
+    "y": 88.28,
+    "width": 224,
+    "height": 41.14
+   }
+  ],
+  "lines": [
+   {
+    "text": "Text",
+    "x": 8,
+    "y": 3.14,
+    "width": 40.36,
+    "height": 25
+   },
+   {
+    "text": "A block",
+    "x": 8,
+    "y": 30.28,
+    "width": 70.94,
+    "height": 25
+   },
+   {
+    "text": "and text",
+    "x": 8,
+    "y": 56.28,
+    "width": 78.28,
+    "height": 25
+   }
+  ]
+ },
+ "absolute boxes and floats in trimmed text": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 89.14
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 73.14
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 15.14
+   },
+   {
+    "name": "<div> 4",
+    "x": 100,
+    "y": 3.14,
+    "width": 64.83,
+    "height": 26
+   },
+   {
+    "name": "<div> 5",
+    "x": 100,
+    "y": 29.14,
+    "width": 86.84,
+    "height": 26
+   },
+   {
+    "name": "<div> 6",
+    "x": 8,
+    "y": 55.14,
+    "width": 224,
+    "height": 26
+   },
+   {
+    "name": "<div> 7",
+    "x": 183.08,
+    "y": 50.28,
+    "width": 48.92,
+    "height": 26
+   }
+  ],
+  "lines": [
+   {
+    "text": "Before",
+    "x": 100,
+    "y": 3.14,
+    "width": 64.83,
+    "height": 25
+   },
+   {
+    "text": "Text",
+    "x": 8,
+    "y": 3.14,
+    "width": 40.36,
+    "height": 25
+   },
+   {
+    "text": "and after",
+    "x": 100,
+    "y": 29.14,
+    "width": 86.84,
+    "height": 25
+   },
+   {
+    "text": "Float",
+    "x": 183.08,
+    "y": 50.28,
+    "width": 48.92,
+    "height": 25
+   },
+   {
+    "text": "Text",
+    "x": 8,
+    "y": 50.28,
+    "width": 40.36,
+    "height": 25
+   }
+  ]
+ },
+ "trimmed and clamped to as many lines as there are": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 63.14
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 47.14
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 47.14
+   }
+  ],
+  "lines": []
+ },
+ "trimmed at the top and fitted to its width": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 59.02
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 43.02
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 43.02
+   }
+  ],
+  "lines": [
+   {
+    "text": "Only its top",
+    "x": 8,
+    "y": -1.89,
+    "width": 224,
+    "height": 50.88
+   }
+  ]
+ },
+ "a shadow of text that is fitted to its width": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 56.36
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 40.36
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 40.36
+   }
+  ],
+  "lines": [
+   {
+    "text": "With a shadow",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 38.8
+   }
+  ]
+ },
+ "trimmed and fitted to its width": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 67.72
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 51.72
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 28.59
+   },
+   {
+    "name": "<div> 4",
+    "x": 8,
+    "y": 48.59,
+    "width": 224,
+    "height": 11.13
+   }
+  ],
+  "lines": [
+   {
+    "text": "A few words",
+    "x": 8,
+    "y": -1.17,
+    "width": 224,
+    "height": 47.2
+   },
+   {
+    "text": "A line that is too long for its box",
+    "x": 8,
+    "y": 45.02,
+    "width": 224,
+    "height": 18.38
+   }
+  ]
+ },
+ "a trimmed box in a line": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 78
+   }
+  ],
+  "lines": [
+   {
+    "text": "Now ",
+    "x": 8,
+    "y": 8,
+    "width": 59.25,
+    "height": 30
+   },
+   {
+    "text": "for sale",
+    "x": 71.25,
+    "y": 8,
+    "width": 85.27,
+    "height": 30
+   },
+   {
+    "text": " or for",
+    "x": 160.52,
+    "y": 8,
+    "width": 67.92,
+    "height": 30
+   },
+   {
+    "text": "rent, with a garden",
+    "x": 8,
+    "y": 39,
+    "width": 215.36,
+    "height": 30
+   }
+  ]
+ },
+ "trimmed list": {
+  "boxes": [
+   {
+    "name": "<div> 1",
+    "x": 0,
+    "y": 0,
+    "width": 240,
+    "height": 57.14
+   },
+   {
+    "name": "<div> 2",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<div> 3",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<ol> 4",
+    "x": 8,
+    "y": 8,
+    "width": 224,
+    "height": 41.14
+   },
+   {
+    "name": "<li> 5",
+    "x": 48,
+    "y": 8,
+    "width": 184,
+    "height": 21.14
+   },
+   {
+    "name": "<li> 6",
+    "x": 48,
+    "y": 29.14,
+    "width": 184,
+    "height": 20
+   },
+   {
+    "name": "<div> 7",
+    "x": 48,
+    "y": 29.14,
+    "width": 184,
+    "height": 20
+   }
+  ],
+  "lines": [
+   {
+    "text": "Kitchen",
+    "x": 48,
+    "y": 3.14,
+    "width": 73.39,
+    "height": 25
+   },
+   {
+    "text": "Garden",
+    "x": 48,
+    "y": 29.14,
+    "width": 73.39,
+    "height": 25
    }
   ]
  },

@@ -40,9 +40,9 @@ const known: Record<string, KnownDifference> = {
     layout: true,
   },
   "text / vertical text": { why: "Takumi has no `writing-mode`" },
-  "text / trimmed in the first and last of its blocks": {
-    why: "`text-box` only trims the lines of the element itself, not those of the blocks in it",
-    picture: { worst: 255, share: 31 },
+  "text / trimmed and clamped to as many lines as there are": {
+    why: "Chrome only trims the last line if there are more or fewer of them",
+    picture: { worst: 255, share: 5 },
     layout: true,
   },
   "paint / rounded borders": {

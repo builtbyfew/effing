@@ -47,22 +47,22 @@ await renderReactElement(ctx, <Card />);
 
 ## 2. Replace what is gone
 
-| Before                                                   | Now                                                                                                                                            |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `findLargestUsableFontSize({ font, lineHeight, … })`     | `findLargestUsableFontSize({ fonts, style: { fontFamily, fontWeight, fontStyle, lineHeight, whiteSpace }, … })`, with the fonts of `loadFonts` |
-| `canvas.encodeSync(format)`                              | `await canvas.encode(format)`                                                                                                                  |
-| `canvas.toBuffer("image/png")`                           | `await canvas.encode("png")`                                                                                                                   |
-| `canvas.toDataURL()`                                     | `` `data:image/png;base64,${(await canvas.encode("png")).toString("base64")}` ``                                                               |
-| `encode("webp")`, `encode("avif")`, `encode("gif")`      | Encode a PNG and convert it, with [sharp](https://sharp.pixelplumbing.com) for instance                                                        |
-| Loading GIF or AVIF images                               | Convert them to PNG, JPEG or WebP first                                                                                                        |
-| `canvas.width = …`                                       | Create another canvas                                                                                                                          |
-| `new Image()` with a `src`                               | `await loadImage(source)`                                                                                                                      |
-| `loadLottie`, `renderLottieFrame`                        | Draw it with [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas#lottie-animation), and put it on this canvas with `loadImage(png)`     |
-| `Path2D` with `op`, `simplify`, `toSVGString`, `trim` …  | `ctx.clip()` and `ctx.globalCompositeOperation` for most of what `op` did, or make the path before you run it                                  |
-| `debug: true` in `renderReactElement`                    | `effing render`, which says which text doesn't fit                                                                                             |
-| The types `SKRSContext2D`, `RenderReactElementOptions`   | `CanvasRenderingContext2D`, `RenderOptions`                                                                                                    |
-| The types `FontData`, `FindLargestUsableFontSizeOptions` | `FontSource` to load and `Fonts` once loaded, `FitTextOptions`                                                                                 |
-| macOS on Intel, Windows                                  | There is no build for them: use Linux (in Docker or WSL) or a Mac with Apple silicon                                                           |
+| Before                                                                      | Now                                                                                                                                            |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `findLargestUsableFontSize({ font, lineHeight, … })`                        | `findLargestUsableFontSize({ fonts, style: { fontFamily, fontWeight, fontStyle, lineHeight, whiteSpace }, … })`, with the fonts of `loadFonts` |
+| `canvas.encodeSync(format)`                                                 | `await canvas.encode(format)`                                                                                                                  |
+| `canvas.toBuffer("image/png")`                                              | `await canvas.encode("png")`                                                                                                                   |
+| `canvas.toDataURL()`                                                        | `` `data:image/png;base64,${(await canvas.encode("png")).toString("base64")}` ``                                                               |
+| `encode("webp")`, `encode("avif")`, `encode("gif")`                         | Encode a PNG and convert it, with [sharp](https://sharp.pixelplumbing.com) for instance                                                        |
+| Loading GIF or AVIF images                                                  | Convert them to PNG, JPEG or WebP first                                                                                                        |
+| `canvas.width = …`                                                          | Create another canvas                                                                                                                          |
+| `new Image()` with a `src`                                                  | `await loadImage(source)`                                                                                                                      |
+| `loadLottie`, `renderLottieFrame`                                           | Draw it with [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas#lottie-animation), and put it on this canvas with `loadImage(png)`     |
+| `Path2D` with `op`, `simplify`, `toSVGString`, `trim` …                     | `ctx.clip()` and `ctx.globalCompositeOperation` for most of what `op` did, or work the combined path out once and write that down as one path  |
+| `debug: true` in `renderReactElement`                                       | `effing render`, which says which text doesn't fit                                                                                             |
+| The types `SKRSContext2D`, `RenderReactElementOptions`                      | `CanvasRenderingContext2D`, `RenderOptions`                                                                                                    |
+| The types `FontData`, `FindLargestUsableFontSizeOptions`, `LoadImageSource` | `FontSource` to load and `Fonts` once loaded, `FitTextOptions`, `FileSource`                                                                   |
+| macOS on Intel, Windows                                                     | There is no build for them: use Linux (in Docker or WSL) or a Mac with Apple silicon                                                           |
 
 ## 3. Write the CSS that was assumed
 
@@ -73,9 +73,10 @@ The old canvas gave every element the styles below. Now an element has those of 
 | `display: flex`          | `<div>` is a block, `<span>` is in a line | Elements with `flexDirection`, `justifyContent`, `alignItems`, `gap` or `flexWrap`, or with children that were side by side, but without a `display`: add `display: "flex"` |
 | `box-sizing: border-box` | `content-box`                             | Elements with a `padding` or a border and also a `width`, `height`, `minWidth` or the like: add `boxSizing: "border-box"`                                                   |
 | `position: relative`     | `static`                                  | Parents of an element with `position: "absolute"`: add `position: "relative"`. Also siblings that come after such an element and have to be in front of it                  |
+| `flex-shrink: 0`         | `1`                                       | Boxes with a `width` or `height` beside a long text, as an icon or a photo, get smaller when their flex box is full: add `flexShrink: 0`                                    |
 | No margins               | `<p>`, `<h1>`, `<ul>` … have margins      | Use a `<div>`, or add `margin: 0`. Headings are also larger and bold                                                                                                        |
 
-A text or box that was a child of such a flex box is as large as its parent makes it: children of a block are as wide as the block and as high as what is in them, where they used to be as high as the parent and as wide as what is in them.
+Children of a block are as wide as the block and as high as what is in them, where they used to be as high as the parent and as wide as what is in them.
 
 These are rarer:
 
@@ -84,8 +85,9 @@ These are rarer:
 - `WebkitTextStroke` is painted over the letters. For a stroke around them, add `paintOrder: "stroke fill"`.
 - An `<svg>`, or an SVG image, keeps its proportions when its box has others. To stretch it, add `preserveAspectRatio="none"` to the `<svg>`. What sticks out of an `<svg>` is cut off, unless it has `overflow: "visible"`.
 - An absolutely positioned `<img>` has its own size, whatever its `inset` is. Add `width: "100%"` and `height: "100%"`.
-- `textOverflow: "ellipsis"` only does something with `overflow: "hidden"`, on the element that has the text itself. It used to be passed on to the elements inside, and `whiteSpace: "nowrap"` was enough.
+- `textOverflow: "ellipsis"` only does something with `overflow: "hidden"`, on the element that has the text itself, and that can't be a flex box. It used to be passed on to the elements inside, and `whiteSpace: "nowrap"` was enough.
 - A `<span>` in a line has no `width`, `height`, `transform` or margin above and below. To use it as a box, add `display: "inline-block"`, or make it a `<div>`. In a flex box it is one already.
+- The lines of a flex box with `flexWrap: "wrap"` and a height spread over that height. To keep them together, add `alignContent: "flex-start"`.
 - `alignItems: "baseline"` lines up the baselines, where it used to be the same as `flex-end`.
 - An image in a line of text or in a block has some room below it, as a letter has. Add `display: "block"` to it.
 - Text can be a fraction of a pixel wider or narrower, and then a crowded line breaks elsewhere. Add `whiteSpace: "nowrap"` to what has to stay on one line.
@@ -107,6 +109,6 @@ What was skipped or guessed before is now an error that says what is wrong, and 
 
 ## 5. Compare
 
-Render everything again and compare it with the pictures of step 0. For a layout that is off, look at step 3 first: nearly always, an element was a flex box, had its padding inside its width, or was what an absolute position was relative to.
+Render everything again and compare it with the pictures of step 0. An annie is a TAR of frames, often QOI: `ffmpeg -c:v qoi -i <frame> frame.png` turns one into a PNG to look at. For a layout that is off, look at step 3 first: nearly always, an element was a flex box, had its padding inside its width, or was what an absolute position was relative to.
 
 Small differences are to be expected: letters are up to a pixel from where they were, and blurs and shadows are Chrome's. When in doubt whether the new picture is right, open the same markup in Chrome. If that looks different, it is a bug, and we would like to [hear of it](https://github.com/builtbyfew/effing/issues).

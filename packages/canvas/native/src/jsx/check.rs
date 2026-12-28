@@ -143,8 +143,10 @@ impl Check<'_> {
         runs: &[TextRun],
         clip: Rect,
     ) -> Option<(&'static str, Option<TextProblem>)> {
-        let styled = self.ancestors(node).find_map(|node| self.styled(node))?;
-        if styled.context.style.inherited_data.visibility != Visibility::Visible {
+        let styled = self.ancestors(node).find_map(|node| self.styled(node));
+        if styled.is_some_and(|styled| {
+            styled.context.style.inherited_data.visibility != Visibility::Visible
+        }) {
             return None;
         }
         let Extent { letters, laid_out } = self.extent(node, runs)?;

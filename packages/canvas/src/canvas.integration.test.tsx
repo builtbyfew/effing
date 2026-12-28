@@ -696,6 +696,14 @@ describe("findLargestUsableFontSize", () => {
     expect(ctx.measureText(box.text).width).toBeGreaterThan(300);
   });
 
+  it("counts an emoji that no font has as the picture it will be", () => {
+    const sizeOf = (text: string) => {
+      const style = { whiteSpace: "nowrap" };
+      return findLargestUsableFontSize({ ...box, text, fonts, style });
+    };
+    expect(sizeOf("By the sea 🌊")).toBeLessThan(sizeOf("By the sea"));
+  });
+
   it("stays between the sizes it is given", () => {
     const small = { ...box, fonts, maxWidth: 5, minFontSize: 8 };
     expect(findLargestUsableFontSize(small)).toBe(8);

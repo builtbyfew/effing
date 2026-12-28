@@ -87,7 +87,7 @@ It is the one of a browser, and in addition:
 
 ## Files
 
-`canvas.encode(format)` makes a `png`, a `jpeg` (with a quality from 0 to 100, 92 unless it says otherwise) or a `qoi`, the fastest to make and the one for the frames of an annie. It has the picture as it was at that moment, and works while the next one is drawn.
+`canvas.encode(format)` makes a `png`, a `jpeg` (with a quality from 0 to 100, 92 by default) or a `qoi`, the fastest to make and the one for the frames of an annie. It has the picture as it was at that moment, and works while the next one is drawn.
 
 ## Working on it
 

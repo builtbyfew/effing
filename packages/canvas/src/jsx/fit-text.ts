@@ -1,8 +1,12 @@
-import { Scene } from "@effing/canvas-native";
+import { Image, Scene } from "@effing/canvas-native";
 import type { Fonts } from "@effing/canvas-native";
 import { createElement } from "react";
 import type { CSSProperties } from "react";
 import { flatten } from "./elements.ts";
+
+const BLANK = Image.decode(
+  Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'),
+);
 
 export interface FitTextOptions {
   text: string;
@@ -23,8 +27,8 @@ export interface FitTextOptions {
 
 /**
  * The largest font size, in whole pixels, at which a text fits in a box. Gives
- * the smallest one allowed when it doesn't fit at that size either. It loads no
- * pictures, so every character has to be in the fonts, emoji too.
+ * the smallest one allowed when it doesn't fit at that size either. An emoji that
+ * no font has counts as the picture that `renderReactElement` draws for it.
  */
 export function findLargestUsableFontSize(options: FitTextOptions): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;
@@ -56,6 +60,8 @@ function fitsAt(
     createElement("div", { style: { ...style, ...size } }, text),
   );
   const scene = new Scene(JSON.stringify(element), maxWidth, maxHeight, fonts);
+  // Any will do: the picture of an emoji is as large as the text, whatever it is.
+  for (const emoji of scene.neededEmoji) scene.addEmoji(emoji, BLANK);
   scene.layOut();
   const [box, ...lines] = scene.boxes();
   return (

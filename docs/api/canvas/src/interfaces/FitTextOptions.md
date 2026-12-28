@@ -6,7 +6,7 @@
 
 # Interface: FitTextOptions
 
-Defined in: [canvas/src/jsx/fit-text.ts:7](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L7)
+Defined in: [canvas/src/jsx/fit-text.ts:11](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L11)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:7](https://github.com/builtbyfew/effing/
 
 > **fonts**: [`Fonts`](Fonts.md)
 
-Defined in: [canvas/src/jsx/fit-text.ts:9](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L9)
+Defined in: [canvas/src/jsx/fit-text.ts:13](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L13)
 
 ***
 
@@ -22,7 +22,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:9](https://github.com/builtbyfew/effing/
 
 > `optional` **maxFontSize?**: `number`
 
-Defined in: [canvas/src/jsx/fit-text.ts:21](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L21)
+Defined in: [canvas/src/jsx/fit-text.ts:25](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L25)
 
 1000 when it is left out.
 
@@ -32,7 +32,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:21](https://github.com/builtbyfew/effing
 
 > **maxHeight**: `number`
 
-Defined in: [canvas/src/jsx/fit-text.ts:17](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L17)
+Defined in: [canvas/src/jsx/fit-text.ts:21](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L21)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:17](https://github.com/builtbyfew/effing
 
 > **maxWidth**: `number`
 
-Defined in: [canvas/src/jsx/fit-text.ts:16](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L16)
+Defined in: [canvas/src/jsx/fit-text.ts:20](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L20)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:16](https://github.com/builtbyfew/effing
 
 > `optional` **minFontSize?**: `number`
 
-Defined in: [canvas/src/jsx/fit-text.ts:19](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L19)
+Defined in: [canvas/src/jsx/fit-text.ts:23](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L23)
 
 1 when it is left out.
 
@@ -58,7 +58,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:19](https://github.com/builtbyfew/effing
 
 > `optional` **style?**: `Omit`\<`CSSProperties`, `"fontSize"`\>
 
-Defined in: [canvas/src/jsx/fit-text.ts:15](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L15)
+Defined in: [canvas/src/jsx/fit-text.ts:19](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L19)
 
 What the text looks like, but for its size: `fontFamily`, `fontWeight`,
 `lineHeight`, `letterSpacing` and so on. With a `whiteSpace` of `nowrap`
@@ -70,4 +70,4 @@ it has to fit on one line.
 
 > **text**: `string`
 
-Defined in: [canvas/src/jsx/fit-text.ts:8](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L8)
+Defined in: [canvas/src/jsx/fit-text.ts:12](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L12)

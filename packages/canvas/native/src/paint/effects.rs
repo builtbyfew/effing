@@ -89,7 +89,7 @@ impl<'a> Painter<'a, '_> {
     fn begin_backdrop(&mut self, effects: &Effects, shape: &Path, bounds: &Rect) {
         let place = self.canvas.matrix();
         // Skia doesn't go by the bounds of a layer that starts with what is below it, but it does by
-        // a clip. In perspective the pixels of that aren't easily said.
+        // a clip. In perspective it isn't easily said which pixels to clip to.
         if self.origin.is_affine() {
             // One more pixel, for a layer whose pixels don't fall on those of the canvas.
             let pixels = self.origin.map_rect(bounds).rounded_out().outset(1.0);

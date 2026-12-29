@@ -41,6 +41,7 @@ impl Painter<'_, '_> {
                         NodeKind::Box { overflow_clip: Some(clip), .. } => {
                             let clip = Path::from(clip).bounds();
                             let place = matrix(&self.node(node).transform);
+                            // One more here too.
                             content.intersection(place.map_rect(&clip).outset(1.0))
                         }
                         _ => content,

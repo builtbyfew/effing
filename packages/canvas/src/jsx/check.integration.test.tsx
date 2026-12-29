@@ -442,6 +442,15 @@ describe("a text that sticks out", () => {
     const [text] = await check(<div style={{ ...box, ...HIDDEN }}>LABEL</div>);
     expect(text!.problems).toEqual([{ kind: "clipped", edge: "right", px: 8 }]);
   });
+
+  it("does so with its letters over each other, or above its first line", async () => {
+    const overlapping = <div style={{ letterSpacing: -30 }}>Hi there</div>;
+    expect(await problemOf(overlapping)).toBe("problem overflow left");
+    const raised = { position: "relative", top: -30 } as const;
+    expect(await problemOf(<span style={raised}>Hi</span>)).toBe(
+      "hidden off-frame top",
+    );
+  });
 });
 
 describe("a text of emoji or in a gradient", () => {

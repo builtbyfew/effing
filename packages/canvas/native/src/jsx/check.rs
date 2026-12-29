@@ -16,7 +16,7 @@ use takumi_core::{
 use super::{Scene, bounds, elements::DECLARED_TEXT_OVERFLOW};
 use crate::{
     paint::{matrix, run_matrix, run_start},
-    skia::{Matrix, Path, Rect},
+    skia::{Matrix, Path, Point, Rect},
 };
 
 /// What is off by no more pixels than this, once rounded, is rounding and not a mistake.
@@ -218,7 +218,8 @@ impl Check<'_> {
             let [longest, shortest] = ends.map(|end| {
                 let line = Rect { left: x + start, right: x + end, top, bottom };
                 let Rect { left, right, .. } = run_matrix(run).map_rect(&line);
-                Rect { left, right, top, bottom }
+                // Its top is below its bottom when it is raised above the first line.
+                Rect::NOTHING.with(Point::new(left, top)).with(Point::new(right, bottom))
             });
             letters = letters.union(longest);
             laid_out = laid_out.union(shortest);

@@ -562,6 +562,13 @@ describe("speed", () => {
       "opacity around a filter",
       box({ opacity: 0.5 }, box({ filter: "blur(2px)", background: "#f00" })),
     ],
+    [
+      "opacity around what is cut off",
+      box(
+        { opacity: 0.5, overflow: "hidden" },
+        <div style={{ width: 5000, height: 5000, background: "#f00" }} />,
+      ),
+    ],
     ["a mask", box({ background: "#f00", maskImage: gradient })],
     [
       "a mask and a filter",

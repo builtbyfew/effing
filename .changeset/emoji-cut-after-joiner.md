@@ -2,6 +2,6 @@
 "@effing/canvas": patch
 ---
 
-Draw what is left of an emoji that is cut after a joiner
+Draw the first part of an emoji that is cut after its joiner
 
-Such as `"👨‍👩‍👧".slice(0, 3)`, in a text that is typed letter by letter. It failed on a picture that doesn't exist.
+`"👨‍👩‍👧".slice(0, 3)` draws 👨, where it failed on a picture that doesn't exist. For text that is typed letter by letter, `Intl.Segmenter` keeps emoji whole.

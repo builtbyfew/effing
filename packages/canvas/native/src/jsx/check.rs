@@ -25,13 +25,6 @@ const TOLERANCE: f32 = 1.0;
 /// Less opacity than this is none in colours of 8 bits.
 const INVISIBLE: f32 = 0.5 / 255.0;
 
-const EVERYWHERE: Rect = Rect {
-    left: f32::NEG_INFINITY,
-    top: f32::NEG_INFINITY,
-    right: f32::INFINITY,
-    bottom: f32::INFINITY,
-};
-
 /// How a text is placed.
 #[napi(object, object_from_js = false)]
 pub struct CheckedText {
@@ -90,7 +83,7 @@ impl Scene {
 impl Check<'_> {
     fn texts(&self) -> Vec<CheckedText> {
         let mut texts = Vec::new();
-        let mut clips = vec![EVERYWHERE];
+        let mut clips = vec![Rect::EVERYTHING];
         let mut opacities = vec![1.0];
         let mut count = HashMap::new();
 
@@ -263,7 +256,7 @@ impl Check<'_> {
     /// Where a text has to stay: in the content box of every element it is in, up to one that has
     /// been moved out of its place, which can only be on purpose.
     fn boxes_around(&self, node: &PaintNode) -> Rect {
-        let mut inside = EVERYWHERE;
+        let mut inside = Rect::EVERYTHING;
 
         for node in self.ancestors(node) {
             let Some(styled) = self.styled(node) else { continue };
@@ -295,7 +288,7 @@ impl Check<'_> {
             NodeKind::Box { overflow_clip: Some(clip), .. } => {
                 self.on_canvas(node, &Path::from(clip).bounds())
             }
-            _ => EVERYWHERE,
+            _ => Rect::EVERYTHING,
         }
     }
 

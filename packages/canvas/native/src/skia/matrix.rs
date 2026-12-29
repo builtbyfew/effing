@@ -61,10 +61,13 @@ impl Matrix {
 
     /// The smallest rectangle around where it puts `rect`.
     pub fn map_rect(&self, rect: &Rect) -> Rect {
-        if [Rect::NOTHING, Rect::EVERYTHING].contains(rect) {
+        let Rect { left, top, right, bottom } = *rect;
+        if left > right || top > bottom {
+            return Rect::NOTHING;
+        }
+        if *rect == Rect::EVERYTHING {
             return *rect;
         }
-        let Rect { left, top, right, bottom } = *rect;
         let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
 
         corners.map(|(x, y)| self.map(Point::new(x, y))).into_iter().fold(Rect::NOTHING, Rect::with)

@@ -58,6 +58,7 @@ pub fn draw(canvas: &mut Canvas, ops: &[SvgOp]) {
                 mask = Some((ops.as_slice(), *luminance));
             }
             SvgOp::PushFilter(filters) => {
+                // Has a region that it stays in, which it can also fill when nothing is drawn.
                 let filter = (filters.filters().iter())
                     .fold(SharedPtr::null(), |source, filter| svg_filters::build(filter, &source));
                 canvas.begin_layer(&Layer { filter, ..Layer::default() });
@@ -111,6 +112,7 @@ fn reach(ops: &mut Iter<SvgOp>) -> Rect {
             }
             SvgOp::PushFilter(filters) => {
                 let content = reach(ops);
+                // Can fill its region, whatever is in the group.
                 filters.filters().last().map_or(content, |filter| filter.region.into())
             }
             SvgOp::PushBlend { .. }

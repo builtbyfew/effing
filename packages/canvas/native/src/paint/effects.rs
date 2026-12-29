@@ -9,6 +9,7 @@ use takumi_core::{
 
 use super::{
     Painter,
+    bounds::inside,
     shapes::{blend_mode, color, matrix},
 };
 use crate::{
@@ -57,8 +58,7 @@ impl<'a> Painter<'a, '_> {
         } else {
             // A filter goes by the space of the box: it turns and grows along.
             self.enter(node);
-            let place = matrix(&self.node(node).transform);
-            layer.bounds = place.inverse().map_or(Rect::NOTHING, |back| back.map_rect(&content));
+            layer.bounds = inside(&matrix(&self.node(node).transform), &content);
         }
         self.canvas.begin_layer(&layer);
     }
@@ -88,8 +88,8 @@ impl<'a> Painter<'a, '_> {
     /// an animation.
     fn begin_backdrop(&mut self, effects: &Effects, shape: &Path, bounds: &Rect) {
         let place = self.canvas.matrix();
-        // Skia doesn't go by the bounds of a layer that starts with a picture, but it does by a clip.
-        // In perspective those aren't easily said.
+        // Skia doesn't go by the bounds of a layer that starts with what is below it, but it does by
+        // a clip. In perspective the pixels of that aren't easily said.
         if self.origin.is_affine() {
             // One more pixel, for a layer whose pixels don't fall on those of the canvas.
             let pixels = self.origin.map_rect(bounds).rounded_out().outset(1.0);

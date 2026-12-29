@@ -9,7 +9,7 @@ use takumi_core::{
 };
 
 use super::{Painter, drawables, fills::stretched, matrix, run_matrix, svg};
-use crate::skia::{Path, Point, Rect};
+use crate::skia::{Matrix, Path, Point, Rect};
 
 /// Past this many standard deviations there is nothing left of a blur.
 const BLUR_REACH: f32 = 3.0;
@@ -25,7 +25,7 @@ impl Painter<'_, '_> {
 
         while let Some(step) = steps.next() {
             let drawn = match *step {
-                PaintStep::EndGroup { .. } => break,
+                PaintStep::EndGroup { .. } | PaintStep::EndClip { .. } => break,
                 PaintStep::BeginGroup { node } => {
                     let content = self.touched(steps);
                     self.group_bounds(node, &content)
@@ -35,7 +35,17 @@ impl Painter<'_, '_> {
                     // One more pixel, for smooth edges.
                     matrix(&self.node(node).transform).map_rect(&drawn).outset(1.0)
                 }
-                PaintStep::BeginClip { .. } | PaintStep::EndClip { .. } => continue,
+                PaintStep::BeginClip { node } => {
+                    let content = self.touched(steps);
+                    match &self.node(node).kind {
+                        NodeKind::Box { overflow_clip: Some(clip), .. } => {
+                            let clip = Path::from(clip).bounds();
+                            let place = matrix(&self.node(node).transform);
+                            content.intersection(place.map_rect(&clip).outset(1.0))
+                        }
+                        _ => content,
+                    }
+                }
             };
             bounds = bounds.union(drawn);
         }
@@ -50,9 +60,7 @@ impl Painter<'_, '_> {
         let mut bounds = *content;
 
         if !effects.filters.is_empty() {
-            // Nothing can be seen of a box without an inverse.
-            let inside = place.inverse().map_or(Rect::NOTHING, |back| back.map_rect(content));
-            bounds = place.map_rect(&filtered(&effects.filters, inside));
+            bounds = place.map_rect(&filtered(&effects.filters, inside(&place, content)));
         }
         if let Some(clip) = &effects.backdrop_clip {
             bounds = bounds.union(place.map_rect(&Path::from(clip).bounds()).outset(1.0));
@@ -108,6 +116,12 @@ impl Painter<'_, '_> {
             }
         }
     }
+}
+
+/// `bounds` in the space of a box that is at `place`. Nothing can be seen of a box that is so flat
+/// that there is no way back.
+pub(super) fn inside(place: &Matrix, bounds: &Rect) -> Rect {
+    place.inverse().map_or(Rect::NOTHING, |back| back.map_rect(bounds))
 }
 
 /// What a list of CSS filters can make of something in `bounds`.

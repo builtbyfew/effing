@@ -39,7 +39,7 @@ Props can live inside URLs too. The props for any generated content — image, a
 
 ### Just generate images
 
-There's no special rendering engine. No browser in the rendering loop, no headless Puppeteer screenshots.
+An image or a frame is just the bytes that a function returns. No browser in the rendering loop, no headless Puppeteer screenshots.
 
 This makes both single-shot image generation and frame-by-frame animation generation easily testable (call the function, assert on the pixels), composable, and framework-independent.
 

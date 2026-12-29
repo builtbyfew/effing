@@ -60,7 +60,7 @@ npm lets the workflow do so as each package has it as its trusted publisher, in 
 mkdir /tmp/placeholder && cd /tmp/placeholder
 echo '{ "name": "@effing/canvas-native-<target>", "version": "0.0.0" }' > package.json
 npm publish --access public
-npm trust github @effing/canvas-native-<target> --repo builtbyfew/effing --file canvas.yml --env npm --allow-publish
+npx npm@11 trust github @effing/canvas-native-<target> --repo builtbyfew/effing --file canvas.yml --env npm --allow-publish
 ```
 
 Do this shortly before step 3: npm forgets a trusted publisher that publishes nothing for the first two days.

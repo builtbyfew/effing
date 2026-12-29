@@ -6,24 +6,28 @@ We do everything from scratch here so you can fully understand the fundamentals.
 
 ## Prerequisites
 
-- Node.js 22+
+- Node.js 22+, on Linux or a Mac with Apple silicon. On Windows, use WSL.
 - FFmpeg ships bundled with `@effing/ffs` (via `@effing/ffmpeg`) — no system installation needed.
 - A new project with the packages we'll use:
 
 ```bash
 npm init -y
+npm pkg set type=module
 npm install @effing/effie @effing/ffs @effing/canvas @effing/annie @effing/tween react
-npm install -D tsx
+npm install -D tsx @types/node @types/react
 ```
 
-We'll use `tsx` to run our TypeScript files. Files that contain JSX use the `.tsx` extension.
+We'll use `tsx` to run our TypeScript files. Files that contain JSX use the `.tsx` extension, and need a `tsconfig.json` with the `jsx` setting below. The rest is for your editor (autocomplete, type checking):
 
-> [!NOTE]
-> A `tsconfig.json` is not required to complete this tutorial, but if you want editor support (autocomplete, type checking), you can add one:
->
-> ```json
-> { "compilerOptions": { "jsx": "react-jsx", "module": "nodenext" } }
-> ```
+```json
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "nodenext",
+    "types": ["node"]
+  }
+}
+```
 
 ## 1. Your First Effie Composition
 
@@ -425,7 +429,6 @@ async function* generateFrames(width: number, height: number) {
             backgroundColor: "#333333",
             borderRadius: 12,
             overflow: "hidden",
-            display: "flex",
           }}
         >
           <div

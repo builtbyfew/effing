@@ -7,6 +7,7 @@ If you'd rather learn the fundamentals by building it all up from scratch — us
 ## Prerequisites
 
 - Node.js 22+
+- Linux, or macOS on Apple silicon (on Windows, use WSL)
 - FFmpeg ships bundled via `@effing/ffmpeg` — no system installation needed.
 
 ## 1. Scaffold a project
@@ -95,8 +96,8 @@ export async function runner({
       style={{
         width,
         height,
-        display: "flex",
-        backgroundImage: `url(${imageUrl})`,
+        position: "relative",
+        backgroundImage: `url("${imageUrl}")`,
       }}
     >
       <TextTypewriterOverlay
@@ -185,7 +186,7 @@ You've now edited a fn, watched the preview pick up the change, and rendered the
 First, mint a signed URL for the slideshow with whatever props you want — the project includes a small CLI for this:
 
 ```bash
-npm run url effie simple-slideshow \
+npm run url -- effie simple-slideshow \
   --props '{"slides":[...]}' \
   --width 1080 --height 1920
 # Prints a signed URL like:

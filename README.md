@@ -32,11 +32,13 @@ Create your own project based on the starter:
 npm create @effing my-effing-app
 ```
 
-Or run the demo directly from this repo:
+Or run the demo directly from this repo, with [the canvas addon](packages/canvas/native/README.md#compiling-it) for your machine in place:
 
 ```bash
-cd demos/starter
 pnpm install
+pnpm -r --filter "./packages/*" build
+pnpm install # again, to link the `effing` command that was built
+cd demos/starter
 pnpm dev
 ```
 

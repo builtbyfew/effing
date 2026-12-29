@@ -215,6 +215,8 @@ The bundle statically imports every fn module matched by your config and wires t
 BASE_URL=https://your.app SECRET_KEY=... node dist/server.js
 ```
 
+`@effing/canvas` isn't in the bundle, as it draws with a native addon: where the server runs, install your project's dependencies too, for that platform.
+
 ## Project Structure
 
 A typical Effing project looks like this:

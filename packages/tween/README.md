@@ -33,7 +33,15 @@ async function* generateFrames() {
     const ctx = canvas.getContext("2d");
     await renderReactElement(
       ctx,
-      <div style={{ transform: `scale(${scale})`, opacity }}>
+      <div style={{
+        height: 1920,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: 72,
+        transform: `scale(${scale})`,
+        opacity
+      }}>
         Animated!
       </div>
     );
@@ -61,7 +69,7 @@ yield *
   });
 ```
 
-Frames are processed concurrently (defaulting to CPU count) but yielded in order—ideal for CPU-bound rendering work.
+Frames are processed concurrently (defaulting to CPU count, up to 8) but yielded in order, so one can be encoded while the next is drawn.
 
 ### Easing Functions
 

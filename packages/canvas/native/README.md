@@ -54,13 +54,13 @@ It has a version of its own and is only published when it changes, so changesets
 
 The other packages can be released after that. Until then `pnpm run release` stops before it publishes anything, or `@effing/canvas` would depend on a version that isn't there. If that has happened, run the Release workflow again.
 
-npm lets the workflow do so as each package has it as its trusted publisher. A package has to exist for that, so one for a new target starts as an empty one, published by hand:
+npm lets the workflow do so as each package has it as its trusted publisher, in the GitHub environment `npm`, which only lets `main` in. A package has to exist for that, so one for a new target starts as an empty one, published by hand:
 
 ```sh
 mkdir /tmp/placeholder && cd /tmp/placeholder
 echo '{ "name": "@effing/canvas-native-<target>", "version": "0.0.0" }' > package.json
 npm publish --access public
-npm trust github @effing/canvas-native-<target> --repo builtbyfew/effing --file canvas.yml --allow-publish
+npm trust github @effing/canvas-native-<target> --repo builtbyfew/effing --file canvas.yml --env npm --allow-publish
 ```
 
 Do this shortly before step 3: npm forgets a trusted publisher that publishes nothing for the first two days.

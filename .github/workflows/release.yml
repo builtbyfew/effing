@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  # On main: publishes what is unreleased there as a prerelease, for whoever
+  # installs `@next`. It leaves the changesets and versions on main as they are.
+  workflow_dispatch:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
@@ -11,6 +14,8 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    # npm only trusts what runs in this environment, which only lets main in.
+    environment: npm
     permissions:
       contents: write
       pull-requests: write
@@ -37,6 +42,7 @@ jobs:
 
       - name: Create Release Pull Request or Publish
         id: changesets
+        if: github.event_name == 'push'
         uses: changesets/action@v1
         with:
           publish: pnpm run release
@@ -44,3 +50,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HUSKY: 0
+
+      - name: Publish a prerelease
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          pnpm run version --snapshot next
+          pnpm run release --tag next --no-git-tag

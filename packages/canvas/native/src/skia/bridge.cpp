@@ -199,9 +199,11 @@ void save_layer(Canvas& canvas, const Layer& layer) {
   paint.setBlendMode(static_cast<SkBlendMode>(layer.blend));
   paint.setImageFilter(to_sk(layer.filter));
   if (layer.luminance) paint.setColorFilter(SkLumaColorFilter::Make());
-  const SkRect bounds = to_sk(layer.bounds);
+  // Without bounds the layer is as large as the canvas. What holds nothing has its sides swapped.
+  SkRect bounds = to_sk(layer.bounds);
+  if (!bounds.isSorted()) bounds.setEmpty();
   const sk_sp<SkImageFilter> backdrop = to_sk(layer.backdrop);
-  canvas.saveLayer({bounds.isEmpty() ? nullptr : &bounds, &paint, backdrop.get(),
+  canvas.saveLayer({bounds.isFinite() ? &bounds : nullptr, &paint, backdrop.get(),
                     SkTileMode::kMirror, nullptr, 0});
 }
 

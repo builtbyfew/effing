@@ -130,6 +130,24 @@ describe("who listens to which characters no font has", () => {
     await renderReactElement(ctx, <p>Hi</p>);
     expect(heard).toEqual([]);
   });
+
+  it("leaves out a letter that a font draws in two parts", async () => {
+    const src = fontData(SANS_FACES[0]!);
+    const heard: string[][] = [];
+    listeners[MISSING] = () => (found: string[]) => heard.push(found);
+    const draw = async (...ranges: string[]) => {
+      const faces = ranges.map((unicodeRange, i) => {
+        return { family: `Part ${i}`, src, unicodeRange };
+      });
+      const fonts = await loadFonts(faces);
+      const ctx = createCanvas(100, 100, { fonts }).getContext("2d");
+      ctx.fillText("m\u0323 \u1e69", 0, 50);
+    };
+    await draw("U+0-7F, U+300-36F");
+    expect(heard).toEqual([]);
+    await draw("U+0-7F", "U+300-36F");
+    expect(heard).toEqual([["\u1e43", "\u1e69"]]);
+  });
 });
 
 describe("a text that is where it should be", () => {
@@ -423,6 +441,15 @@ describe("a text that sticks out", () => {
     expect(await problemOf(<div style={box}>LABEL</div>)).toBe("clean");
     const [text] = await check(<div style={{ ...box, ...HIDDEN }}>LABEL</div>);
     expect(text!.problems).toEqual([{ kind: "clipped", edge: "right", px: 8 }]);
+  });
+
+  it("does so with its letters over each other, or above its first line", async () => {
+    const overlapping = <div style={{ letterSpacing: -30 }}>Hi there</div>;
+    expect(await problemOf(overlapping)).toBe("problem overflow left");
+    const raised = { position: "relative", top: -30 } as const;
+    expect(await problemOf(<span style={raised}>Hi</span>)).toBe(
+      "hidden off-frame top",
+    );
   });
 });
 

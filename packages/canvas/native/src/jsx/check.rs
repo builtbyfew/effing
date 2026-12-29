@@ -16,7 +16,7 @@ use takumi_core::{
 use super::{Scene, bounds, elements::DECLARED_TEXT_OVERFLOW};
 use crate::{
     paint::{matrix, run_matrix, run_start},
-    skia::{Matrix, Path, Rect},
+    skia::{Matrix, Path, Point, Rect},
 };
 
 /// What is off by no more pixels than this, once rounded, is rounding and not a mistake.
@@ -24,13 +24,6 @@ const TOLERANCE: f32 = 1.0;
 
 /// Less opacity than this is none in colours of 8 bits.
 const INVISIBLE: f32 = 0.5 / 255.0;
-
-const EVERYWHERE: Rect = Rect {
-    left: f32::NEG_INFINITY,
-    top: f32::NEG_INFINITY,
-    right: f32::INFINITY,
-    bottom: f32::INFINITY,
-};
 
 /// How a text is placed.
 #[napi(object, object_from_js = false)]
@@ -90,7 +83,7 @@ impl Scene {
 impl Check<'_> {
     fn texts(&self) -> Vec<CheckedText> {
         let mut texts = Vec::new();
-        let mut clips = vec![EVERYWHERE];
+        let mut clips = vec![Rect::EVERYTHING];
         let mut opacities = vec![1.0];
         let mut count = HashMap::new();
 
@@ -225,7 +218,8 @@ impl Check<'_> {
             let [longest, shortest] = ends.map(|end| {
                 let line = Rect { left: x + start, right: x + end, top, bottom };
                 let Rect { left, right, .. } = run_matrix(run).map_rect(&line);
-                Rect { left, right, top, bottom }
+                // Its top is below its bottom when it is raised above the first line.
+                Rect::NOTHING.with(Point::new(left, top)).with(Point::new(right, bottom))
             });
             letters = letters.union(longest);
             laid_out = laid_out.union(shortest);
@@ -263,7 +257,7 @@ impl Check<'_> {
     /// Where a text has to stay: in the content box of every element it is in, up to one that has
     /// been moved out of its place, which can only be on purpose.
     fn boxes_around(&self, node: &PaintNode) -> Rect {
-        let mut inside = EVERYWHERE;
+        let mut inside = Rect::EVERYTHING;
 
         for node in self.ancestors(node) {
             let Some(styled) = self.styled(node) else { continue };
@@ -295,7 +289,7 @@ impl Check<'_> {
             NodeKind::Box { overflow_clip: Some(clip), .. } => {
                 self.on_canvas(node, &Path::from(clip).bounds())
             }
-            _ => EVERYWHERE,
+            _ => Rect::EVERYTHING,
         }
     }
 

@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Tue, 29 Dec 2026 21:03:53 +0000
+Subject: [PATCH] Know that a character can be drawn as a letter and its accent
+
+
+diff --git a/takumi-core/src/fonts/font_fallback_list.rs b/takumi-core/src/fonts/font_fallback_list.rs
+index d2fb3f4a..d32f83cd 100644
+--- a/takumi-core/src/fonts/font_fallback_list.rs
++++ b/takumi-core/src/fonts/font_fallback_list.rs
+@@ -301,7 +301,7 @@ impl FontFallbackList {
+ 
+       if let Some(font_data) = font_data
+         .font_data()
+-        .filter(|font_data| font_data.has_glyph(character))
++        .filter(|font_data| font_data.draws(character))
+       {
+         return Some(ReachedFace::Loaded(font_data.face.typeface.id));
+       }
+diff --git a/takumi-core/src/fonts/simple_font_data.rs b/takumi-core/src/fonts/simple_font_data.rs
+index 269c7fe2..13e118c5 100644
+--- a/takumi-core/src/fonts/simple_font_data.rs
++++ b/takumi-core/src/fonts/simple_font_data.rs
+@@ -10,6 +10,7 @@ use std::{
+ use harfrust::{
+   Direction, Feature, Language, Script, ShapePlan,
+   font::{Font as ShapingFont, Variation},
++  unicode::{Decomposed, decompose},
+ };
+ use skrifa::{
+   FontRef, GlyphId, MetadataProvider,
+@@ -243,6 +244,18 @@ impl SimpleFontData {
+       .is_some_and(|font| self.face.glyph(&font, ch).is_some())
+   }
+ 
++  /// Whether shaping draws `ch` with the face, for which it also takes a character apart: ṃ is an m
++  /// and a dot where the face has no ṃ.
++  pub(crate) fn draws(&self, ch: char) -> bool {
++    let draws = |part| char::from_u32(part).is_some_and(|part| self.draws(part));
++
++    self.has_glyph(ch)
++      || decompose(ch.into()).is_some_and(|parts| match parts {
++        Decomposed::Singleton(one) => draws(one),
++        Decomposed::Pair(letter, accent) => draws(letter) && draws(accent),
++      })
++  }
++
+   /// The face at its variation coordinates, as harfrust shapes with it, read once.
+   pub(crate) fn shaping_font(&self) -> Option<&ShapingFont> {
+     self
+diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
+index ba92f762..ac61369e 100644
+--- a/takumi-core/src/layout/needs.rs
++++ b/takumi-core/src/layout/needs.rs
+@@ -558,7 +558,6 @@ impl FontFiles {
+ }
+ 
+ /// Whether shaping draws `character` as a space or as nothing, whatever font it reaches.
+-/// Approximate: shaping also falls back to a decomposition the font covers, which this does not try.
+ fn is_invisible(character: char) -> bool {
+   character.is_whitespace() || treat_as_space(character) || treat_as_zero_width_space(character)
+ }

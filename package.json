@@ -14,7 +14,7 @@
     "prepare": "husky",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "pnpm -r --filter=\"./packages/*\" run build && changeset publish"
+    "release": "pnpm --filter @effing/canvas-native published && pnpm -r --filter=\"./packages/*\" run build && changeset publish"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [

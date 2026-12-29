@@ -8,23 +8,17 @@
 
 > **findLargestUsableFontSize**(`options`): `number`
 
-Defined in: [canvas/src/fit-text.ts:44](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fit-text.ts#L44)
+Defined in: [canvas/src/jsx/fit-text.ts:33](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L33)
 
-Find the largest integer font size that keeps text within the given bounds.
-
-Uses binary search over integer font sizes, measuring with layoutText
-at each step. Returns `minFontSize` if even the smallest size overflows.
-
-By default text wraps to `maxWidth` and is fit into the `maxWidth` × `maxHeight`
-box. Set `whiteSpace: "nowrap"` to fit the text on one line instead (or
-`"pre"` for one line per newline-separated paragraph), in which case
-`maxWidth` constrains the full line width.
+The largest font size, in whole pixels, at which a text fits in a box. Gives
+the smallest one allowed when it doesn't fit at that size either. An emoji that
+no font has counts as the picture that `renderReactElement` draws for it.
 
 ## Parameters
 
 ### options
 
-[`FindLargestUsableFontSizeOptions`](../type-aliases/FindLargestUsableFontSizeOptions.md)
+[`FitTextOptions`](../interfaces/FitTextOptions.md)
 
 ## Returns
 

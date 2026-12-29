@@ -8,7 +8,7 @@
 
 > **TweenInterval** = `object`
 
-Defined in: [tween/src/tween.ts:37](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L37)
+Defined in: [tween/src/tween.ts:36](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L36)
 
 Tween interval representing a frame's position in the animation
 
@@ -18,7 +18,7 @@ Tween interval representing a frame's position in the animation
 
 > **lower**: `number`
 
-Defined in: [tween/src/tween.ts:39](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L39)
+Defined in: [tween/src/tween.ts:38](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L38)
 
 Lower bound (inclusive), in range [0, 1)
 
@@ -28,6 +28,6 @@ Lower bound (inclusive), in range [0, 1)
 
 > **upper**: `number`
 
-Defined in: [tween/src/tween.ts:41](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L41)
+Defined in: [tween/src/tween.ts:40](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L40)
 
 Upper bound (exclusive for all but last frame), in range (0, 1]

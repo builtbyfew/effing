@@ -1,0 +1,2326 @@
+[**Effing API Reference**](../../../README.md)
+
+***
+
+[Effing API Reference](../../../README.md) / [canvas/src](../README.md) / CanvasRenderingContext2D
+
+# Interface: CanvasRenderingContext2D
+
+Defined in: [canvas/src/context.ts:22](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L22)
+
+What a browser's `CanvasRenderingContext2D` is, with matrices that can turn
+the canvas in 3D, and with errors where a browser draws something else than
+was asked for or nothing at all: for a font that isn't there, a character
+that no font has, or a value that isn't one.
+
+## Extends
+
+- `Context`
+
+## Properties
+
+### canvas
+
+> `readonly` **canvas**: [`Canvas`](Canvas.md)
+
+Defined in: [canvas/src/context.ts:23](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L23)
+
+## Accessors
+
+### direction
+
+#### Get Signature
+
+> **get** **direction**(): [`Direction`](../type-aliases/Direction.md)
+
+Defined in: [canvas/native/index.d.ts:117](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L117)
+
+##### Returns
+
+[`Direction`](../type-aliases/Direction.md)
+
+#### Set Signature
+
+> **set** **direction**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:118](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L118)
+
+##### Parameters
+
+###### value
+
+[`Direction`](../type-aliases/Direction.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.direction`
+
+***
+
+### fillStyle
+
+#### Get Signature
+
+> **get** **fillStyle**(): `string` \| [`CanvasGradient`](CanvasGradient.md) \| [`CanvasPattern`](CanvasPattern.md)
+
+Defined in: [canvas/native/index.d.ts:61](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L61)
+
+##### Returns
+
+`string` \| [`CanvasGradient`](CanvasGradient.md) \| [`CanvasPattern`](CanvasPattern.md)
+
+#### Set Signature
+
+> **set** **fillStyle**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:62](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L62)
+
+##### Parameters
+
+###### value
+
+`string` \| [`CanvasGradient`](CanvasGradient.md) \| [`CanvasPattern`](CanvasPattern.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.fillStyle`
+
+***
+
+### filter
+
+#### Get Signature
+
+> **get** **filter**(): `string`
+
+Defined in: [canvas/native/index.d.ts:89](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L89)
+
+##### Returns
+
+`string`
+
+#### Set Signature
+
+> **set** **filter**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:90](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L90)
+
+##### Parameters
+
+###### value
+
+`string`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.filter`
+
+***
+
+### font
+
+#### Get Signature
+
+> **get** **font**(): `string`
+
+Defined in: [canvas/native/index.d.ts:105](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L105)
+
+##### Returns
+
+`string`
+
+#### Set Signature
+
+> **set** **font**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:106](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L106)
+
+##### Parameters
+
+###### value
+
+`string`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.font`
+
+***
+
+### fontKerning
+
+#### Get Signature
+
+> **get** **fontKerning**(): [`FontKerning`](../type-aliases/FontKerning.md)
+
+Defined in: [canvas/native/index.d.ts:111](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L111)
+
+##### Returns
+
+[`FontKerning`](../type-aliases/FontKerning.md)
+
+#### Set Signature
+
+> **set** **fontKerning**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:112](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L112)
+
+##### Parameters
+
+###### value
+
+[`FontKerning`](../type-aliases/FontKerning.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.fontKerning`
+
+***
+
+### fontStretch
+
+#### Get Signature
+
+> **get** **fontStretch**(): `string`
+
+Defined in: [canvas/native/index.d.ts:113](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L113)
+
+##### Returns
+
+`string`
+
+#### Set Signature
+
+> **set** **fontStretch**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:114](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L114)
+
+##### Parameters
+
+###### value
+
+`string`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.fontStretch`
+
+***
+
+### fontVariantCaps
+
+#### Get Signature
+
+> **get** **fontVariantCaps**(): `string`
+
+Defined in: [canvas/native/index.d.ts:115](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L115)
+
+##### Returns
+
+`string`
+
+#### Set Signature
+
+> **set** **fontVariantCaps**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:116](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L116)
+
+##### Parameters
+
+###### value
+
+`string`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.fontVariantCaps`
+
+***
+
+### globalAlpha
+
+#### Get Signature
+
+> **get** **globalAlpha**(): `number`
+
+Defined in: [canvas/native/index.d.ts:65](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L65)
+
+##### Returns
+
+`number`
+
+#### Set Signature
+
+> **set** **globalAlpha**(`alpha`): `void`
+
+Defined in: [canvas/native/index.d.ts:66](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L66)
+
+##### Parameters
+
+###### alpha
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.globalAlpha`
+
+***
+
+### globalCompositeOperation
+
+#### Get Signature
+
+> **get** **globalCompositeOperation**(): [`CompositeOperation`](../type-aliases/CompositeOperation.md)
+
+Defined in: [canvas/native/index.d.ts:67](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L67)
+
+##### Returns
+
+[`CompositeOperation`](../type-aliases/CompositeOperation.md)
+
+#### Set Signature
+
+> **set** **globalCompositeOperation**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:68](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L68)
+
+##### Parameters
+
+###### value
+
+[`CompositeOperation`](../type-aliases/CompositeOperation.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.globalCompositeOperation`
+
+***
+
+### imageSmoothingEnabled
+
+#### Get Signature
+
+> **get** **imageSmoothingEnabled**(): `boolean`
+
+Defined in: [canvas/native/index.d.ts:91](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L91)
+
+##### Returns
+
+`boolean`
+
+#### Set Signature
+
+> **set** **imageSmoothingEnabled**(`enabled`): `void`
+
+Defined in: [canvas/native/index.d.ts:92](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L92)
+
+##### Parameters
+
+###### enabled
+
+`boolean`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.imageSmoothingEnabled`
+
+***
+
+### imageSmoothingQuality
+
+#### Get Signature
+
+> **get** **imageSmoothingQuality**(): [`SmoothingQuality`](../type-aliases/SmoothingQuality.md)
+
+Defined in: [canvas/native/index.d.ts:93](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L93)
+
+##### Returns
+
+[`SmoothingQuality`](../type-aliases/SmoothingQuality.md)
+
+#### Set Signature
+
+> **set** **imageSmoothingQuality**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:94](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L94)
+
+##### Parameters
+
+###### value
+
+[`SmoothingQuality`](../type-aliases/SmoothingQuality.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.imageSmoothingQuality`
+
+***
+
+### letterSpacing
+
+#### Get Signature
+
+> **get** **letterSpacing**(): `string`
+
+Defined in: [canvas/native/index.d.ts:107](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L107)
+
+##### Returns
+
+`string`
+
+#### Set Signature
+
+> **set** **letterSpacing**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:108](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L108)
+
+##### Parameters
+
+###### value
+
+`string`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.letterSpacing`
+
+***
+
+### lineCap
+
+#### Get Signature
+
+> **get** **lineCap**(): [`LineCap`](../type-aliases/LineCap.md)
+
+Defined in: [canvas/native/index.d.ts:71](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L71)
+
+##### Returns
+
+[`LineCap`](../type-aliases/LineCap.md)
+
+#### Set Signature
+
+> **set** **lineCap**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:72](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L72)
+
+##### Parameters
+
+###### value
+
+[`LineCap`](../type-aliases/LineCap.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.lineCap`
+
+***
+
+### lineDashOffset
+
+#### Get Signature
+
+> **get** **lineDashOffset**(): `number`
+
+Defined in: [canvas/native/index.d.ts:77](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L77)
+
+##### Returns
+
+`number`
+
+#### Set Signature
+
+> **set** **lineDashOffset**(`offset`): `void`
+
+Defined in: [canvas/native/index.d.ts:78](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L78)
+
+##### Parameters
+
+###### offset
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.lineDashOffset`
+
+***
+
+### lineJoin
+
+#### Get Signature
+
+> **get** **lineJoin**(): [`LineJoin`](../type-aliases/LineJoin.md)
+
+Defined in: [canvas/native/index.d.ts:73](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L73)
+
+##### Returns
+
+[`LineJoin`](../type-aliases/LineJoin.md)
+
+#### Set Signature
+
+> **set** **lineJoin**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:74](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L74)
+
+##### Parameters
+
+###### value
+
+[`LineJoin`](../type-aliases/LineJoin.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.lineJoin`
+
+***
+
+### lineWidth
+
+#### Get Signature
+
+> **get** **lineWidth**(): `number`
+
+Defined in: [canvas/native/index.d.ts:69](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L69)
+
+##### Returns
+
+`number`
+
+#### Set Signature
+
+> **set** **lineWidth**(`width`): `void`
+
+Defined in: [canvas/native/index.d.ts:70](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L70)
+
+##### Parameters
+
+###### width
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.lineWidth`
+
+***
+
+### miterLimit
+
+#### Get Signature
+
+> **get** **miterLimit**(): `number`
+
+Defined in: [canvas/native/index.d.ts:75](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L75)
+
+##### Returns
+
+`number`
+
+#### Set Signature
+
+> **set** **miterLimit**(`limit`): `void`
+
+Defined in: [canvas/native/index.d.ts:76](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L76)
+
+##### Parameters
+
+###### limit
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.miterLimit`
+
+***
+
+### shadowBlur
+
+#### Get Signature
+
+> **get** **shadowBlur**(): `number`
+
+Defined in: [canvas/native/index.d.ts:87](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L87)
+
+##### Returns
+
+`number`
+
+#### Set Signature
+
+> **set** **shadowBlur**(`blur`): `void`
+
+Defined in: [canvas/native/index.d.ts:88](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L88)
+
+##### Parameters
+
+###### blur
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.shadowBlur`
+
+***
+
+### shadowColor
+
+#### Get Signature
+
+> **get** **shadowColor**(): `string`
+
+Defined in: [canvas/native/index.d.ts:81](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L81)
+
+##### Returns
+
+`string`
+
+#### Set Signature
+
+> **set** **shadowColor**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:82](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L82)
+
+##### Parameters
+
+###### value
+
+`string`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.shadowColor`
+
+***
+
+### shadowOffsetX
+
+#### Get Signature
+
+> **get** **shadowOffsetX**(): `number`
+
+Defined in: [canvas/native/index.d.ts:83](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L83)
+
+##### Returns
+
+`number`
+
+#### Set Signature
+
+> **set** **shadowOffsetX**(`offset`): `void`
+
+Defined in: [canvas/native/index.d.ts:84](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L84)
+
+##### Parameters
+
+###### offset
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.shadowOffsetX`
+
+***
+
+### shadowOffsetY
+
+#### Get Signature
+
+> **get** **shadowOffsetY**(): `number`
+
+Defined in: [canvas/native/index.d.ts:85](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L85)
+
+##### Returns
+
+`number`
+
+#### Set Signature
+
+> **set** **shadowOffsetY**(`offset`): `void`
+
+Defined in: [canvas/native/index.d.ts:86](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L86)
+
+##### Parameters
+
+###### offset
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.shadowOffsetY`
+
+***
+
+### strokeStyle
+
+#### Get Signature
+
+> **get** **strokeStyle**(): `string` \| [`CanvasGradient`](CanvasGradient.md) \| [`CanvasPattern`](CanvasPattern.md)
+
+Defined in: [canvas/native/index.d.ts:63](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L63)
+
+##### Returns
+
+`string` \| [`CanvasGradient`](CanvasGradient.md) \| [`CanvasPattern`](CanvasPattern.md)
+
+#### Set Signature
+
+> **set** **strokeStyle**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:64](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L64)
+
+##### Parameters
+
+###### value
+
+`string` \| [`CanvasGradient`](CanvasGradient.md) \| [`CanvasPattern`](CanvasPattern.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.strokeStyle`
+
+***
+
+### textAlign
+
+#### Get Signature
+
+> **get** **textAlign**(): [`TextAlign`](../type-aliases/TextAlign.md)
+
+Defined in: [canvas/native/index.d.ts:95](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L95)
+
+##### Returns
+
+[`TextAlign`](../type-aliases/TextAlign.md)
+
+#### Set Signature
+
+> **set** **textAlign**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:96](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L96)
+
+##### Parameters
+
+###### value
+
+[`TextAlign`](../type-aliases/TextAlign.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.textAlign`
+
+***
+
+### textBaseline
+
+#### Get Signature
+
+> **get** **textBaseline**(): [`TextBaseline`](../type-aliases/TextBaseline.md)
+
+Defined in: [canvas/native/index.d.ts:97](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L97)
+
+##### Returns
+
+[`TextBaseline`](../type-aliases/TextBaseline.md)
+
+#### Set Signature
+
+> **set** **textBaseline**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:98](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L98)
+
+##### Parameters
+
+###### value
+
+[`TextBaseline`](../type-aliases/TextBaseline.md)
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.textBaseline`
+
+***
+
+### wordSpacing
+
+#### Get Signature
+
+> **get** **wordSpacing**(): `string`
+
+Defined in: [canvas/native/index.d.ts:109](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L109)
+
+##### Returns
+
+`string`
+
+#### Set Signature
+
+> **set** **wordSpacing**(`value`): `void`
+
+Defined in: [canvas/native/index.d.ts:110](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L110)
+
+##### Parameters
+
+###### value
+
+`string`
+
+##### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.wordSpacing`
+
+## Methods
+
+### arc()
+
+> **arc**(`x`, `y`, `radius`, `start`, `end`, `counterclockwise?`): `void`
+
+Defined in: [canvas/native/index.d.ts:127](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L127)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### radius
+
+`number`
+
+##### start
+
+`number`
+
+##### end
+
+`number`
+
+##### counterclockwise?
+
+`boolean` \| `null`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.arc`
+
+***
+
+### arcTo()
+
+> **arcTo**(`x1`, `y1`, `x2`, `y2`, `radius`): `void`
+
+Defined in: [canvas/native/index.d.ts:126](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L126)
+
+#### Parameters
+
+##### x1
+
+`number`
+
+##### y1
+
+`number`
+
+##### x2
+
+`number`
+
+##### y2
+
+`number`
+
+##### radius
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.arcTo`
+
+***
+
+### beginPath()
+
+> **beginPath**(): `void`
+
+Defined in: [canvas/native/index.d.ts:137](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L137)
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.beginPath`
+
+***
+
+### bezierCurveTo()
+
+> **bezierCurveTo**(`x1`, `y1`, `x2`, `y2`, `x`, `y`): `void`
+
+Defined in: [canvas/native/index.d.ts:125](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L125)
+
+#### Parameters
+
+##### x1
+
+`number`
+
+##### y1
+
+`number`
+
+##### x2
+
+`number`
+
+##### y2
+
+`number`
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.bezierCurveTo`
+
+***
+
+### clearRect()
+
+> **clearRect**(`x`, `y`, `width`, `height`): `void`
+
+Defined in: [canvas/native/index.d.ts:146](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L146)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.clearRect`
+
+***
+
+### clip()
+
+#### Call Signature
+
+> **clip**(`rule?`): `void`
+
+Defined in: [canvas/src/context.ts:68](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L68)
+
+##### Parameters
+
+###### rule?
+
+`FillRule`
+
+##### Returns
+
+`void`
+
+##### Overrides
+
+`Context.clip`
+
+#### Call Signature
+
+> **clip**(`path`, `rule?`): `void`
+
+Defined in: [canvas/src/context.ts:69](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L69)
+
+##### Parameters
+
+###### path
+
+[`Path2D`](../classes/Path2D.md)
+
+###### rule?
+
+`FillRule`
+
+##### Returns
+
+`void`
+
+##### Overrides
+
+`Context.clip`
+
+***
+
+### closePath()
+
+> **closePath**(): `void`
+
+Defined in: [canvas/native/index.d.ts:131](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L131)
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.closePath`
+
+***
+
+### createConicGradient()
+
+> **createConicGradient**(`start`, `x`, `y`): [`CanvasGradient`](CanvasGradient.md)
+
+Defined in: [canvas/native/index.d.ts:101](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L101)
+
+#### Parameters
+
+##### start
+
+`number`
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+#### Returns
+
+[`CanvasGradient`](CanvasGradient.md)
+
+#### Inherited from
+
+`Context.createConicGradient`
+
+***
+
+### createImageData()
+
+#### Call Signature
+
+> **createImageData**(`width`, `height`): [`ImageData`](../classes/ImageData.md)
+
+Defined in: [canvas/src/context.ts:138](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L138)
+
+##### Parameters
+
+###### width
+
+`number`
+
+###### height
+
+`number`
+
+##### Returns
+
+[`ImageData`](../classes/ImageData.md)
+
+#### Call Signature
+
+> **createImageData**(`like`): [`ImageData`](../classes/ImageData.md)
+
+Defined in: [canvas/src/context.ts:139](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L139)
+
+##### Parameters
+
+###### like
+
+[`ImageData`](../classes/ImageData.md)
+
+##### Returns
+
+[`ImageData`](../classes/ImageData.md)
+
+***
+
+### createLinearGradient()
+
+> **createLinearGradient**(`x0`, `y0`, `x1`, `y1`): [`CanvasGradient`](CanvasGradient.md)
+
+Defined in: [canvas/native/index.d.ts:99](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L99)
+
+#### Parameters
+
+##### x0
+
+`number`
+
+##### y0
+
+`number`
+
+##### x1
+
+`number`
+
+##### y1
+
+`number`
+
+#### Returns
+
+[`CanvasGradient`](CanvasGradient.md)
+
+#### Inherited from
+
+`Context.createLinearGradient`
+
+***
+
+### createPattern()
+
+> **createPattern**(`image`, `repetition?`): [`CanvasPattern`](CanvasPattern.md)
+
+Defined in: [canvas/src/context.ts:119](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L119)
+
+#### Parameters
+
+##### image
+
+[`Canvas`](Canvas.md) \| [`Image`](Image.md)
+
+##### repetition?
+
+[`Repetition`](../type-aliases/Repetition.md) \| `null`
+
+#### Returns
+
+[`CanvasPattern`](CanvasPattern.md)
+
+***
+
+### createRadialGradient()
+
+> **createRadialGradient**(`x0`, `y0`, `r0`, `x1`, `y1`, `r1`): [`CanvasGradient`](CanvasGradient.md)
+
+Defined in: [canvas/native/index.d.ts:100](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L100)
+
+#### Parameters
+
+##### x0
+
+`number`
+
+##### y0
+
+`number`
+
+##### r0
+
+`number`
+
+##### x1
+
+`number`
+
+##### y1
+
+`number`
+
+##### r1
+
+`number`
+
+#### Returns
+
+[`CanvasGradient`](CanvasGradient.md)
+
+#### Inherited from
+
+`Context.createRadialGradient`
+
+***
+
+### drawImage()
+
+#### Call Signature
+
+> **drawImage**(`image`, `x`, `y`): `void`
+
+Defined in: [canvas/src/context.ts:95](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L95)
+
+##### Parameters
+
+###### image
+
+[`Canvas`](Canvas.md) \| [`Image`](Image.md)
+
+###### x
+
+`number`
+
+###### y
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Call Signature
+
+> **drawImage**(`image`, `x`, `y`, `width`, `height`): `void`
+
+Defined in: [canvas/src/context.ts:96](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L96)
+
+##### Parameters
+
+###### image
+
+[`Canvas`](Canvas.md) \| [`Image`](Image.md)
+
+###### x
+
+`number`
+
+###### y
+
+`number`
+
+###### width
+
+`number`
+
+###### height
+
+`number`
+
+##### Returns
+
+`void`
+
+#### Call Signature
+
+> **drawImage**(`image`, `fromX`, `fromY`, `fromWidth`, `fromHeight`, `x`, `y`, `width`, `height`): `void`
+
+Defined in: [canvas/src/context.ts:104](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L104)
+
+Draws a part of the image.
+
+##### Parameters
+
+###### image
+
+[`Canvas`](Canvas.md) \| [`Image`](Image.md)
+
+###### fromX
+
+`number`
+
+###### fromY
+
+`number`
+
+###### fromWidth
+
+`number`
+
+###### fromHeight
+
+`number`
+
+###### x
+
+`number`
+
+###### y
+
+`number`
+
+###### width
+
+`number`
+
+###### height
+
+`number`
+
+##### Returns
+
+`void`
+
+***
+
+### ellipse()
+
+> **ellipse**(`x`, `y`, `radiusX`, `radiusY`, `rotation`, `start`, `end`, `counterclockwise?`): `void`
+
+Defined in: [canvas/native/index.d.ts:128](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L128)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### radiusX
+
+`number`
+
+##### radiusY
+
+`number`
+
+##### rotation
+
+`number`
+
+##### start
+
+`number`
+
+##### end
+
+`number`
+
+##### counterclockwise?
+
+`boolean` \| `null`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.ellipse`
+
+***
+
+### fill()
+
+#### Call Signature
+
+> **fill**(`rule?`): `void`
+
+Defined in: [canvas/src/context.ts:62](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L62)
+
+Without a path these are about the current one.
+
+##### Parameters
+
+###### rule?
+
+`FillRule`
+
+##### Returns
+
+`void`
+
+##### Overrides
+
+`Context.fill`
+
+#### Call Signature
+
+> **fill**(`path`, `rule?`): `void`
+
+Defined in: [canvas/src/context.ts:63](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L63)
+
+##### Parameters
+
+###### path
+
+[`Path2D`](../classes/Path2D.md)
+
+###### rule?
+
+`FillRule`
+
+##### Returns
+
+`void`
+
+##### Overrides
+
+`Context.fill`
+
+***
+
+### fillRect()
+
+> **fillRect**(`x`, `y`, `width`, `height`): `void`
+
+Defined in: [canvas/native/index.d.ts:144](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L144)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.fillRect`
+
+***
+
+### fillText()
+
+> **fillText**(`text`, `x`, `y`, `maxWidth?`): `void`
+
+Defined in: [canvas/native/index.d.ts:102](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L102)
+
+#### Parameters
+
+##### text
+
+`string`
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### maxWidth?
+
+`number` \| `null`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.fillText`
+
+***
+
+### getImageData()
+
+> **getImageData**(`x`, `y`, `width`, `height`): [`ImageData`](../classes/ImageData.md)
+
+Defined in: [canvas/src/context.ts:149](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L149)
+
+With a negative size the rectangle goes to the left, or up.
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+#### Returns
+
+[`ImageData`](../classes/ImageData.md)
+
+***
+
+### getLineDash()
+
+> **getLineDash**(): `number`[]
+
+Defined in: [canvas/native/index.d.ts:79](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L79)
+
+#### Returns
+
+`number`[]
+
+#### Inherited from
+
+`Context.getLineDash`
+
+***
+
+### getTransform()
+
+> **getTransform**(): [`DOMMatrix`](../classes/DOMMatrix.md)
+
+Defined in: [canvas/src/context.ts:27](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L27)
+
+#### Returns
+
+[`DOMMatrix`](../classes/DOMMatrix.md)
+
+***
+
+### isPointInPath()
+
+#### Call Signature
+
+> **isPointInPath**(`x`, `y`, `rule?`): `boolean`
+
+Defined in: [canvas/src/context.ts:74](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L74)
+
+##### Parameters
+
+###### x
+
+`number`
+
+###### y
+
+`number`
+
+###### rule?
+
+`FillRule`
+
+##### Returns
+
+`boolean`
+
+##### Overrides
+
+`Context.isPointInPath`
+
+#### Call Signature
+
+> **isPointInPath**(`path`, `x`, `y`, `rule?`): `boolean`
+
+Defined in: [canvas/src/context.ts:75](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L75)
+
+##### Parameters
+
+###### path
+
+[`Path2D`](../classes/Path2D.md)
+
+###### x
+
+`number`
+
+###### y
+
+`number`
+
+###### rule?
+
+`FillRule`
+
+##### Returns
+
+`boolean`
+
+##### Overrides
+
+`Context.isPointInPath`
+
+***
+
+### isPointInStroke()
+
+#### Call Signature
+
+> **isPointInStroke**(`x`, `y`): `boolean`
+
+Defined in: [canvas/src/context.ts:87](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L87)
+
+##### Parameters
+
+###### x
+
+`number`
+
+###### y
+
+`number`
+
+##### Returns
+
+`boolean`
+
+##### Overrides
+
+`Context.isPointInStroke`
+
+#### Call Signature
+
+> **isPointInStroke**(`path`, `x`, `y`): `boolean`
+
+Defined in: [canvas/src/context.ts:88](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L88)
+
+##### Parameters
+
+###### path
+
+[`Path2D`](../classes/Path2D.md)
+
+###### x
+
+`number`
+
+###### y
+
+`number`
+
+##### Returns
+
+`boolean`
+
+##### Overrides
+
+`Context.isPointInStroke`
+
+***
+
+### lineTo()
+
+> **lineTo**(`x`, `y`): `void`
+
+Defined in: [canvas/native/index.d.ts:123](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L123)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.lineTo`
+
+***
+
+### measureText()
+
+> **measureText**(`text`): [`TextMetrics`](TextMetrics.md)
+
+Defined in: [canvas/native/index.d.ts:104](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L104)
+
+#### Parameters
+
+##### text
+
+`string`
+
+#### Returns
+
+[`TextMetrics`](TextMetrics.md)
+
+#### Inherited from
+
+`Context.measureText`
+
+***
+
+### moveTo()
+
+> **moveTo**(`x`, `y`): `void`
+
+Defined in: [canvas/native/index.d.ts:122](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L122)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.moveTo`
+
+***
+
+### putImageData()
+
+> **putImageData**(`image`, `x`, `y`, `partX?`, `partY?`, `partWidth?`, `partHeight?`): `void`
+
+Defined in: [canvas/src/context.ts:160](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L160)
+
+Puts pixels in place of what is there, or only those in a part of `image`.
+
+#### Parameters
+
+##### image
+
+[`ImageData`](../classes/ImageData.md)
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### partX?
+
+`number` = `0`
+
+##### partY?
+
+`number` = `0`
+
+##### partWidth?
+
+`number` = `image.width`
+
+##### partHeight?
+
+`number` = `image.height`
+
+#### Returns
+
+`void`
+
+***
+
+### quadraticCurveTo()
+
+> **quadraticCurveTo**(`x1`, `y1`, `x`, `y`): `void`
+
+Defined in: [canvas/native/index.d.ts:124](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L124)
+
+#### Parameters
+
+##### x1
+
+`number`
+
+##### y1
+
+`number`
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.quadraticCurveTo`
+
+***
+
+### rect()
+
+> **rect**(`x`, `y`, `width`, `height`): `void`
+
+Defined in: [canvas/native/index.d.ts:129](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L129)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.rect`
+
+***
+
+### reset()
+
+> **reset**(): `void`
+
+Defined in: [canvas/native/index.d.ts:136](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L136)
+
+Makes the canvas as it was when it was new.
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.reset`
+
+***
+
+### resetTransform()
+
+> **resetTransform**(): `void`
+
+Defined in: [canvas/src/context.ts:58](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L58)
+
+#### Returns
+
+`void`
+
+***
+
+### restore()
+
+> **restore**(): `void`
+
+Defined in: [canvas/native/index.d.ts:134](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L134)
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.restore`
+
+***
+
+### rotate()
+
+> **rotate**(`angle`): `void`
+
+Defined in: [canvas/native/index.d.ts:121](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L121)
+
+#### Parameters
+
+##### angle
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.rotate`
+
+***
+
+### roundRect()
+
+> **roundRect**(`x`, `y`, `width`, `height`, `radii?`): `void`
+
+Defined in: [canvas/native/index.d.ts:130](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L130)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+##### radii?
+
+`number` \| [`CornerRadius`](CornerRadius.md) \| (`number` \| [`CornerRadius`](CornerRadius.md))[]
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.roundRect`
+
+***
+
+### save()
+
+> **save**(): `void`
+
+Defined in: [canvas/native/index.d.ts:133](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L133)
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.save`
+
+***
+
+### scale()
+
+> **scale**(`x`, `y`): `void`
+
+Defined in: [canvas/native/index.d.ts:120](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L120)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.scale`
+
+***
+
+### setLineDash()
+
+> **setLineDash**(`lengths`): `void`
+
+Defined in: [canvas/native/index.d.ts:80](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L80)
+
+#### Parameters
+
+##### lengths
+
+`number`[]
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.setLineDash`
+
+***
+
+### setTransform()
+
+#### Call Signature
+
+> **setTransform**(`matrix?`): `void`
+
+Defined in: [canvas/src/context.ts:31](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L31)
+
+##### Parameters
+
+###### matrix?
+
+[`MatrixInit`](MatrixInit.md)
+
+##### Returns
+
+`void`
+
+#### Call Signature
+
+> **setTransform**(`a`, `b`, `c`, `d`, `e`, `f`): `void`
+
+Defined in: [canvas/src/context.ts:32](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L32)
+
+##### Parameters
+
+###### a
+
+`number`
+
+###### b
+
+`number`
+
+###### c
+
+`number`
+
+###### d
+
+`number`
+
+###### e
+
+`number`
+
+###### f
+
+`number`
+
+##### Returns
+
+`void`
+
+***
+
+### stroke()
+
+> **stroke**(`path?`): `void`
+
+Defined in: [canvas/native/index.d.ts:140](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L140)
+
+#### Parameters
+
+##### path?
+
+[`Path2D`](../classes/Path2D.md) \| `null`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.stroke`
+
+***
+
+### strokeRect()
+
+> **strokeRect**(`x`, `y`, `width`, `height`): `void`
+
+Defined in: [canvas/native/index.d.ts:145](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L145)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### width
+
+`number`
+
+##### height
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.strokeRect`
+
+***
+
+### strokeText()
+
+> **strokeText**(`text`, `x`, `y`, `maxWidth?`): `void`
+
+Defined in: [canvas/native/index.d.ts:103](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L103)
+
+#### Parameters
+
+##### text
+
+`string`
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+##### maxWidth?
+
+`number` \| `null`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.strokeText`
+
+***
+
+### transform()
+
+#### Call Signature
+
+> **transform**(`matrix`): `void`
+
+Defined in: [canvas/src/context.ts:45](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L45)
+
+Unlike a browser's, this also takes a matrix, which can be a 3D one.
+
+##### Parameters
+
+###### matrix
+
+[`MatrixInit`](MatrixInit.md)
+
+##### Returns
+
+`void`
+
+#### Call Signature
+
+> **transform**(`a`, `b`, `c`, `d`, `e`, `f`): `void`
+
+Defined in: [canvas/src/context.ts:46](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L46)
+
+Unlike a browser's, this also takes a matrix, which can be a 3D one.
+
+##### Parameters
+
+###### a
+
+`number`
+
+###### b
+
+`number`
+
+###### c
+
+`number`
+
+###### d
+
+`number`
+
+###### e
+
+`number`
+
+###### f
+
+`number`
+
+##### Returns
+
+`void`
+
+***
+
+### translate()
+
+> **translate**(`x`, `y`): `void`
+
+Defined in: [canvas/native/index.d.ts:119](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L119)
+
+#### Parameters
+
+##### x
+
+`number`
+
+##### y
+
+`number`
+
+#### Returns
+
+`void`
+
+#### Inherited from
+
+`Context.translate`

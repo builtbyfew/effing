@@ -1,0 +1,479 @@
+import type { CheckedText } from "@effing/canvas-native";
+import type { CSSProperties, ReactElement } from "react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { SANS_FACES, fontData } from "../../chrome-suite/fonts.ts";
+import { createCanvas, loadFonts, renderReactElement } from "../index.ts";
+import type { Fonts } from "../index.ts";
+
+const listeners = globalThis as Record<symbol, unknown>;
+const LISTENER = Symbol.for("effing.canvas.check");
+afterEach(() => void delete listeners[LISTENER]);
+
+let fonts: Fonts;
+beforeAll(async () => {
+  const faces = SANS_FACES.map((face) => ({ ...face, src: fontData(face) }));
+  fonts = await loadFonts(faces);
+});
+
+/** Of 300 by 100 pixels, drawn `scale` times as large. */
+async function check(
+  children: ReactElement | ReactElement[],
+  { style = {}, scale = 1 }: { style?: CSSProperties; scale?: number } = {},
+): Promise<CheckedText[]> {
+  const texts: CheckedText[] = [];
+  listeners[LISTENER] = () => (found: CheckedText[]) => texts.push(...found);
+  const canvas = createCanvas(300 * scale, 100 * scale, { fonts });
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  await renderReactElement(
+    ctx,
+    <div style={{ width: 300, height: 100, fontSize: 20, ...style }}>
+      {children}
+    </div>,
+    { width: 300, height: 100 },
+  );
+  return texts;
+}
+
+/** What is wrong with the only text there is, in short. */
+async function problemOf(...args: Parameters<typeof check>) {
+  const texts = await check(...args);
+  expect(texts).toHaveLength(1);
+  const [{ status, problems }] = texts as [CheckedText];
+  expect(problems).toHaveLength(status === "clean" ? 0 : 1);
+  const problem = problems.map(({ kind, edge }) => `${kind} ${edge}`);
+  return [status, ...problem].join(" ");
+}
+
+function widthOf(text: string, letterSpacing = 0) {
+  const ctx = createCanvas(1, 1, { fonts }).getContext("2d");
+  ctx.font = `20px ${SANS_FACES[0]!.family}`;
+  ctx.letterSpacing = `${letterSpacing}px`;
+  return ctx.measureText(text).width;
+}
+
+const NOWRAP = { whiteSpace: "nowrap" } as const;
+const HIDDEN = { overflow: "hidden" } as const;
+
+describe("who listens to how texts are placed", () => {
+  it("hears which canvas they are on", async () => {
+    const heard: unknown[] = [];
+    listeners[LISTENER] = () => (_: CheckedText[], canvas: object) =>
+      heard.push(canvas);
+    const canvas = createCanvas(300, 100, { fonts });
+    await renderReactElement(canvas.getContext("2d"), <div>Hi</div>);
+    expect(heard).toEqual([canvas]);
+  });
+
+  it("can have nothing to listen to", async () => {
+    listeners[LISTENER] = () => undefined;
+    const canvas = createCanvas(300, 100, { fonts });
+    await renderReactElement(canvas.getContext("2d"), <div>Hi</div>);
+  });
+
+  it("hears of a text without an element around it", async () => {
+    const texts: CheckedText[] = [];
+    listeners[LISTENER] = () => (found: CheckedText[]) => texts.push(...found);
+    const canvas = createCanvas(300, 100, { fonts });
+    await renderReactElement(canvas.getContext("2d"), <>Hi</>);
+    expect(texts).toMatchObject([{ text: "Hi", status: "clean" }]);
+  });
+});
+
+describe("a text that is where it should be", () => {
+  it("is clean, and goes by where it is among the elements", async () => {
+    const texts = await check([
+      <div key="a">Hello</div>,
+      <div key="b">
+        some <b>rich</b> text
+        <div>in between</div>
+        and more
+      </div>,
+    ]);
+    expect(texts.map(({ text, status }) => [text.trim(), status])).toEqual([
+      ["Hello", "clean"],
+      ["some rich text", "clean"],
+      ["in between", "clean"],
+      ["and more", "clean"],
+    ]);
+    expect(new Set(texts.map(({ path }) => path)).size).toBe(4);
+  });
+
+  it("goes by the same path when others aren't drawn", async () => {
+    const last = async (style: CSSProperties) =>
+      (
+        await check([
+          <div key="a" style={style}>
+            First
+          </div>,
+          <div key="b">Last</div>,
+        ])
+      ).at(-1)!;
+    const { path } = await last({});
+    expect(await last({ opacity: 0 })).toMatchObject({ path, text: "Last" });
+  });
+
+  it.each<[string, ReactElement]>([
+    [
+      "is in a box that is absolutely positioned",
+      <div key="" style={{ width: 100 }}>
+        <div style={{ position: "absolute", left: 60, ...NOWRAP }}>
+          A badge that sticks out
+        </div>
+      </div>,
+    ],
+    [
+      "is in a box that is transformed",
+      <div key="" style={{ width: 60 }}>
+        <div style={{ transform: "translateX(40px)" }}>Moved</div>
+      </div>,
+    ],
+    [
+      "is in a box that is translated",
+      <div key="" style={{ width: 60 }}>
+        <div style={{ translate: "40px" }}>Moved</div>
+      </div>,
+    ],
+    [
+      "is in a box that is offset",
+      <div key="" style={{ padding: 24 }}>
+        <div style={{ position: "relative", top: -20 }}>Nudged</div>
+      </div>,
+    ],
+    [
+      "is in a box with a negative margin",
+      <div key="" style={{ padding: 24 }}>
+        <div style={{ margin: -24 }}>Full bleed</div>
+      </div>,
+    ],
+    [
+      "has a line that is higher than its box",
+      <div key="" style={{ lineHeight: 1.6, height: 26, ...HIDDEN }}>
+        Pill
+      </div>,
+    ],
+    [
+      "has a line that is lower than its letters",
+      <div key="" style={{ lineHeight: 0.8 }}>
+        Tight
+      </div>,
+    ],
+    [
+      "is trimmed to its letters",
+      <div key="" style={{ textBox: "trim-both cap alphabetic" }}>
+        <div>
+          Trimmed <b>Page</b>
+        </div>
+      </div>,
+    ],
+    [
+      "is trimmed in a box that is as high",
+      <div key="" style={{ height: 38, textBox: "trim-both cap alphabetic" }}>
+        Two lines
+        <br />
+        in a high enough page
+      </div>,
+    ],
+    [
+      "is cut short with an ellipsis",
+      <div
+        key=""
+        style={{ width: 80, textOverflow: "ellipsis", ...NOWRAP, ...HIDDEN }}
+      >
+        A sentence too long for its box
+      </div>,
+    ],
+    [
+      "is clamped",
+      <div
+        key=""
+        style={{
+          width: 80,
+          display: "-webkit-box",
+          WebkitBoxOrient: "vertical",
+          WebkitLineClamp: 2,
+          ...HIDDEN,
+        }}
+      >
+        A sentence too long for its two lines
+      </div>,
+    ],
+    [
+      "is the marker of a list item, beside it",
+      <ul key="" style={{ margin: 0 }}>
+        <li />
+      </ul>,
+    ],
+    [
+      "has a wavy line under it",
+      <div key="" style={{ textDecoration: "underline wavy" }}>
+        Wavy
+      </div>,
+    ],
+    [
+      "only has spaces outside",
+      <div key="" style={{ width: 52, ...HIDDEN }}>
+        <div style={{ whiteSpace: "pre" }}>{"Hello \t  "}</div>
+      </div>,
+    ],
+  ])("is clean when it %s", async (_, element) => {
+    expect(await problemOf(element)).toBe("clean");
+  });
+});
+
+describe("a text that sticks out", () => {
+  it.each<[string, string, ReactElement]>([
+    [
+      "problem overflow right",
+      "of the element it is in",
+      <div key="" style={{ width: 100 }}>
+        Supercalifragilistic
+      </div>,
+    ],
+    [
+      "problem overflow bottom",
+      "of an element further out",
+      <div key="" style={{ height: 40 }}>
+        <div>
+          <div>A paragraph that wraps over a few lines in its card</div>
+        </div>
+      </div>,
+    ],
+    [
+      "problem overflow right",
+      "of a box, with an inset that does nothing",
+      <div key="" style={{ width: 60 }}>
+        <div style={{ position: "relative", top: 0, left: "0%", ...NOWRAP }}>
+          A label too long
+        </div>
+      </div>,
+    ],
+    [
+      "problem off-frame right",
+      "of the canvas",
+      <div key="" style={{ position: "absolute", left: 250, ...NOWRAP }}>
+        Hello world
+      </div>,
+    ],
+    [
+      "problem off-frame right",
+      "of the canvas after a transform",
+      <div key="" style={{ transform: "translateX(270px)" }}>
+        Moved
+      </div>,
+    ],
+    [
+      "hidden off-frame right",
+      "of the canvas altogether",
+      <div key="" style={{ position: "absolute", left: 400 }}>
+        Later
+      </div>,
+    ],
+    [
+      "problem clipped right",
+      "of a box that cuts it off",
+      <div key="" style={{ width: 60, ...HIDDEN }}>
+        <div style={NOWRAP}>Hello world</div>
+      </div>,
+    ],
+    [
+      "problem clipped bottom",
+      "of a box that cuts it off, and of others there",
+      <div key="" style={{ height: 40, ...HIDDEN }}>
+        <div style={{ width: 80, height: 30 }}>
+          A few words that wrap onto several lines
+        </div>
+      </div>,
+    ],
+    [
+      "problem clipped right",
+      "of a box with padding that cuts it off",
+      <div key="" style={{ width: 80, padding: 8, ...HIDDEN }}>
+        <span style={NOWRAP}>A label far too long</span>
+      </div>,
+    ],
+    [
+      "hidden clipped bottom",
+      "of a box that cuts it off altogether",
+      <div key="" style={{ height: 20, ...HIDDEN }}>
+        <div style={{ marginTop: 40 }}>Below</div>
+      </div>,
+    ],
+    [
+      "problem clipped right",
+      "under its underline",
+      <div key="" style={{ width: 52, ...HIDDEN }}>
+        <div style={{ whiteSpace: "pre", textDecoration: "underline" }}>
+          {"Hello    "}
+        </div>
+      </div>,
+    ],
+  ])("is a %s when it does so %s", async (problem, _, element) => {
+    expect(await problemOf(element)).toBe(problem);
+  });
+
+  it("isn't cut off by a box that it isn't in", async () => {
+    const problem = await problemOf(
+      <div style={{ width: 60, height: 40, ...HIDDEN }}>
+        <div style={{ position: "absolute", left: 100 }}>Free</div>
+      </div>,
+    );
+    expect(problem).toBe("clean");
+  });
+
+  it("does so by pixels of layout, however large it is drawn", async () => {
+    const label = (
+      <div style={{ position: "absolute", left: 250, ...NOWRAP }}>
+        Hello world
+      </div>
+    );
+    const px = Math.round(250 + widthOf("Hello world") - 300);
+    for (const scale of [1, 2]) {
+      const [text] = await check(label, { scale });
+      expect(text!.problems).toEqual([
+        { kind: "off-frame", edge: "right", px },
+      ]);
+    }
+  });
+
+  it("may do so by what rounds to a pixel", async () => {
+    const past = (px: number) => {
+      const transform = `translateX(${300 - widthOf("LABEL") + px}px)`;
+      const style = { position: "absolute", transform, ...NOWRAP } as const;
+      return problemOf(<div style={style}>LABEL</div>);
+    };
+    expect(await past(1.4)).toBe("clean");
+    expect(await past(1.6)).toBe("problem off-frame right");
+    expect(await past(widthOf("LABEL") - 1.5)).toBe("problem off-frame right");
+    expect(await past(widthOf("LABEL") - 1)).toBe("hidden off-frame right");
+  });
+
+  it("doesn't do so with the spacing after its last letter", async () => {
+    const width = widthOf("LABEL", 12);
+    const inBox = (width: number, style?: CSSProperties) =>
+      check(
+        <div style={{ width }}>
+          <div style={{ letterSpacing: 12, ...style }}>LABEL</div>
+        </div>,
+      );
+    expect((await inBox(width - 10))[0]!.status).toBe("clean");
+    expect((await inBox(width - 16))[0]!.problems).toEqual([
+      { kind: "overflow", edge: "right", px: 4 },
+    ]);
+    const underlined = { textDecoration: "underline" };
+    expect((await inBox(width - 10, underlined))[0]!.problems).toEqual([
+      { kind: "overflow", edge: "right", px: 10 },
+    ]);
+  });
+
+  it("does so with a negative spacing only where it is cut off", async () => {
+    const box = { letterSpacing: -8, width: widthOf("LABEL", -8), ...NOWRAP };
+    expect(await problemOf(<div style={box}>LABEL</div>)).toBe("clean");
+    const [text] = await check(<div style={{ ...box, ...HIDDEN }}>LABEL</div>);
+    expect(text!.problems).toEqual([{ kind: "clipped", edge: "right", px: 8 }]);
+  });
+});
+
+describe("a text of emoji or in a gradient", () => {
+  it.each<[string, CSSProperties]>([
+    ["a small line height", { lineHeight: 1 }],
+    ["trimmed lines", { textBox: "trim-both cap alphabetic" }],
+  ])("isn't too high when it is an emoji, with %s", async (_, style) => {
+    const text = <div style={{ fontSize: 60, ...style }}>Day 🎉</div>;
+    expect(await problemOf(text)).toBe("clean");
+  });
+
+  it("is checked when a gradient fills it", async () => {
+    const filled = {
+      backgroundImage: "linear-gradient(red, blue)",
+      backgroundClip: "text",
+      color: "transparent",
+    };
+    const text = (
+      <div style={{ width: 40, ...NOWRAP, ...filled }}>Too long</div>
+    );
+    expect(await problemOf(text)).toBe("problem overflow right");
+  });
+});
+
+describe("a text that isn't there", () => {
+  it.each<[string, CSSProperties]>([
+    ["scaled to nothing", { transform: "scale(0)" }],
+    ["faded to nothing", { opacity: Math.cos(Math.PI / 2) }],
+    ["not displayed", { display: "none" }],
+    ["not visible", { visibility: "hidden" }],
+  ])("isn't checked when it is %s", async (_, style) => {
+    const past = { position: "absolute", left: 280, ...NOWRAP } as const;
+    const text = (style?: CSSProperties) =>
+      check(
+        <div style={style}>
+          <div style={past}>Gone</div>
+        </div>,
+      );
+    expect(await text({ opacity: 0.01 })).toHaveLength(1);
+    expect(await text(style)).toEqual([]);
+  });
+});
+
+describe("text-overflow: clip", () => {
+  const CLIP = { textOverflow: "clip" } as const;
+
+  it("lets a box cut off what is in it, or all of it", async () => {
+    const texts = await check(
+      <div style={{ display: "flex", width: 60, ...HIDDEN, ...CLIP }}>
+        <div style={{ flexShrink: 0 }}>Marquee text</div>
+        <div style={{ flexShrink: 0 }}>Never shown</div>
+      </div>,
+    );
+    expect(texts.map(({ text, status }) => [text, status])).toEqual([
+      ["Marquee text", "clean"],
+    ]);
+  });
+
+  it("lets a text go through the padding of the box that cuts it off", async () => {
+    const box = { width: 120, padding: 10, ...HIDDEN, ...CLIP, ...NOWRAP };
+    const problem = await problemOf(
+      <div style={box}>
+        <div>A ticker running past its mask</div>
+      </div>,
+    );
+    expect(problem).toBe("clean");
+  });
+
+  it("lets the canvas cut a text off, that it has to be said of", async () => {
+    const word = (style?: CSSProperties) =>
+      problemOf(
+        <div style={{ padding: 20, ...style }}>
+          <div style={{ fontSize: 60, ...NOWRAP }}>BLEEDING WORD</div>
+        </div>,
+      );
+    expect(await word(CLIP)).toBe("clean");
+    expect(await word()).toBe("problem overflow right");
+    expect(await word({ textOverflow: "ellipsis" })).toBe(
+      "problem overflow right",
+    );
+  });
+
+  it("can be taken back further in", async () => {
+    const problem = await problemOf(
+      <div style={{ width: 60, ...HIDDEN, ...CLIP }}>
+        <div style={{ textOverflow: "ellipsis", ...NOWRAP }}>Hello world</div>
+      </div>,
+    );
+    expect(problem).toBe("problem clipped right");
+  });
+
+  it("lets no text stick out where nothing cuts it off", async () => {
+    const inBox = (width: number) =>
+      problemOf(
+        <div style={{ width, ...HIDDEN, ...CLIP }}>
+          <div style={{ width: 40, ...NOWRAP }}>Spills out</div>
+        </div>,
+      );
+    expect(await inBox(300)).toBe("problem overflow right");
+    // Cut off by half a pixel is not at all.
+    expect(await inBox(widthOf("Spills out") - 0.5)).toBe(
+      "problem overflow right",
+    );
+  });
+});

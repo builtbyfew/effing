@@ -25,7 +25,7 @@ export async function runner({
 }: RunnerArgs<SimpleSlideshowCoverProps>): ImageRunnerReturn {
   const fonts = await loadFonts([interSemiBold]);
 
-  const canvas = createCanvas(width, height);
+  const canvas = createCanvas(width, height, { fonts });
   const ctx = canvas.getContext("2d");
   await renderReactElement(
     ctx,
@@ -46,7 +46,6 @@ export async function runner({
         cursorShown={false}
       />
     </div>,
-    { fonts },
   );
 
   return canvas.encode("jpeg");

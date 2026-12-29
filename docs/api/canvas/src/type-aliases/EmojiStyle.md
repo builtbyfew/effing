@@ -8,6 +8,6 @@
 
 > **EmojiStyle** = `"twemoji"` \| `"openmoji"` \| `"blobmoji"` \| `"noto"` \| `"fluent"` \| `"fluentFlat"`
 
-Defined in: [canvas/src/jsx/emoji.ts:10](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/emoji.ts#L10)
+Defined in: [canvas/src/jsx/emoji.ts:2](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/emoji.ts#L2)
 
-Emoji style options for rendering
+Who drew the emoji.

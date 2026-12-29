@@ -260,7 +260,7 @@ function frameFindings(formats: Set<string>): Finding[] {
   if (known[0] === "PNG") {
     return [
       warning(
-        `frames are PNG, which takes 8–20× longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster`,
+        `frames are PNG, which takes several times longer to encode than QOI; encode them as "qoi" (or "jpeg" for photos) to render faster`,
       ),
     ];
   }

@@ -6,9 +6,11 @@
 
 # Function: createCanvas()
 
-> **createCanvas**(`width`, `height`): `Canvas`
+> **createCanvas**(`width`, `height`, `options?`): [`Canvas`](../interfaces/Canvas.md)
 
-Defined in: [canvas/src/index.ts:40](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/index.ts#L40)
+Defined in: [canvas/src/canvas.ts:51](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L51)
+
+Creates a transparent canvas, its size in pixels.
 
 ## Parameters
 
@@ -20,6 +22,10 @@ Defined in: [canvas/src/index.ts:40](https://github.com/builtbyfew/effing/blob/m
 
 `number`
 
+### options?
+
+[`CanvasOptions`](../interfaces/CanvasOptions.md)
+
 ## Returns
 
-`Canvas`
+[`Canvas`](../interfaces/Canvas.md)

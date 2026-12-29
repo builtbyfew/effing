@@ -6,9 +6,7 @@
 
 # Interface: LoadImageOptions
 
-Defined in: [canvas/src/image.ts:8](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/image.ts#L8)
-
-Options for [loadImage](../functions/loadImage.md).
+Defined in: [canvas/src/image.ts:5](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/image.ts#L5)
 
 ## Properties
 
@@ -16,10 +14,6 @@ Options for [loadImage](../functions/loadImage.md).
 
 > `optional` **userAgent?**: `string`
 
-Defined in: [canvas/src/image.ts:16](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/image.ts#L16)
+Defined in: [canvas/src/image.ts:7](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/image.ts#L7)
 
-User-Agent header sent on remote (http/https) fetches. Matches the
-`userAgent` option of `renderReactElement`, so `loadImage(url)` and an
-`<img src={url}>` behave identically. An empty string is sent as an
-explicit empty header; values with CR/LF cause fetch to throw `TypeError`.
-Ignored for non-remote sources (paths, Buffers, data URIs).
+The User-Agent to ask a server for the image with.

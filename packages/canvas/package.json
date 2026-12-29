@@ -1,7 +1,7 @@
 {
   "name": "@effing/canvas",
   "version": "0.51.0",
-  "description": "Low-level canvas rendering for JSX and Lottie using @effing/skia (Skia)",
+  "description": "Server-side canvas that draws JSX and CSS as Chrome does",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/builtbyfew/effing.git",
@@ -15,60 +15,45 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "MIGRATING.md"
   ],
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:comparison": "vitest run comparison/",
-    "bench": "tsx benchmark/bench.tsx",
-    "comparison:chrome": "tsx comparison/chrome/generate.tsx"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src",
+    "test": "vitest run --exclude '**/*.integration.test.*'",
+    "test:integration": "vitest run integration",
+    "chrome:install": "pnpm dlx @puppeteer/browsers@3.3.3 install chrome-headless-shell@156.0.8078.4 --path node_modules/.cache/chrome",
+    "chrome:references": "tsx chrome-suite/references.ts",
+    "chrome:score": "tsx chrome-suite/score.ts --report=chrome-suite/report"
   },
   "dependencies": {
-    "@effing/skia": "1.2.1-effing.3",
-    "css-background-parser": "^0.1.0",
-    "css-box-shadow": "^1.0.0-3",
-    "css-gradient-parser": "^0.0.17",
-    "css-to-react-native": "^3.0.0",
-    "parse-css-color": "^0.2.1",
-    "postcss-value-parser": "^4.2.0",
-    "yoga-layout": "^3.2.1"
+    "@effing/canvas-native": "workspace:*"
   },
   "devDependencies": {
-    "@effing/tween": "workspace:*",
-    "@resvg/resvg-js": "^2.6.2",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "mitata": "^1.0.34",
-    "pixelmatch": "^6.0.0",
     "playwright-core": "^1.63.0",
     "pngjs": "^7.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "satori": "^0.24.1",
     "tsup": "catalog:",
     "tsx": "^4.0.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "csstype": ">=3.2.0",
     "react": "^18.0.0 || ^19.0.0"
   },
-  "peerDependenciesMeta": {
-    "csstype": {
-      "optional": true
-    },
-    "react": {
-      "optional": true
-    }
+  "engines": {
+    "node": ">=22"
   },
   "keywords": [
     "canvas",
     "skia",
     "jsx",
-    "lottie",
+    "css",
     "render",
     "png"
   ],

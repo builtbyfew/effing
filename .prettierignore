@@ -4,10 +4,10 @@ docs/api/**
 pnpm-lock.yaml
 
 # Written by chrome:references
-packages/canvas-next/chrome-suite/references/**
+packages/canvas/chrome-suite/references/**
 
 # Written by native/compile.mts
-packages/canvas-next/native/index.js
-packages/canvas-next/native/index.d.ts
-packages/canvas-next/native/target/
-packages/canvas-next/native/third-party/
+packages/canvas/native/index.js
+packages/canvas/native/index.d.ts
+packages/canvas/native/target/
+packages/canvas/native/third-party/

@@ -1,0 +1,184 @@
+//! JSX, from the elements that JavaScript sends to a document that is ready to paint.
+
+mod check;
+mod elements;
+
+pub use self::check::CheckedText;
+
+use std::sync::Arc;
+
+use napi::Result;
+use napi_derive::napi;
+use takumi_core::{
+    layout::{node::Node, tree::RenderNode},
+    paint_tree::{NodeKind, PaintNode, PaintTree, TextRun, paint_render_tree},
+    viewport::Viewport,
+};
+
+use crate::{
+    error,
+    fonts::{Fonts, whole_pixels},
+    image::{Image, Pictures},
+    paint::{matrix, run_matrix, run_start, unknown_filter},
+    skia::{Point, Rect},
+    styled::{Needed, Supplies},
+};
+
+/// Elements in a box of a given size. First it says which pictures it needs, and once it has been
+/// given those it can be laid out and drawn.
+#[napi]
+pub struct Scene {
+    node: Node,
+    viewport: Viewport,
+    fonts: Fonts,
+    pictures: Pictures,
+    /// The emoji among the keys of `pictures`.
+    emoji: Vec<Arc<str>>,
+    needed: Needed,
+    /// The elements with their styles, until a picture is added that could change them.
+    styled: Option<RenderNode>,
+    laid_out: Option<PaintTree>,
+}
+
+/// Where layout put something, in pixels from the top left of the scene.
+#[napi(object)]
+pub struct LaidOutBox {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    /// Of a line of text, or of the part of it that is in one element.
+    pub text: Option<String>,
+}
+
+#[napi]
+impl Scene {
+    /// Fails when something in the elements can't be drawn: a style or a character that no font
+    /// has, say.
+    #[napi(constructor)]
+    pub fn new(elements: String, width: f64, height: f64, fonts: &Fonts) -> Result<Self> {
+        let mut scene = Self {
+            node: elements::read(&elements)?,
+            viewport: whole_pixels(Point::new(width as f32, height as f32)),
+            fonts: fonts.clone(),
+            pictures: Pictures::new(),
+            emoji: Vec::new(),
+            needed: Needed::default(),
+            styled: None,
+            laid_out: None,
+        };
+        let (styled, needed) = scene.style()?;
+
+        scene.needed = needed;
+        scene.styled = Some(styled);
+        Ok(scene)
+    }
+
+    /// The URLs of the pictures it needs, `data:` URLs included.
+    #[napi(getter)]
+    pub fn needed_pictures(&self) -> Vec<&str> {
+        self.needed.pictures.iter().map(String::as_str).collect()
+    }
+
+    /// The emoji that no font has as one, which are drawn as pictures too.
+    #[napi(getter)]
+    pub fn needed_emoji(&self) -> Vec<&str> {
+        self.needed.emoji.iter().map(String::as_str).collect()
+    }
+
+    #[napi]
+    pub fn add_picture(&mut self, url: String, image: &Image) {
+        self.pictures.insert(url.into(), image.picture.clone());
+        self.styled = None;
+    }
+
+    #[napi]
+    pub fn add_emoji(&mut self, emoji: String, image: &Image) {
+        let emoji: Arc<str> = emoji.into();
+        self.pictures.insert(emoji.clone(), image.picture.clone());
+        self.emoji.push(emoji);
+        self.styled = None;
+    }
+
+    #[napi]
+    pub fn lay_out(&mut self) -> Result<()> {
+        let styled = match self.styled.take() {
+            Some(styled) => styled,
+            None => {
+                // What was behind an emoji shows only now, or is in an SVG.
+                let (styled, needed) = self.style()?;
+                self.needed = needed;
+                styled
+            }
+        };
+        self.needed.no_emoji()?;
+        let tree = paint_render_tree(styled, self.viewport).map_err(error)?;
+
+        if let Some(filter) = unknown_filter(&tree) {
+            return Err(error(format!("There is no filter {filter}")));
+        }
+        self.laid_out = Some(tree);
+        Ok(())
+    }
+
+    /// Every box and piece of text, in the order they are drawn in.
+    #[napi]
+    pub fn boxes(&self) -> Result<Vec<LaidOutBox>> {
+        Ok(self.document()?.0.document.nodes.iter().flat_map(LaidOutBox::of).collect())
+    }
+}
+
+impl Scene {
+    fn style(&self) -> Result<(RenderNode, Needed)> {
+        let Self { fonts, pictures, emoji, .. } = self;
+        Supplies { fonts, pictures, emoji }.style(self.node.clone(), self.viewport)
+    }
+
+    /// What to paint, once it is laid out.
+    pub fn document(&self) -> Result<(&PaintTree, &Pictures)> {
+        let tree = self.laid_out.as_ref().ok_or_else(|| error("The scene isn't laid out yet"))?;
+        Ok((tree, &self.pictures))
+    }
+}
+
+impl LaidOutBox {
+    /// The box of an element, or the lines of a text.
+    fn of(node: &PaintNode) -> Vec<Self> {
+        let at = |bounds: Rect, text: Option<String>| {
+            let bounds = matrix(&node.transform).map_rect(&bounds);
+            Self {
+                x: bounds.left.into(),
+                y: bounds.top.into(),
+                width: bounds.width().into(),
+                height: bounds.height().into(),
+                text,
+            }
+        };
+
+        match &node.kind {
+            NodeKind::Text { runs, .. } => runs
+                .chunk_by(goes_on)
+                .map(|line| {
+                    let bounds = line.iter().map(bounds).fold(Rect::NOTHING, Rect::union);
+                    at(bounds, Some(line.iter().map(|run| run.text.as_str()).collect()))
+                })
+                .collect(),
+            _ => vec![at(Rect::sized(0.0, 0.0, node.width, node.height), None)],
+        }
+    }
+}
+
+/// Whether a run is only another one because its font is, or the direction it is read in.
+fn goes_on(run: &TextRun, next: &TextRun) -> bool {
+    let touch = |left: &TextRun, right: &TextRun| (left.x + left.width - right.x).abs() < 0.1;
+    run.line == next.line && run.element == next.element && (touch(run, next) || touch(next, run))
+}
+
+/// From the ascent to the descent of its font, which Chrome has in whole pixels, where it is laid
+/// out rather than drawn.
+fn bounds(run: &TextRun) -> Rect {
+    let (ascent, descent) = (run.ascent.round(), run.descent.round());
+    let start = run_start(run);
+    let drawn = Rect::sized(start.x, start.y - ascent, run.width, ascent + descent);
+    run_matrix(run).map_rect(&drawn).offset(Point::new(0.0, -run.snap))
+}

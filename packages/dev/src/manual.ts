@@ -211,14 +211,12 @@ Each variant gets previewed and rendered like \`previewProps\` (\`?variant=<name
 
   sections.push(`## Text
 
-Text is easiest to render with JSX: \`renderReactElement\` wraps and aligns it, sizes the box around it, and gives you CSS that \`ctx.fillText\` has no equivalent for. For a pill, badge or button, \`textBox: "trim-both cap alphabetic"\` trims the line box to the cap height and the baseline, so the padding sits evenly around the letters:
+Text is easiest to draw with JSX: \`renderReactElement\` wraps and aligns it, sizes the box around it, and gives you CSS that \`ctx.fillText\` has no equivalent for. For a pill, badge or button, \`textBox: "trim-both cap alphabetic"\` trims the line box to the cap height and the baseline, so the padding sits evenly around the letters:
 
 \`\`\`tsx
 <div
   style={{
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
+    width: "fit-content",
     textBox: "trim-both cap alphabetic",
     borderRadius: 999,
     padding: "16px 24px",
@@ -228,29 +226,26 @@ Text is easiest to render with JSX: \`renderReactElement\` wraps and aligns it, 
 >
   House 02
 </div>
-\`\`\``);
+\`\`\`
+
+As in Chrome, it trims the element whose lines they are and does nothing on a flex box, so give a text in one an element of its own.`);
 
   sections.push(`## Fonts
 
-\`renderReactElement\` doesn't ship fonts — pass them via \`options.fonts: FontData[]\` whenever you render text. The shape:
+A canvas has no fonts but the ones it's given, so that it draws the same on every machine. Load them with \`loadFonts\` and pass them to every \`createCanvas\`:
 
 \`\`\`ts
-import type { FontData } from "@effing/canvas";
+import { createCanvas, loadFonts } from "@effing/canvas";
 
-const fonts: FontData[] = [
-  {
-    name: "Inter",
-    data: await fetch("https://fonts.gstatic.com/s/inter/.../Inter-Bold.ttf")
-      .then((r) => r.arrayBuffer()),
-    weight: 700,
-    style: "normal",
-  },
-];
+const fonts = await loadFonts([
+  { family: "Inter", src: "https://fonts.gstatic.com/s/inter/.../Inter-Bold.ttf" },
+]);
+const canvas = createCanvas(width, height, { fonts });
 \`\`\`
 
-Match \`name\`/\`weight\`/\`style\` against your CSS — loading weight 700 but leaving \`fontWeight\` off your CSS leaves the default weight 400 unmatched, and text falls back to a system font. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
+A font has what an \`@font-face\` rule has: \`family\` and \`src\` (a URL, a path or bytes of a TTF, OTF, WOFF or WOFF2 file), and optionally \`weight\`, \`style\` and \`unicodeRange\`, which the file itself answers for when they're left out. \`fontFamily\`, \`fontWeight\` and \`fontStyle\` pick from them as in a browser; text that names no family gets the first. A family that wasn't loaded or a character that no font has is an error, not a fallback. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
 
-Most projects wrap font loading in a small helper module to keep \`FontData\` boilerplate out of every fn${guideFile ? ` — \`${guideFile}\` may describe yours` : ""}.`);
+Most projects wrap font loading in a small helper module, to load each font only once and keep its URL out of every fn${guideFile ? ` — \`${guideFile}\` may describe yours` : ""}.`);
 
   sections.push(`## Preview pages
 
@@ -339,7 +334,7 @@ Your project may wrap these as \`package.json\` scripts under shorter names — 
 Each \`@effing/*\` package ships a README at \`node_modules/@effing/<name>/README.md\`. The most useful when working on a fn:
 
 - \`@effing/effie\` — full Effie format spec (layer types, transitions, effects, source \`#refs\`, backgrounds, motion, validation).
-- \`@effing/canvas\` — supported CSS subset for \`renderReactElement\`, plus image and Lottie helpers.
+- \`@effing/canvas\` — what \`renderReactElement\` and the 2D context can do, fonts, emoji and 3D; its \`MIGRATING.md\` is for fns written for 0.51 or earlier.
 - \`@effing/fn\` — runner contract and \`fnUrl\` semantics.
 - \`@effing/tween\` — easing functions and \`tween\` interval shape.
 - \`@effing/annie\` — TAR frame format, if you need to consume an annie stream directly.
@@ -388,7 +383,7 @@ export async function runner({
   props: { text },
   bounds: { width, height },
 }: RunnerArgs<MyCoverProps>): ImageRunnerReturn {
-  const canvas = createCanvas(width, height);
+  const canvas = createCanvas(width, height, { fonts }); // see "Fonts"
   const ctx = canvas.getContext("2d");
 
   await renderReactElement(
@@ -405,15 +400,14 @@ export async function runner({
     >
       {text}
     </div>,
-    { fonts: [] /* see "Fonts" — pass FontData[] to render text */ },
   );
   return canvas.encode("jpeg");
 }
 \`\`\`
 
-\`renderReactElement\` lays out a React element with CSS flexbox and rasterizes onto the canvas — JSX in, image bytes out. \`@effing/canvas\` is satori-like, but a separate implementation with its own feature set — don't assume satori-only props or features carry over. It supports a subset of CSS; \`node_modules/@effing/canvas/README.md\` documents the subset in detail. Use JSX for high-level things like labels or badges, and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics.
+\`renderReactElement\` draws JSX with inline styles onto the canvas, laid out and painted as Chrome does, without a browser. So write the CSS you'd write for Chrome, with its defaults: a \`<div>\` is a block and not a flex box, and padding comes on top of \`width\` unless \`boxSizing\` is \`"border-box"\`. A style or value that doesn't exist, a missing font and an image that doesn't load are errors that say what's wrong. Use JSX for high-level things like labels or badges, and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics.
 
-Encode as \`"jpeg"\` for photo-heavy stills, \`"png"\` when you need transparency or crisp text on solid backgrounds. \`"qoi"\` is lossless with alpha like PNG and much faster to encode, but its files are larger and browsers can't display it, so use it for a still only when FFS is its sole consumer (a layer source) — never for an effie's \`cover\` or an image a page shows.
+Encode as \`"jpeg"\` for photo-heavy stills, \`"png"\` when you need transparency or crisp text on solid backgrounds. \`"qoi"\` is lossless with alpha like PNG and much faster to encode, but browsers can't display it, so use it for a still only when FFS is its sole consumer (a layer source) — never for an effie's \`cover\` or an image a page shows.
 
 Endpoints:
 
@@ -451,7 +445,7 @@ export async function* runner({
 }: RunnerArgs<MyAnimationProps>): AnnieRunnerReturn {
   yield* tween(frameCount, async ({ lower: p }) => {
     const scale = 1 + 0.3 * easeOutQuad(p);
-    const canvas = createCanvas(width, height);
+    const canvas = createCanvas(width, height, { fonts }); // see "Fonts"
     const ctx = canvas.getContext("2d");
 
     await renderReactElement(
@@ -469,22 +463,21 @@ export async function* runner({
       >
         {text}
       </div>,
-      { fonts: [] /* see "Fonts" */ },
     );
     return canvas.encode("png");
   });
 }
 \`\`\`
 
-The runner is an async generator that yields one encoded frame at a time. \`tween(count, callback)\` calls the callback \`count\` times — once per frame — and yields whatever buffer it returns. The callback receives \`{ lower, upper }\` — the start and end positions of the frame in the \`[0, 1]\` timeline. For the first frame \`lower\` is \`0\`; for the last \`upper\` is \`1\`. Pass \`lower: p\` to sample at the frame's start, or \`upper: p\` to sample at its end. FFS holds the last frame until the layer ends, and \`lower\` never reaches \`1\`: sample \`upper\` when a move must finish, such as text that slides out of view. Texts are told apart by their place in the element tree: hide an element with \`display: none\` rather than unmount it (\`{show && …}\`) when text after it moves out of view. \`@effing/tween\` exports the standard Penner easing functions (\`easeOutQuad\`, \`easeInOutCubic\`, …) for non-linear motion.
+The runner is an async generator that yields one encoded frame at a time. \`tween(count, callback)\` calls the callback \`count\` times — once per frame — and yields whatever buffer it returns. The callback receives \`{ lower, upper }\` — the start and end positions of the frame in the \`[0, 1]\` timeline. For the first frame \`lower\` is \`0\`; for the last \`upper\` is \`1\`. Pass \`lower: p\` to sample at the frame's start, or \`upper: p\` to sample at its end. FFS holds the last frame until the layer ends, and \`lower\` never reaches \`1\`: sample \`upper\` when a move must finish, such as text that slides out of view. Texts are told apart by their place in the element tree: hide an element with \`visibility: hidden\` rather than unmount it (\`{show && …}\`) when text after it moves out of view. \`@effing/tween\` exports the standard Penner easing functions (\`easeOutQuad\`, \`easeInOutCubic\`, …) for non-linear motion.
 
 Multi-phase animations chain \`yield* tween(...)\` blocks back-to-back — one tween per phase, e.g. a typing phase followed by a blinking-cursor phase in a typewriter animation.
 
-Pick the frame format by content, one format per annie: frames may vary in size and alpha, but FFS can't render an annie that mixes PNG, JPEG and QOI frames (the frames in other formats silently fail to decode). FFS renders all three about equally fast; what differs is encode time in the runner, and the bytes that travel to FFS and sit in its cache. Measured for a 150-frame 1080×1920 annie with \`tween\`'s default concurrency:
+Pick the frame format by content, one format per annie: frames may vary in size and alpha, but FFS can't render an annie that mixes PNG, JPEG and QOI frames (the frames in other formats silently fail to decode). FFS renders all three about equally fast; what differs is encode time in the runner, and the bytes that travel to FFS and sit in its cache. So pick:
 
-- \`"qoi"\` for text, shapes and transparency: lossless with alpha like PNG, but 8–20× faster to encode, at ~1.5–3× PNG's size for such frames (more the emptier the frame: QOI compresses large transparent areas less well). Text on transparency: QOI 0.1 s and 8.6 MB, PNG 0.9 s and 4.1 MB (0.7 s vs 5.6 s with one frame in flight, as on a small instance).
-- \`"jpeg"\` for photo-heavy frames: PNG and QOI make photo frames about 6–10× larger, and QOI encodes them no faster than JPEG. A photo zoom: JPEG 0.8 s and 51 MB, QOI 0.9 s and 363 MB, PNG 6.8 s and 302 MB.
-- \`"png"\` when bytes matter more than encode time, e.g. a short annie on a slow link to FFS.
+- \`"qoi"\` for text, shapes and transparency: lossless with alpha like PNG and about as large for such frames, but about 6× faster to encode.
+- \`"jpeg"\` for photo-heavy frames: PNG and QOI make them about 8–10× larger (a 150-frame photo zoom at 1080×1920: JPEG 43 MB, PNG 361 MB, QOI 430 MB).
+- \`"png"\` when something that can't read QOI has to use the frames.
 
 ### Load images once, outside the tween
 
@@ -496,7 +489,7 @@ The simplest fix keeps the React tree as-is: create one cache outside the tween 
 const imageCache = new Map(); // outside the tween
 yield* tween(frameCount, async ({ lower: p }) => {
   // ...
-  await renderReactElement(ctx, <Frame p={p} />, { fonts, imageCache });
+  await renderReactElement(ctx, <Frame p={p} />, { imageCache });
   // ...
 });
 \`\`\`
@@ -521,7 +514,7 @@ export async function* runner({
     // Per frame: a fresh canvas (cheap — tween runs callbacks concurrently,
     // so never share one across frames), then raw canvas ops for the photo,
     // e.g. a slow zoom...
-    const canvas = createCanvas(width, height);
+    const canvas = createCanvas(width, height, { fonts }); // see "Fonts"
     const ctx = canvas.getContext("2d");
     const z = 1 + 0.05 * p;
     ctx.drawImage(photo, 0, 0, width * z, height * z);
@@ -534,18 +527,17 @@ export async function* runner({
           {caption}
         </div>
       </div>,
-      { fonts: [] /* see "Fonts" */ },
     );
     return canvas.encode("jpeg");
   });
 }
 \`\`\`
 
-In either pattern, never hoist the *canvas* out of the tween. \`tween\` runs frame callbacks concurrently (default concurrency: \`os.availableParallelism()\`), so a canvas or \`ctx\` shared across frames is a race: while one callback is suspended awaiting \`renderReactElement\` or \`encode\`, another frame's callback draws into the same canvas and clobbers its pixels. Create the canvas inside the callback — that's cheap; the expensive part is the fetch + decode. What *is* safe to share across concurrent frames: decoded \`Image\`s and \`FontData\` (read-only), and an \`imageCache\` (designed for concurrent use).
+In either pattern, never hoist the *canvas* out of the tween. \`tween\` runs frame callbacks concurrently (default concurrency: \`os.availableParallelism()\`), so a canvas or \`ctx\` shared across frames is a race: while one callback is suspended awaiting \`renderReactElement\` or \`encode\`, another frame's callback draws into the same canvas and clobbers its pixels. Create the canvas inside the callback — that's cheap; the expensive part is the fetch + decode. What *is* safe to share across concurrent frames: loaded images and fonts (read-only), and an \`imageCache\` (designed for concurrent use).
 
 Drawing order when mixing \`ctx\` and React: each pass paints on top of what's already on the canvas. \`ctx\` work done *before* \`renderReactElement\` sits underneath the React tree; work done *after* sits on top. Sandwich the React pass between two \`ctx\` passes when you need both.
 
-The same principle covers anything fetchable — fonts included. Fetch \`FontData\` once outside the tween (see "Fonts") and pass the same array to every per-frame call; anything that hits the network belongs outside the frame loop.
+The same principle covers anything fetchable — fonts included. Load fonts once outside the tween (see "Fonts") and give the same ones to every frame's canvas; anything that hits the network belongs outside the frame loop.
 
 Endpoints:
 

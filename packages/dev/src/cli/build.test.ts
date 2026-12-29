@@ -56,13 +56,13 @@ describe("unresolvableImports", () => {
     install(project, "@effing/canvas");
     const metafile = bundleImporting(
       ["@effing/canvas", true],
-      ["@effing/skia", true],
-      ["@effing/skia/extensions", true],
       ["@napi-rs/canvas", true],
+      ["left-pad", true],
+      ["left-pad/lib/index.js", true],
     );
     expect(unresolvableImports(metafile, outFile())).toEqual([
-      "@effing/skia",
       "@napi-rs/canvas",
+      "left-pad",
     ]);
   });
 

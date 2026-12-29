@@ -6,34 +6,22 @@
 
 # Function: loadImage()
 
-> **loadImage**(`source`, `options?`): `Promise`\<`Image`\>
+> **loadImage**(`source`, `__namedParameters?`): `Promise`\<[`Image`](../interfaces/Image.md)\>
 
-Defined in: [canvas/src/image.ts:34](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/image.ts#L34)
+Defined in: [canvas/src/image.ts:11](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/image.ts#L11)
 
-Load an image from a path, Buffer, data URI, or remote URL.
-
-Remote http/https URLs are fetched via global fetch() and passed to the
-native loader as bytes — the same path `<img>` sources take in
-`renderReactElement`. This keeps `loadImage(url)` and `<img src={url}>`
-consistent: both honor a global dispatcher / proxy (undici's
-setGlobalDispatcher) and the `userAgent` option. @effing/skia's own URL
-loader uses Node's raw http modules, which bypass any dispatcher, so it is
-only used for non-remote sources here.
-
-Note: @effing/skia's `maxRedirects` / `requestOptions` load options are
-intentionally not exposed — they only configure its built-in URL loader,
-which this wrapper bypasses. Control remote fetches via fetch/undici instead.
+Loads a PNG, JPEG, WebP or SVG image, from a URL, a path or its bytes.
 
 ## Parameters
 
 ### source
 
-`string` \| `ArrayBufferLike` \| `Buffer`\<`ArrayBufferLike`\> \| `Uint8Array`\<`ArrayBufferLike`\> \| `URL` \| `Image` \| `Readable`
+[`FileSource`](../type-aliases/FileSource.md)
 
-### options?
+### \_\_namedParameters?
 
-[`LoadImageOptions`](../interfaces/LoadImageOptions.md)
+[`LoadImageOptions`](../interfaces/LoadImageOptions.md) = `{}`
 
 ## Returns
 
-`Promise`\<`Image`\>
+`Promise`\<[`Image`](../interfaces/Image.md)\>

@@ -18,7 +18,7 @@ This project is configured with a `~/*` path alias pointing at `app/*` (see `tsc
 
 ## Fonts
 
-`app/fonts.ts` defines the project's font helpers — a small `loadFonts(fonts)` utility and a few Google Fonts ready to import:
+`app/fonts.ts` defines the project's font helpers — a small `loadFonts(fonts)` utility, whose result goes to `createCanvas`, and a few Google Fonts ready to import:
 
 ```ts
 import {
@@ -32,9 +32,10 @@ import {
 } from "~/fonts";
 
 const fonts = await loadFonts([interBold, robotoRegular]);
+const canvas = createCanvas(width, height, { fonts });
 ```
 
-To add another font, copy one of the existing exports in `app/fonts.ts` and point it at the relevant `https://fonts.gstatic.com/s/...ttf` URL. Fonts are fetched at runtime — never bundle them, since that limits where your fns can run. See `effing manual` → "Fonts" for the underlying `FontData` shape.
+To add another font, copy one of the existing exports in `app/fonts.ts` and point it at the relevant `https://fonts.gstatic.com/s/...ttf` URL. Fonts are fetched at runtime — never bundle them, since that limits where your fns can run. See `effing manual` → "Fonts" for what a font can have besides its family, URL and weight.
 
 ## Environment variables
 

@@ -43,18 +43,17 @@ export async function runBuild(options: BuildOptions = {}): Promise<void> {
     format: "esm",
     platform: "node",
     target: "node22",
-    // Inline everything except node built-ins and @effing/canvas. Its Skia
-    // backend is a native addon, whose `.node` binding a JS bundler can't
-    // embed, and the backend is a dependency of @effing/canvas, not of the
-    // project: only from inside @effing/canvas's own install can Node always
-    // find it (pnpm links nothing else into the project). So the bundle
-    // imports @effing/canvas, which the project lists, and Node resolves the
-    // backend from there. The backends themselves stay external too, for
-    // code that imports one directly. Using `packages: "external"` instead
-    // would keep workspace deps unbundled, and workspace packages that ship
-    // raw TypeScript (`"main": "src/index.ts"`) then crash node with
-    // ERR_UNKNOWN_FILE_EXTENSION ".ts" at runtime.
-    external: ["node:*", "@effing/canvas", "@effing/skia", "@napi-rs/canvas"],
+    // Inline everything except node built-ins and @effing/canvas, which draws
+    // with a native addon: a JS bundler can't embed its `.node` file. The addon
+    // is a dependency of @effing/canvas, not of the project, so only from
+    // inside @effing/canvas's own install can Node always find it (pnpm links
+    // nothing else into the project). So the bundle imports @effing/canvas,
+    // which the project lists, and Node resolves the addon from there.
+    // @napi-rs/canvas is one too, for projects that also draw with that. Using
+    // `packages: "external"` instead would keep workspace deps unbundled, and
+    // workspace packages that ship raw TypeScript (`"main": "src/index.ts"`)
+    // then crash node with ERR_UNKNOWN_FILE_EXTENSION ".ts" at runtime.
+    external: ["node:*", "@effing/canvas", "@napi-rs/canvas"],
     metafile: true,
     logLevel: "info",
     plugins: [effingFnsPlugin(resolved)],

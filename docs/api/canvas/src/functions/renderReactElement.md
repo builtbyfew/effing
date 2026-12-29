@@ -8,79 +8,37 @@
 
 > **renderReactElement**(`ctx`, `element`, `options?`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/jsx/index.ts:64](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/index.ts#L64)
+Defined in: [canvas/src/jsx/render.ts:30](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L30)
 
-Render a React element tree to a canvas context.
+Draws JSX on a canvas, laid out and painted as Chrome does.
 
-Width and height default to `ctx.canvas.width` / `ctx.canvas.height` but
-can be overridden via `options.width` and `options.height`. This is useful
-for HiDPI rendering where the canvas is larger than the logical layout size.
+It starts at the origin of `ctx`, and goes under everything that is set
+there: its matrix, which can turn it in 3D, clip, alpha, filter and shadow.
+Nothing is drawn when something in it can't be: a style that doesn't exist,
+a font that isn't there, an image that doesn't load.
 
 ## Parameters
 
 ### ctx
 
-`SKRSContext2D`
-
-Canvas 2D rendering context to draw into
+[`CanvasRenderingContext2D`](../interfaces/CanvasRenderingContext2D.md)
 
 ### element
 
 `ReactNode`
 
-React element tree to render
-
 ### options?
 
-[`RenderReactElementOptions`](../type-aliases/RenderReactElementOptions.md) = `{}`
-
-Rendering options (fonts, dimensions, debug mode)
+[`RenderOptions`](../interfaces/RenderOptions.md) = `{}`
 
 ## Returns
 
 `Promise`\<`void`\>
 
-## Examples
+## Example
 
 ```tsx
-import { createCanvas, renderReactElement } from "@effing/canvas";
-
-const canvas = createCanvas(1080, 1080);
-const ctx = canvas.getContext("2d");
-
-await renderReactElement(ctx, <MyComponent />, { fonts: [myFont] });
-
+const canvas = createCanvas(1080, 1080, { fonts });
+await renderReactElement(canvas.getContext("2d"), <Card />);
 const png = await canvas.encode("png");
-```
-
-**HiDPI rendering (2x)**
-
-```tsx
-const dpr = 2;
-const canvas = createCanvas(1080 * dpr, 1080 * dpr);
-const ctx = canvas.getContext("2d");
-ctx.scale(dpr, dpr);
-
-await renderReactElement(ctx, <MyComponent />, {
-  fonts: [myFont],
-  width: 1080,
-  height: 1080,
-});
-```
-
-**Custom User-Agent for remote image fetches**
-
-```tsx
-await renderReactElement(ctx, <MyComponent />, {
-  userAgent: "my-renderer/1.0",
-});
-```
-
-**Persistent image cache for repeated calls (e.g. per frame)**
-
-```tsx
-const imageCache: ImageCache = new Map();
-for (let frame = 0; frame < frameCount; frame++) {
-  await renderReactElement(ctx, <Frame n={frame} />, { fonts, imageCache });
-}
 ```

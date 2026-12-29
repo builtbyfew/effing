@@ -65,6 +65,10 @@ Map the changed files to packages:
 Note: `demos/starter/` changes map to `@effing/create` because the starter is
 the template source for the create package.
 
+`packages/canvas/native/` is `@effing/canvas-native`, which has a version of its own
+and never goes in a changeset: a change to it is one of `@effing/canvas`, and its
+README says how to raise its version.
+
 Changes to root config files, CI workflows, and infrastructure should be
 attributed to the most relevant package(s) based on what they affect.
 

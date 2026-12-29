@@ -1,0 +1,43 @@
+{
+  "name": "@effing/canvas-native",
+  "version": "0.1.0",
+  "description": "The native part of @effing/canvas",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/builtbyfew/effing.git",
+    "directory": "packages/canvas/native"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "NOTICE.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "napi": {
+    "binaryName": "canvas",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-gnu",
+      "aarch64-unknown-linux-musl",
+      "aarch64-apple-darwin"
+    ],
+    "dtsHeaderFile": "words.d.ts"
+  },
+  "scripts": {
+    "compile": "node compile.mts",
+    "prepublishOnly": "napi create-npm-dirs && napi artifacts --output-dir addons && napi pre-publish --tag-style npm --no-gh-release",
+    "published": "npm view $npm_package_name@$npm_package_version version"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "^3.13.0"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}

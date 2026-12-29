@@ -1,0 +1,72 @@
+import { Image, Scene } from "@effing/canvas-native";
+import type { Fonts } from "@effing/canvas-native";
+import { createElement } from "react";
+import type { CSSProperties } from "react";
+import { flatten } from "./elements.ts";
+
+const BLANK = Image.decode(
+  Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'),
+);
+
+export interface FitTextOptions {
+  text: string;
+  fonts: Fonts;
+  /**
+   * What the text looks like, but for its size: `fontFamily`, `fontWeight`,
+   * `lineHeight`, `letterSpacing` and so on. With a `whiteSpace` of `nowrap`
+   * it has to fit on one line.
+   */
+  style?: Omit<CSSProperties, "fontSize">;
+  maxWidth: number;
+  maxHeight: number;
+  /** 1 when it is left out. */
+  minFontSize?: number;
+  /** 1000 when it is left out. */
+  maxFontSize?: number;
+}
+
+/**
+ * The largest font size, in whole pixels, at which a text fits in a box. Gives
+ * the smallest one allowed when it doesn't fit at that size either. An emoji that
+ * no font has counts as the picture that `renderReactElement` draws for it.
+ */
+export function findLargestUsableFontSize(options: FitTextOptions): number {
+  const { minFontSize = 1, maxFontSize = 1000 } = options;
+  let fits = Math.ceil(minFontSize);
+  let tooLarge = Math.floor(maxFontSize) + 1;
+  if (![fits, tooLarge].every(Number.isSafeInteger) || fits >= tooLarge) {
+    throw new Error(
+      `Can't pick a whole font size from ${minFontSize} to ${maxFontSize}`,
+    );
+  }
+
+  // Also when there is nothing to pick from: it fails on a missing character.
+  if (!fitsAt(fits, options)) return fits;
+
+  while (tooLarge - fits > 1) {
+    const size = Math.floor((fits + tooLarge) / 2);
+    if (fitsAt(size, options)) fits = size;
+    else tooLarge = size;
+  }
+  return fits;
+}
+
+function fitsAt(
+  fontSize: number,
+  { text, fonts, style, maxWidth, maxHeight }: FitTextOptions,
+): boolean {
+  const size = { fontSize, width: maxWidth };
+  const [element] = flatten(
+    createElement("div", { style: { ...style, ...size } }, text),
+  );
+  const scene = new Scene(JSON.stringify(element), maxWidth, maxHeight, fonts);
+  // Any will do: the picture of an emoji is as large as the text, whatever it is.
+  for (const emoji of scene.neededEmoji) scene.addEmoji(emoji, BLANK);
+  scene.layOut();
+  const [box, ...lines] = scene.boxes();
+  return (
+    box!.height <= maxHeight &&
+    // A word that is too long for its line sticks out of the box.
+    lines.every(({ x, width }) => x >= 0 && x + width <= maxWidth)
+  );
+}

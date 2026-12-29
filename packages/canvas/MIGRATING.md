@@ -14,7 +14,7 @@ npx --no effing render image my-cover -o before/my-cover.png
 npx --no effing render annie my-title -o before/my-title.tar
 ```
 
-Then upgrade all `@effing/*` packages together. The type checker finds most of steps 1 and 2.
+Then upgrade all `@effing/*` packages together, and `effing-cloud` to at least 0.9.3 if you deploy with it. The type checker finds most of steps 1 and 2.
 
 ## 1. Give fonts to the canvas
 

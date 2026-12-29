@@ -36,7 +36,7 @@ Function that takes a tween interval and index, returns a promise
 
 Configuration options; `concurrency` defaults to the number
 of available cores capped at 8 (concurrency overlaps async work such as
-rasterising and encoding, not the synchronous layout and draw recording)
+encoding, not the synchronous layout and drawing)
 
 #### concurrency?
 

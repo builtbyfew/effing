@@ -46,7 +46,7 @@ export type TweenInterval = {
  * @param fn Function that takes a tween interval and index, returns a promise
  * @param options Configuration options; `concurrency` defaults to the number
  * of available cores capped at 8 (concurrency overlaps async work such as
- * rasterising and encoding, not the synchronous layout and draw recording)
+ * encoding, not the synchronous layout and drawing)
  * @yields Resulting frames in order
  */
 export async function* tween<T>(
@@ -74,6 +74,10 @@ export async function* tween<T>(
     const lower = range[index];
     const upper = range[index + 1] ?? 1;
     const promise = drawFrame(() => fn({ lower, upper }, index));
+    // Frames are awaited in order, so one that fails before its turn has no
+    // handler yet, or never gets one when an earlier frame fails too, and Node
+    // exits on an unhandled rejection. The loop below still throws its error.
+    promise.catch(() => {});
     activeTasks.set(index, promise);
   };
 
@@ -109,7 +113,7 @@ export async function* tween<T>(
  * @param fn Function that takes a tween interval and index, returns a promise
  * @param options Configuration options; `concurrency` defaults to the number
  * of available cores capped at 8 (concurrency overlaps async work such as
- * rasterising and encoding, not the synchronous layout and draw recording)
+ * encoding, not the synchronous layout and drawing)
  * @returns Promise resolving to array of resulting frames
  */
 export async function tweenToArray<T>(

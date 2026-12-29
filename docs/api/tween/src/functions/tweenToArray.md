@@ -8,7 +8,7 @@
 
 > **tweenToArray**\<`T`\>(`count`, `fn`, `options?`): `Promise`\<`T`[]\>
 
-Defined in: [tween/src/tween.ts:115](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L115)
+Defined in: [tween/src/tween.ts:119](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/tween.ts#L119)
 
 Tween frames with concurrency control, returning an array
 
@@ -36,7 +36,7 @@ Function that takes a tween interval and index, returns a promise
 
 Configuration options; `concurrency` defaults to the number
 of available cores capped at 8 (concurrency overlaps async work such as
-rasterising and encoding, not the synchronous layout and draw recording)
+encoding, not the synchronous layout and drawing)
 
 #### concurrency?
 

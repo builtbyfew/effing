@@ -2,4 +2,6 @@
 "@effing/create": patch
 ---
 
-The starter's cover also draws an image whose URL has a space or parentheses in it, and its styles have only what the new canvas needs
+Draw the starter's cover image when its URL has a space or parentheses
+
+Styles in the starter that did nothing are gone.

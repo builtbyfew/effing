@@ -230,7 +230,7 @@ Text is easiest to draw with JSX: \`renderReactElement\` wraps and aligns it, si
 
 As in Chrome, it trims the element whose lines they are and does nothing on a flex box, so give a text in one an element of its own.
 
-When a text can be long, \`findLargestUsableFontSize({ text, fonts, style, maxWidth, maxHeight })\` gives the largest \`fontSize\` at which it fits in a box.`);
+When a text can be long, \`findLargestUsableFontSize({ text, fonts, style, maxWidth, maxHeight })\` gives the largest \`fontSize\` at which it fits in a box, from \`minFontSize\` (1 by default) to \`maxFontSize\` (1000). It gives \`minFontSize\` too when the text doesn't fit at that size either.`);
 
   sections.push(`## Fonts
 

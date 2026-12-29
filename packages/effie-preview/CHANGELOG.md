@@ -1,5 +1,12 @@
 # @effing/effie-preview
 
+## 0.52.0
+
+### Patch Changes
+
+- @effing/effie@0.52.0
+- @effing/annie-player@0.52.0
+
 ## 0.51.0
 
 ### Patch Changes

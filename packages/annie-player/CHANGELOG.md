@@ -1,5 +1,11 @@
 # @effing/annie-player
 
+## 0.52.0
+
+### Patch Changes
+
+- @effing/annie@0.52.0
+
 ## 0.51.0
 
 ### Patch Changes

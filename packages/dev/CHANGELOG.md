@@ -1,5 +1,21 @@
 # @effing/dev
 
+## 0.52.0
+
+### Minor Changes
+
+- b0f9107: Move the manual, `effing render` and the starter to the new canvas
+
+  `effing manual` and the starter use the fonts, defaults and errors of the new `@effing/canvas`. What `effing render` says of text that doesn't fit is the same as before, and it now comes from the layout of the new canvas. It also reports characters that no font has.
+
+### Patch Changes
+
+- @effing/effie@0.52.0
+- @effing/fn@0.52.0
+- @effing/serde@0.52.0
+- @effing/annie-player@0.52.0
+- @effing/effie-preview@0.52.0
+
 ## 0.51.0
 
 ### Minor Changes

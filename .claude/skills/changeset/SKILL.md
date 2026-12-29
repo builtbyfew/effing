@@ -14,11 +14,12 @@ has the following published packages:
 - `@effing/annie-player` (packages/annie-player)
 - `@effing/canvas` (packages/canvas)
 - `@effing/create` (packages/create)
+- `@effing/dev` (packages/dev)
 - `@effing/effie` (packages/effie)
 - `@effing/effie-preview` (packages/effie-preview)
 - `@effing/ffmpeg` (packages/ffmpeg)
 - `@effing/ffs` (packages/ffs)
-
+- `@effing/fn` (packages/fn)
 - `@effing/serde` (packages/serde)
 - `@effing/tween` (packages/tween)
 
@@ -53,14 +54,15 @@ Map the changed files to packages:
 | `packages/annie-player/`  | `@effing/annie-player`  |
 | `packages/canvas/`        | `@effing/canvas`        |
 | `packages/create/`        | `@effing/create`        |
+| `packages/dev/`           | `@effing/dev`           |
 | `packages/effie/`         | `@effing/effie`         |
 | `packages/effie-preview/` | `@effing/effie-preview` |
 | `packages/ffmpeg/`        | `@effing/ffmpeg`        |
 | `packages/ffs/`           | `@effing/ffs`           |
-
-| `packages/serde/` | `@effing/serde` |
-| `packages/tween/` | `@effing/tween` |
-| `demos/starter/` | `@effing/create` |
+| `packages/fn/`            | `@effing/fn`            |
+| `packages/serde/`         | `@effing/serde`         |
+| `packages/tween/`         | `@effing/tween`         |
+| `demos/starter/`          | `@effing/create`        |
 
 Note: `demos/starter/` changes map to `@effing/create` because the starter is
 the template source for the create package.

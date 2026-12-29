@@ -33,8 +33,8 @@ export async function runner({
       style={{
         width,
         height,
-        display: "flex",
-        backgroundImage: `url(${imageUrl})`,
+        position: "relative",
+        backgroundImage: `url("${imageUrl}")`,
       }}
     >
       <TextTypewriterOverlay

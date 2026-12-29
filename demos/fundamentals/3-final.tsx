@@ -148,7 +148,6 @@ async function* generateFrames(width: number, height: number) {
             backgroundColor: "#333333",
             borderRadius: 12,
             overflow: "hidden",
-            display: "flex",
           }}
         >
           <div

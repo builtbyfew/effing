@@ -144,3 +144,27 @@ test("tweenToArray keeps the caller's async context for every frame", async () =
   );
   expect(seen).toEqual(Array(12).fill("caller"));
 });
+
+test.each([
+  ["several frames fail", [0, 1, 2, 3], "frame 0"],
+  ["one fails before its turn", [3], "frame 3"],
+])("throws once, to the caller, when %s", async (_, failing, message) => {
+  const unhandled: unknown[] = [];
+  const listener = (reason: unknown) => unhandled.push(reason);
+  process.on("unhandledRejection", listener);
+  try {
+    const frames = tweenToArray(
+      4,
+      async (_, index) => {
+        if (index === 0) await new Promise((r) => setTimeout(r, 20));
+        if (failing.includes(index)) throw new Error(`frame ${index}`);
+      },
+      { concurrency: 4 },
+    );
+    await expect(frames).rejects.toThrow(message);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(unhandled).toEqual([]);
+  } finally {
+    process.off("unhandledRejection", listener);
+  }
+});

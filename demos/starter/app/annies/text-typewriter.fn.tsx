@@ -168,10 +168,7 @@ export function TextTypewriterOverlay({
           fontWeight: "bold",
           color: fontColor,
           display: "flex",
-          flexDirection: "row",
           alignItems: "center",
-          justifyContent: "center",
-          textAlign: horizontalAlignment,
           whiteSpace: "nowrap",
         }}
       >
@@ -180,10 +177,8 @@ export function TextTypewriterOverlay({
           style={{
             height: fontSize,
             width: 3,
-            display: "block",
             backgroundColor: fontColor,
             marginLeft: 4,
-            verticalAlign: "middle",
             opacity: Number(cursorShown),
           }}
         />

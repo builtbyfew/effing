@@ -130,6 +130,24 @@ describe("who listens to which characters no font has", () => {
     await renderReactElement(ctx, <p>Hi</p>);
     expect(heard).toEqual([]);
   });
+
+  it("leaves out a letter that a font draws in two parts", async () => {
+    const src = fontData(SANS_FACES[0]!);
+    const heard: string[][] = [];
+    listeners[MISSING] = () => (found: string[]) => heard.push(found);
+    const draw = async (...ranges: string[]) => {
+      const faces = ranges.map((unicodeRange, i) => {
+        return { family: `Part ${i}`, src, unicodeRange };
+      });
+      const fonts = await loadFonts(faces);
+      const ctx = createCanvas(100, 100, { fonts }).getContext("2d");
+      ctx.fillText("m\u0323 \u1e69", 0, 50);
+    };
+    await draw("U+0-7F, U+300-36F");
+    expect(heard).toEqual([]);
+    await draw("U+0-7F", "U+300-36F");
+    expect(heard).toEqual([["\u1e43", "\u1e69"]]);
+  });
 });
 
 describe("a text that is where it should be", () => {

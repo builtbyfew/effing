@@ -78,7 +78,8 @@ impl Painter<'_, '_> {
                 }
             }
             Drawable::Masked { mask, content, .. } => {
-                self.canvas.begin_layer(&Layer::default());
+                let bounds = self.drawn(node, drawable);
+                self.canvas.begin_layer(&Layer { bounds, ..Layer::default() });
                 self.draw_all(node, content);
                 self.canvas.begin_layer(&Layer { blend: BlendMode::DstIn, ..Layer::default() });
                 self.draw_all(node, mask);
@@ -86,7 +87,8 @@ impl Painter<'_, '_> {
                 self.canvas.restore();
             }
             Drawable::Group { opacity, drawables } => {
-                self.canvas.begin_layer(&Layer { opacity: *opacity, ..Layer::default() });
+                let (opacity, bounds) = (*opacity, self.drawn(node, drawable));
+                self.canvas.begin_layer(&Layer { bounds, opacity, ..Layer::default() });
                 self.draw_all(node, drawables);
                 self.canvas.restore();
             }

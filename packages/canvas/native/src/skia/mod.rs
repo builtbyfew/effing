@@ -262,6 +262,14 @@ impl Rect {
         bottom: f32::NEG_INFINITY,
     };
 
+    /// Holds every point.
+    pub const EVERYTHING: Self = Self {
+        left: f32::NEG_INFINITY,
+        top: f32::NEG_INFINITY,
+        right: f32::INFINITY,
+        bottom: f32::INFINITY,
+    };
+
     pub const fn sized(x: f32, y: f32, width: f32, height: f32) -> Self {
         Self { left: x, top: y, right: x + width, bottom: y + height }
     }
@@ -297,7 +305,12 @@ impl Rect {
 
     /// The smallest rectangle around this one and `other`.
     pub fn union(self, other: Self) -> Self {
-        self.with(Point::new(other.left, other.top)).with(Point::new(other.right, other.bottom))
+        Self {
+            left: self.left.min(other.left),
+            top: self.top.min(other.top),
+            right: self.right.max(other.right),
+            bottom: self.bottom.max(other.bottom),
+        }
     }
 
     /// What this one and `other` both hold. With nothing in common, its sides have changed places.
@@ -425,7 +438,7 @@ impl Default for Layer {
     /// Goes on what is below it as it is.
     fn default() -> Self {
         Self {
-            bounds: Rect::default(),
+            bounds: Rect::EVERYTHING,
             opacity: 1.0,
             blend: BlendMode::SrcOver,
             filter: SharedPtr::null(),

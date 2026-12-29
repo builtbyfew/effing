@@ -1,5 +1,5 @@
 import { PNG } from "pngjs";
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement, ReactNode, SVGProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { decodeQoi } from "../../annie-player/src/qoi.ts";
 import { SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
@@ -445,6 +445,15 @@ describe("JSX", () => {
     expect(fetchEmoji.mock.calls[1]![0]).toContain("31-20e3.svg");
   });
 
+  it("draws the first person of a family that is cut after the joiner", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
+    vi.stubGlobal("fetch", fetchEmoji);
+    const cut = "👨‍👩‍👧".slice(0, 3);
+    await renderReactElement(newContext(), <p>{cut}</p>);
+    expect(fetchEmoji.mock.calls[0]![0]).toContain("/1f468.svg");
+  });
+
   it("takes no letter for a keycap", async () => {
     const fetchEmoji = vi.fn();
     vi.stubGlobal("fetch", fetchEmoji);
@@ -519,6 +528,78 @@ describe("JSX", () => {
     );
     await renderReactElement(ctx, full, { width: undefined, emoji: undefined });
     expect(colorAt(ctx, 99, 5)).toEqual([255, 0, 0, 255]);
+  });
+});
+
+describe("speed", () => {
+  // Without a clip, which would keep any layer small.
+  const shape = (props: SVGProps<SVGRectElement>) => (
+    <svg width={30} height={30} style={{ overflow: "visible" }}>
+      <filter id="blur">
+        <feGaussianBlur stdDeviation={2} />
+      </filter>
+      <mask id="half">
+        <rect width={30} height={15} fill="#fff" />
+      </mask>
+      <rect width={20} height={20} fill="#f00" {...props} />
+    </svg>
+  );
+  const box = (style: CSSProperties, children?: ReactNode) => (
+    <div style={{ width: 30, height: 30, ...style }}>{children}</div>
+  );
+  const gradient = "linear-gradient(#f00, #00f)";
+
+  // A layer that is as large as the canvas takes far longer than the little that is drawn on it.
+  it.each([
+    ["opacity in an SVG", shape({ opacity: 0.5 })],
+    ["a blend mode in an SVG", shape({ style: { mixBlendMode: "screen" } })],
+    ["isolation in an SVG", shape({ style: { isolation: "isolate" } })],
+    ["a mask in an SVG", shape({ mask: "url(#half)" })],
+    ["a filter in an SVG", shape({ filter: "url(#blur)" })],
+    ["opacity", box({ opacity: 0.5, background: "#f00" })],
+    ["opacity around an SVG", box({ opacity: 0.5 }, shape({}))],
+    [
+      "opacity around a filter",
+      box({ opacity: 0.5 }, box({ filter: "blur(2px)", background: "#f00" })),
+    ],
+    ["a mask", box({ background: "#f00", maskImage: gradient })],
+    [
+      "a mask and a filter",
+      box({ background: "#f00", maskImage: gradient, filter: "blur(2px)" }),
+    ],
+    ["a filter for what is below", box({ backdropFilter: "blur(2px)" })],
+    [
+      "a background with a blend mode",
+      box({
+        background: `${gradient}, #0f0`,
+        backgroundBlendMode: "multiply",
+      }),
+    ],
+    [
+      "a background in the shape of the text",
+      box(
+        { background: gradient, backgroundClip: "text", color: "transparent" },
+        "Text",
+      ),
+    ],
+  ])("doesn't go by the size of the canvas for %s", async (_, element) => {
+    const copies = Array.from({ length: 40 }, (_, i) => (
+      <div key={i} style={{ position: "absolute", left: 5 * i, top: 5 * i }}>
+        {element}
+      </div>
+    ));
+
+    async function timeOn(size: number) {
+      const ctx = newContext(size, size);
+      const times = [];
+      for (let i = 0; i < 4; i++) {
+        const start = performance.now();
+        await renderReactElement(ctx, <div>{copies}</div>);
+        times.push(performance.now() - start);
+      }
+      return Math.min(...times);
+    }
+    expect(await timeOn(3000)).toBeLessThan(5 * (await timeOn(300)));
   });
 });
 

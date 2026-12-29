@@ -153,7 +153,7 @@ pub mod ffi {
     /// How a layer goes onto what is below it.
     #[derive(Clone)]
     struct Layer {
-        /// What it holds stays within this. Empty when that isn't known.
+        /// What it holds stays within this. The smaller it is, the less time the layer takes.
         bounds: Rect,
         opacity: f32,
         blend: BlendMode,

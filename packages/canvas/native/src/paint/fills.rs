@@ -235,7 +235,7 @@ impl Tiles<'_> {
 }
 
 /// Puts something of `size` on `to`.
-fn stretched(size: Point, to: &Rect) -> Matrix {
+pub fn stretched(size: Point, to: &Rect) -> Matrix {
     Matrix::translation(to.left, to.top) * Matrix::scale(to.width() / size.x, to.height() / size.y)
 }
 

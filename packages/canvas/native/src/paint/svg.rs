@@ -4,6 +4,7 @@
 use std::{
     cell::RefCell,
     collections::HashMap,
+    slice::Iter,
     sync::{Arc, Weak},
 };
 
@@ -23,16 +24,18 @@ use super::{
     svg_filters,
 };
 use crate::skia::{
-    BlendMode, Canvas, ColorStop, FillRule, Gradient, Image, Layer, LineCap, LineJoin, Paint, Path,
-    Picture, Pixels, Point, Rect, Sampling, Spread, Stroke,
+    BlendMode, Canvas, ColorStop, FillRule, Gradient, Image, Layer, LineCap, LineJoin, Matrix,
+    Paint, Path, Picture, Pixels, Point, Rect, Sampling, Spread, Stroke,
 };
 
 pub fn draw(canvas: &mut Canvas, ops: &[SvgOp]) {
     // For every open group, the mask that is still to go over it.
     let mut masks: Vec<Option<(&[SvgOp], bool)>> = Vec::new();
 
-    for op in ops {
+    for (i, op) in ops.iter().enumerate() {
         let mut mask = None;
+        // A layer as large as the canvas for every little shape would take most of the time.
+        let layer = || Layer { bounds: bounds(&ops[i + 1..]), ..Layer::default() };
 
         match op {
             SvgOp::PushTransform(transform) => {
@@ -44,14 +47,14 @@ pub fn draw(canvas: &mut Canvas, ops: &[SvgOp]) {
                 canvas.clip(&shape(outline, *evenodd));
             }
             SvgOp::PushBlend { blend, .. } => {
-                canvas.begin_layer(&Layer { blend: (*blend).into(), ..Layer::default() });
+                canvas.begin_layer(&Layer { blend: (*blend).into(), ..layer() });
             }
-            SvgOp::PushIsolation { .. } => canvas.begin_layer(&Layer::default()),
+            SvgOp::PushIsolation { .. } => canvas.begin_layer(&layer()),
             SvgOp::PushOpacity { opacity, .. } => {
-                canvas.begin_layer(&Layer { opacity: *opacity, ..Layer::default() });
+                canvas.begin_layer(&Layer { opacity: *opacity, ..layer() });
             }
             SvgOp::PushMask { ops, luminance } => {
-                canvas.begin_layer(&Layer::default());
+                canvas.begin_layer(&layer());
                 mask = Some((ops.as_slice(), *luminance));
             }
             SvgOp::PushFilter(filters) => {
@@ -89,6 +92,40 @@ pub fn draw(canvas: &mut Canvas, ops: &[SvgOp]) {
         }
         masks.push(mask);
     }
+}
+
+/// What `ops` can touch, up to the `Pop` of the group that they are in.
+pub fn bounds(ops: &[SvgOp]) -> Rect {
+    reach(&mut ops.iter())
+}
+
+fn reach(ops: &mut Iter<SvgOp>) -> Rect {
+    let mut bounds = Rect::NOTHING;
+
+    while let Some(op) = ops.next() {
+        let drawn = match op {
+            SvgOp::Pop => break,
+            SvgOp::PushTransform(transform) => Matrix::from(*transform).map_rect(&reach(ops)),
+            SvgOp::PushClip { path: outline, evenodd, .. } => {
+                reach(ops).intersection(shape(outline, *evenodd).bounds())
+            }
+            SvgOp::PushFilter(filters) => {
+                let content = reach(ops);
+                filters.filters().last().map_or(content, |filter| filter.region.into())
+            }
+            SvgOp::PushBlend { .. }
+            | SvgOp::PushIsolation { .. }
+            | SvgOp::PushOpacity { .. }
+            | SvgOp::PushMask { .. } => reach(ops),
+            SvgOp::Draw { path: outline, stroke, .. } => {
+                let stroke = stroke.as_ref().map_or(0.0, |stroke| Stroke::from(stroke).reach());
+                shape(outline, false).bounds().outset(stroke)
+            }
+            SvgOp::Image { width, height, .. } => Rect::sized(0.0, 0.0, *width, *height),
+        };
+        bounds = bounds.union(drawn);
+    }
+    bounds
 }
 
 fn draw_image(canvas: &mut Canvas, data: &SvgImageData, to: Rect, scaling: ImageScalingAlgorithm) {

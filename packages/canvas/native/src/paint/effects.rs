@@ -20,46 +20,45 @@ use crate::{
 impl<'a> Painter<'a, '_> {
     /// Starts the layer of a box, whose steps are the first of `steps`.
     pub(super) fn begin_group(&mut self, node: usize, steps: &[PaintStep]) {
+        let content = self.bounds(steps);
         self.canvas.save();
-        self.enter(node);
 
         let Some(effects) = self.effects(node) else {
-            self.canvas.begin_layer(&Layer::default());
+            self.canvas.set_matrix(&self.origin);
+            self.canvas.begin_layer(&Layer { bounds: content, ..Layer::default() });
             return;
         };
+        self.enter(node);
 
         if let Some(clip) = &effects.clip {
             self.canvas.clip(&clip.into());
         }
 
-        // A layer as small as can be saves the most time there is to save here.
-        let bounds = self.bounds(steps).unwrap_or_default();
         let mut layer = Layer {
-            bounds,
+            bounds: content,
             opacity: effects.opacity,
             blend: blend_mode(&effects.blend_mode),
             filter: filter(&effects.filters, SharedPtr::null()),
             ..Layer::default()
         };
-        let filtered = !effects.filters.is_empty();
-        if filtered {
-            // A filter goes by the space of the box: it turns and grows along.
-            let place = matrix(&self.node(node).transform);
-            layer.bounds = place.inverse().map(|back| back.map_rect(&bounds)).unwrap_or_default();
-        }
-
         if let Some(clip) = &effects.backdrop_clip {
-            // How far a filter reaches isn't known.
-            let bounds = if filtered { Rect::default() } else { bounds };
-            self.begin_backdrop(effects, &clip.into(), &bounds);
+            self.begin_backdrop(effects, &clip.into(), &self.group_bounds(node, &content));
             layer.opacity = 1.0;
         } else if has_outer_layer(effects) {
             let Layer { opacity, blend, .. } = layer;
-            self.canvas.begin_layer(&Layer { opacity, blend, ..Layer::default() });
+            let bounds = self.group_bounds(node, &content);
+            self.canvas.set_matrix(&self.origin);
+            self.canvas.begin_layer(&Layer { bounds, opacity, blend, ..Layer::default() });
             (layer.opacity, layer.blend) = (1.0, BlendMode::SrcOver);
         }
-        if !filtered {
+
+        if effects.filters.is_empty() {
             self.canvas.set_matrix(&self.origin);
+        } else {
+            // A filter goes by the space of the box: it turns and grows along.
+            self.enter(node);
+            let place = matrix(&self.node(node).transform);
+            layer.bounds = place.inverse().map_or(Rect::NOTHING, |back| back.map_rect(&content));
         }
         self.canvas.begin_layer(&layer);
     }
@@ -76,7 +75,7 @@ impl<'a> Painter<'a, '_> {
         self.canvas.restore();
     }
 
-    fn effects(&self, node: usize) -> Option<&'a Effects> {
+    pub(super) fn effects(&self, node: usize) -> Option<&'a Effects> {
         match &self.node(node).kind {
             NodeKind::Box { effects, .. } => effects.as_deref(),
             _ => None,
@@ -84,23 +83,28 @@ impl<'a> Painter<'a, '_> {
     }
 
     /// Starts a layer with what is below a box, filtered and in the shape of the box. What the box
-    /// draws, within `bounds`, comes on top of that, and its opacity and mask are for both together.
-    /// Chrome moves it to whole pixels under any transform, which would make it shake in an animation.
+    /// draws comes on top of that, all within `bounds`, and its opacity and mask are for both
+    /// together. Chrome moves it to whole pixels under any transform, which would make it shake in
+    /// an animation.
     fn begin_backdrop(&mut self, effects: &Effects, shape: &Path, bounds: &Rect) {
-        // A box that is turned looks through an upright window that is just as large as it needs.
         let place = self.canvas.matrix();
+        // Skia doesn't go by the bounds of a layer that starts with a picture, but it does by a clip.
+        // In perspective those aren't easily said.
+        if self.origin.is_affine() {
+            // One more pixel, for a layer whose pixels don't fall on those of the canvas.
+            let pixels = self.origin.map_rect(bounds).rounded_out().outset(1.0);
+            self.canvas.set_matrix(&Matrix::IDENTITY);
+            self.canvas.clip(&Path::rect(&pixels));
+            self.canvas.set_matrix(&place);
+        }
+
+        // A box that is turned looks through an upright window that is just as large as it needs.
         let mut window = shape.bounds();
         let size = place.magnification(window.center());
         if !place.is_upright() && size.is_normal() {
             window = (Matrix::scale(1.0 / size, 1.0 / size) * place).map_rect(&window);
             self.canvas.set_matrix(&Matrix::scale(size, size));
         }
-        let bounds = match self.canvas.matrix().inverse() {
-            Some(back) if *bounds != Rect::default() => {
-                window.union((back * self.origin).map_rect(bounds))
-            }
-            _ => Rect::default(),
-        };
 
         // Past the edges of the window it sees it mirrored, not what is next to it.
         let below = filter::crop(&window, Spread::Reflect, &SharedPtr::null());
@@ -109,7 +113,6 @@ impl<'a> Painter<'a, '_> {
         // filtered, not all of the layer: that would be slow.
         let seen = filter(&effects.filters, seen);
         self.canvas.begin_layer(&Layer {
-            bounds,
             opacity: effects.opacity,
             backdrop: filter::crop(&window, Spread::Decal, &seen),
             ..Layer::default()

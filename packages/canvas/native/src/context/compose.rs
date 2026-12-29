@@ -61,17 +61,16 @@ impl Drawing<'_> {
         }
     }
 
-    /// What it can cover on the canvas, or an empty rectangle when that isn't known.
+    /// What it can cover on the canvas.
     fn bounds(&self, matrix: &Matrix) -> Rect {
-        let covered = self.covered();
-        if covered == Rect::NOTHING || !matrix.is_affine() {
-            return Rect::default();
+        if !matrix.is_affine() {
+            return Rect::EVERYTHING;
         }
         // The smooth edges are another pixel.
-        matrix.map_rect(&covered).outset(1.0)
+        matrix.map_rect(&self.covered()).outset(1.0)
     }
 
-    /// The same before the matrix, or `Rect::NOTHING`.
+    /// The same before the matrix.
     fn covered(&self) -> Rect {
         match self {
             Self::Paths(paths, paint) => (paths.iter().map(Path::bounds))
@@ -81,7 +80,7 @@ impl Drawing<'_> {
                 drawings.iter().map(Self::covered).fold(Rect::NOTHING, Rect::union)
             }
             Self::Picture { to, .. } => *to,
-            Self::Tree(..) => Rect::NOTHING,
+            Self::Tree(..) => Rect::EVERYTHING,
         }
     }
 
@@ -126,7 +125,7 @@ impl Context {
 
         // The drawing by itself, so that a filter and the blending see all of it at once.
         let through = |canvas: &mut Canvas, filter: SharedPtr<Filter>| {
-            let bounds = if everywhere { Rect::default() } else { bounds };
+            let bounds = if everywhere { Rect::EVERYTHING } else { bounds };
             on_layer(canvas, &Layer { bounds, blend, filter, ..Layer::default() }, |canvas| {
                 drawing.draw(canvas, *alpha, BlendMode::SrcOver, fonts);
             });

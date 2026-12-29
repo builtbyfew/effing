@@ -36,12 +36,14 @@ export function emojiUrls(style: EmojiStyle): (emoji: string) => string {
 /**
  * An emoji with U+FE0F after each part that is a text by default, unless a
  * skin tone follows: ❤️, the 🏳️ in 🏳️‍🌈, the 1️ in 1️⃣. Any style names its
- * pictures after that.
+ * pictures after that. What is left of an emoji that was cut can end in a joiner
+ * that joins nothing, which no picture has in its name.
  */
 function inFull(emoji: string): string {
   return emoji
     .replaceAll(FE0F, "")
     .split(ZWJ)
+    .filter(Boolean)
     .map((part) =>
       part.replace(
         /^(?!\p{Emoji_Presentation})\p{Emoji}(?!\p{Emoji_Modifier})/u,

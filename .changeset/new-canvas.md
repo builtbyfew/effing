@@ -10,6 +10,6 @@ Draw JSX and CSS as Chrome does
 - **The same picture on every machine.** A canvas only has the fonts that you give it: `createCanvas(width, height, { fonts: await loadFonts([…]) })`.
 - **Errors instead of guesses.** A style that doesn't exist, a missing font and an image that doesn't load are errors that name it. A character that no font has is drawn as an empty box, and `effing render` reports it.
 - **3D for all drawing.** `ctx.setTransform` and `ctx.transform` take a 4x4 matrix.
-- **Lighter.** Frames take less processor time and less than half the memory.
+- **Lighter.** Frames take less processor time and less memory.
 
 Lottie, WebP, AVIF and GIF output, GIF and AVIF input, `encodeSync`, `toDataURL` and the registry of fonts are gone, and so are the builds for Windows and for Macs with an Intel processor.

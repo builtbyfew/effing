@@ -1,5 +1,16 @@
 # @effing/dev
 
+## 0.52.1
+
+### Patch Changes
+
+- e63f004: Correct the examples and advice in `effing manual` for the new canvas
+  - @effing/effie@0.52.1
+  - @effing/fn@0.52.1
+  - @effing/serde@0.52.1
+  - @effing/annie-player@0.52.1
+  - @effing/effie-preview@0.52.1
+
 ## 0.52.0
 
 ### Minor Changes

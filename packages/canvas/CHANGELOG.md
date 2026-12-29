@@ -1,5 +1,13 @@
 # @effing/canvas
 
+## 0.52.1
+
+### Patch Changes
+
+- e63f004: Cover more of what differs from 0.51 in MIGRATING.md
+
+  Such as radial gradients, borders without a style and images without a size.
+
 ## 0.52.0
 
 ### Minor Changes

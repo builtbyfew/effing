@@ -1,5 +1,14 @@
 # @effing/create
 
+## 0.52.1
+
+### Patch Changes
+
+- 36f0bb4: The starter now depends on `effing-cloud` ^0.9.3 (was ^0.8.4), the first version that can deploy fns with the canvas of 0.52
+- e63f004: Draw the starter's cover image when its URL has a space or parentheses
+
+  Styles in the starter that did nothing are gone.
+
 ## 0.52.0
 
 ### Minor Changes

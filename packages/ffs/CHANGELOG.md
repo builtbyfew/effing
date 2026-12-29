@@ -1,5 +1,12 @@
 # @effing/ffs
 
+## 0.52.1
+
+### Patch Changes
+
+- @effing/annie@0.52.1
+- @effing/effie@0.52.1
+
 ## 0.52.0
 
 ### Patch Changes

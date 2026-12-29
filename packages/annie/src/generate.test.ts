@@ -1,4 +1,4 @@
-import { test, expect, describe } from "vitest";
+import { afterEach, test, expect, describe, vi } from "vitest";
 import { annieBuffer, annieStream } from "./generate";
 
 const TAR_BLOCK_SIZE = 512;
@@ -160,7 +160,14 @@ describe("annieBuffer", () => {
 });
 
 describe("annieStream", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("produces same output as annieBuffer", async () => {
+    // TAR headers hold the current time, so both annies need the same clock
+    vi.useFakeTimers({ toFake: ["Date"] });
+
     const frames = [
       Buffer.from("Stream frame 0"),
       Buffer.from("Stream frame 1"),

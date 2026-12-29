@@ -1149,7 +1149,7 @@ Defined in: [canvas/native/index.d.ts:101](https://github.com/builtbyfew/effing/
 
 > **createImageData**(`width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:160](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L160)
+Defined in: [canvas/src/context.ts:165](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L165)
 
 ##### Parameters
 
@@ -1169,7 +1169,7 @@ Defined in: [canvas/src/context.ts:160](https://github.com/builtbyfew/effing/blo
 
 > **createImageData**(`like`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:161](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L161)
+Defined in: [canvas/src/context.ts:166](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L166)
 
 ##### Parameters
 
@@ -1221,7 +1221,7 @@ Defined in: [canvas/native/index.d.ts:99](https://github.com/builtbyfew/effing/b
 
 > **createPattern**(`image`, `repetition?`): [`CanvasPattern`](CanvasPattern.md)
 
-Defined in: [canvas/src/context.ts:137](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L137)
+Defined in: [canvas/src/context.ts:142](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L142)
 
 #### Parameters
 
@@ -1287,7 +1287,7 @@ Defined in: [canvas/native/index.d.ts:100](https://github.com/builtbyfew/effing/
 
 > **drawImage**(`image`, `x`, `y`): `void`
 
-Defined in: [canvas/src/context.ts:113](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L113)
+Defined in: [canvas/src/context.ts:118](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L118)
 
 ##### Parameters
 
@@ -1311,7 +1311,7 @@ Defined in: [canvas/src/context.ts:113](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:114](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L114)
+Defined in: [canvas/src/context.ts:119](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L119)
 
 ##### Parameters
 
@@ -1343,7 +1343,7 @@ Defined in: [canvas/src/context.ts:114](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `fromX`, `fromY`, `fromWidth`, `fromHeight`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:122](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L122)
+Defined in: [canvas/src/context.ts:127](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L127)
 
 Draws a part of the image.
 
@@ -1549,7 +1549,7 @@ Draws an empty box for a character that no font has, an emoji included.
 
 ##### width?
 
-`number`
+`number` \| `null`
 
 #### Returns
 
@@ -1565,7 +1565,7 @@ Draws an empty box for a character that no font has, an emoji included.
 
 > **getImageData**(`x`, `y`, `width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:171](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L171)
+Defined in: [canvas/src/context.ts:176](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L176)
 
 With a negative size the rectangle goes to the left, or up.
 
@@ -1822,7 +1822,7 @@ Defined in: [canvas/native/index.d.ts:126](https://github.com/builtbyfew/effing/
 
 > **putImageData**(`image`, `x`, `y`, `partX?`, `partY?`, `partWidth?`, `partHeight?`): `void`
 
-Defined in: [canvas/src/context.ts:182](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L182)
+Defined in: [canvas/src/context.ts:187](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L187)
 
 Puts pixels in place of what is there, or only those in a part of `image`.
 
@@ -2216,7 +2216,7 @@ Defined in: [canvas/native/index.d.ts:149](https://github.com/builtbyfew/effing/
 
 > **strokeText**(`text`, `x`, `y`, `width?`): `void`
 
-Defined in: [canvas/src/context.ts:103](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L103)
+Defined in: [canvas/src/context.ts:108](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L108)
 
 The same with only the outlines of the letters.
 
@@ -2236,7 +2236,7 @@ The same with only the outlines of the letters.
 
 ##### width?
 
-`number`
+`number` \| `null`
 
 #### Returns
 

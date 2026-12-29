@@ -330,8 +330,8 @@ describe("textFindings", () => {
 
 describe("missingFindings", () => {
   const messageOf = (...characters: string[]) => {
-    const missing = new Map([["Inter, Roboto", new Set(characters)]]);
-    const [finding, ...others] = missingFindings(missing);
+    const missing = { characters, families: ["Inter", "Roboto"] };
+    const [finding, ...others] = missingFindings([missing, missing]);
     expect(others).toEqual([]);
     expect(finding!.severity).toBe("error");
     return finding!.message;
@@ -355,6 +355,6 @@ describe("missingFindings", () => {
   });
 
   it("finds nothing when every character is there", () => {
-    expect(missingFindings(new Map())).toEqual([]);
+    expect(missingFindings([])).toEqual([]);
   });
 });

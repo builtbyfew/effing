@@ -117,15 +117,22 @@ export function textFindings(
   return findings;
 }
 
-/**
- * The characters a run drew as an empty box because no font of the canvas has
- * them, by those fonts' families.
- */
-export type MissingCharacters = Map<string, Set<string>>;
+/** What was drawn as empty boxes because no font of the canvas has it. */
+export interface MissingCharacters {
+  characters: string[];
+  families: string[];
+}
 
 /** One finding per set of fonts: a box is wrong on any frame. */
-export function missingFindings(missing: MissingCharacters): Finding[] {
-  return Array.from(missing, ([families, characters]) => {
+export function missingFindings(missing: MissingCharacters[]): Finding[] {
+  const byFonts = new Map<string, Set<string>>();
+  for (const { characters, families } of missing) {
+    const fonts = families.join(", ");
+    const known = byFonts.get(fonts) ?? new Set();
+    byFonts.set(fonts, known);
+    for (const character of characters) known.add(character);
+  }
+  return Array.from(byFonts, ([fonts, characters]) => {
     const [first, ...more] = Array.from(characters, named);
     const rest =
       more.length > 4 ? [...more.slice(0, 3), `${more.length - 3} more`] : more;
@@ -133,7 +140,7 @@ export function missingFindings(missing: MissingCharacters): Finding[] {
       rest.length === 0
         ? `character ${first}, which is drawn as an empty box`
         : `characters ${[first, ...rest.slice(0, -1)].join(", ")} and ${rest.at(-1)}, which are drawn as empty boxes`;
-    return error(`no font of the canvas (${families}) has the ${what}`);
+    return error(`no font of the canvas (${fonts}) has the ${what}`);
   });
 }
 

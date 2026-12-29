@@ -40,8 +40,8 @@ export function servingRequest<T>(url: string | undefined, handle: () => T): T {
 // `@effing/canvas`'s `jsx/check.ts`); renders outside one get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
 const MISSING_LISTENER = Symbol.for("effing.canvas.missing");
-type Run = { renders: CheckedRender[]; missing: MissingCharacters };
-const newRun = (): Run => ({ renders: [], missing: new Map() });
+type Run = { renders: CheckedRender[]; missing: MissingCharacters[] };
+const newRun = (): Run => ({ renders: [], missing: [] });
 const runs = new AsyncLocalStorage<Run>();
 // Tween marks each frame's work (see `@effing/tween`), numbered in the order
 // it starts, which is the frames' order within one tween: what the work
@@ -75,10 +75,7 @@ function missingListener() {
   const run = runs.getStore();
   if (!run) return undefined;
   return (characters: string[], canvas: { fonts: { families: string[] } }) => {
-    const families = canvas.fonts.families.join(", ");
-    const known = run.missing.get(families) ?? new Set();
-    run.missing.set(families, known);
-    for (const character of characters) known.add(character);
+    run.missing.push({ characters, families: canvas.fonts.families });
   };
 }
 
@@ -177,11 +174,12 @@ function reportingAnnie(
         let taken = false;
         try {
           for (;;) {
-            const drawn = renders.length;
+            const [drawn, missed] = [renders.length, missing.length];
             const next = await runs.run(run, () => iterator.next());
-            // What's rendered after the last frame is on none.
+            // What's drawn after the last frame is on none.
             if (next.done) {
               renders.length = drawn;
+              missing.length = missed;
               break;
             }
             taken = true;

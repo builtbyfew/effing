@@ -459,12 +459,13 @@ describe("reportingFnLoader", () => {
     ]);
   });
 
-  it("doesn't judge what's rendered after the last frame", async () => {
+  it("doesn't judge what's drawn after the last frame", async () => {
     const { loader, reports } = reporting({
       annie: {
         runner: async function* () {
           yield QOI;
           draw(overflowing);
+          drawMissing(["Inter"], "中");
         },
       },
     });

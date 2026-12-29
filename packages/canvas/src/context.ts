@@ -94,7 +94,12 @@ export class CanvasRenderingContext2D extends Context {
   }
 
   /** Draws an empty box for a character that no font has, an emoji included. */
-  override fillText(text: string, x: number, y: number, width?: number): void {
+  override fillText(
+    text: string,
+    x: number,
+    y: number,
+    width?: number | null,
+  ): void {
     super.fillText(text, x, y, width);
     reportMissing(this.canvas, () => native.missingInText(this, text));
   }
@@ -104,7 +109,7 @@ export class CanvasRenderingContext2D extends Context {
     text: string,
     x: number,
     y: number,
-    width?: number,
+    width?: number | null,
   ): void {
     super.strokeText(text, x, y, width);
     reportMissing(this.canvas, () => native.missingInText(this, text));

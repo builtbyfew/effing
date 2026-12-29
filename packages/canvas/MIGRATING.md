@@ -78,7 +78,7 @@ The old canvas gave every element the styles below. Now an element has those of 
 | `flex-shrink: 0`         | `1`                                       | Boxes with a `width` or `height` beside a long text, as an icon or a photo, get smaller when their flex box is full: add `flexShrink: 0`                                    |
 | No margins               | `<p>`, `<h1>`, `<ul>` … have margins      | Use a `<div>`, or add `margin: 0`. Headings are also larger and bold                                                                                                        |
 
-Children of a block, and what is directly on the canvas, are as wide as the block and as high as what is in them, where they used to be as high as the parent and as wide as what is in them. For something as high as the canvas, add `height: "100%"`. A `display: "flex"` with `flexDirection: "column"` that was only there to put children below each other can go: a block does that by itself.
+Children of a block, and what is directly on the canvas, are as wide as the block and as high as what is in them, where they used to be as high as the parent and as wide as what is in them. For something as high as the canvas, add `height: "100%"`. A `display: "flex"` with `flexDirection: "column"` that was only there to put `<div>`s below each other can go: a block does that by itself. Keep it for images and `<span>`s, which a block puts side by side, and for margins above and below, which overlap in a block.
 
 These are rarer:
 

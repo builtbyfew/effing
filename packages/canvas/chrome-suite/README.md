@@ -23,7 +23,7 @@ It prints how many fixtures pass and what is wrong with the others, which makes 
 Two kinds of fixture don't have Chrome as their reference:
 
 - **Motion.** Something that moves by a fraction of a pixel each frame must stay within 0.2px of its path. Chrome moves text down by whole pixels, which jitters in a video.
-- **Errors.** A font or character that isn't given must be an error that names it, where Chrome uses a font of the system.
+- **Errors.** A font that isn't given must be an error that names it, where Chrome uses a font of the system.
 
 A canvas lists what it does differently as its `known` differences, each with the reason and how far off it may be. A difference that is gone fails too, so the list only gets shorter.
 

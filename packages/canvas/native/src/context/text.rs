@@ -60,6 +60,8 @@ impl Context {
         self.draw_text(&text, [x, y], max_width, paint)
     }
 
+    /// An emoji that no font has counts as the picture that `renderReactElement` draws for it, and
+    /// `fillText` draws a box as wide.
     #[napi]
     pub fn measure_text(&self, text: String) -> Result<TextMetrics> {
         let state = self.state();
@@ -165,6 +167,12 @@ impl Context {
         self.state_mut().text.direction = Direction::read(&value)?;
         Ok(())
     }
+}
+
+/// The characters of a text that no font has, for `effing render` to say so.
+#[napi]
+pub fn missing_in_text(context: &Context, text: String) -> Result<Vec<String>> {
+    Ok(context.fonts.line(&text, &context.state().text)?.missing.clone())
 }
 
 impl Context {

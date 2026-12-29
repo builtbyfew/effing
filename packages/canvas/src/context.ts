@@ -8,6 +8,7 @@ import type {
 } from "@effing/canvas-native";
 import { Canvas } from "./canvas.ts";
 import { ImageData, partOf } from "./image-data.ts";
+import { reportMissing } from "./jsx/check.ts";
 import { DOMMatrix } from "./matrix.ts";
 import { checkSize, wholePixels } from "./size.ts";
 
@@ -16,8 +17,8 @@ type FillRule = "nonzero" | "evenodd";
 /**
  * What a browser's `CanvasRenderingContext2D` is, with matrices that can turn
  * the canvas in 3D, and with errors where a browser draws something else than
- * was asked for or nothing at all: for a font that isn't there, a character
- * that no font has, or a value that isn't one.
+ * was asked for or nothing at all: for a font that isn't there, or a value that
+ * isn't one.
  */
 export class CanvasRenderingContext2D extends Context {
   constructor(readonly canvas: Canvas) {
@@ -92,6 +93,28 @@ export class CanvasRenderingContext2D extends Context {
     return super.isPointInStroke(...withPath<[number, number]>(args));
   }
 
+  /** Draws an empty box for a character that no font has, an emoji included. */
+  override fillText(
+    text: string,
+    x: number,
+    y: number,
+    width?: number | null,
+  ): void {
+    super.fillText(text, x, y, width);
+    reportMissing(this.canvas, () => native.missingInText(this, text));
+  }
+
+  /** The same with only the outlines of the letters. */
+  override strokeText(
+    text: string,
+    x: number,
+    y: number,
+    width?: number | null,
+  ): void {
+    super.strokeText(text, x, y, width);
+    reportMissing(this.canvas, () => native.missingInText(this, text));
+  }
+
   drawImage(image: Image | Canvas, x: number, y: number): void;
   drawImage(
     image: Image | Canvas,
@@ -125,7 +148,11 @@ export class CanvasRenderingContext2D extends Context {
 
   /** For the addon, where it takes no picture to draw this canvas itself. */
   #pictureOf(image: Image | Canvas): Image | Context | undefined {
-    if (image instanceof Image) return image;
+    if (image instanceof Image) {
+      const { canvas } = this;
+      reportMissing(canvas, () => native.missingInImage(image, canvas.fonts));
+      return image;
+    }
     if (!(image instanceof Canvas)) {
       throw new Error(
         `Only an image or a canvas can be drawn: ${inspect(image)}`,

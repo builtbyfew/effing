@@ -68,11 +68,61 @@ describe("fonts", () => {
     expect(ctx.measureText("Hi")).toEqual(plain.measureText("Hi"));
   });
 
-  it("fails on a character that no font has, before it draws anything", async () => {
+  it("draws an empty box for a character that no font has", async () => {
+    const [ctx, jsx] = [newContext(), newContext()];
+    ctx.font = `50px "${SANS}"`;
+    ctx.fillText("屋", 0, 50);
+    const { width, ...ink } = ctx.measureText("屋");
+    const [left, right] = [-ink.actualBoundingBoxLeft, width - 5];
+    const middle = 50 - ink.actualBoundingBoxAscent / 2;
+    expect(colorAt(ctx, left + 1, middle)[3]).toBeGreaterThan(200);
+    expect(colorAt(ctx, width / 2, middle)[3]).toBe(0);
+    expect(colorAt(ctx, right, middle)[3]).toBeGreaterThan(200);
+
+    const style = { font: ctx.font, width: "fit-content" };
+    await renderReactElement(jsx, <div style={style}>屋</div>);
+    expect(isBlank(jsx)).toBe(false);
+  });
+
+  it("draws nothing for a character that only takes space", () => {
     const ctx = newContext();
-    expect(() => ctx.fillText("Hi 屋", 0, 50)).toThrow("屋");
-    await expect(renderReactElement(ctx, <p>Hi 屋</p>)).rejects.toThrow("屋");
+    ctx.fillText("\u2009\u200b\u2060\u3000\u202f\ufe0f", 0, 50);
     expect(isBlank(ctx)).toBe(true);
+  });
+
+  it("draws a letter and an accent after it as the one that a font has", async () => {
+    const src = fontData(SANS_FACES[0]!);
+    const fonts = await loadFonts([
+      { family: "Letters", src, unicodeRange: "U+0-7F" },
+      { family: "Accents", src, unicodeRange: "U+80-FF" },
+    ]);
+    const draw = async (text: string) => {
+      const ctx = createCanvas(200, 100, { fonts }).getContext("2d");
+      ctx.font = "20px Letters";
+      ctx.fillText(text, 0, 50);
+      await renderReactElement(ctx, <p style={{ font: ctx.font }}>{text}</p>);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <text y="50">${text}</text>
+      </svg>`;
+      ctx.drawImage(await loadImage(Buffer.from(svg)), 100, 0);
+      return ctx.getImageData(0, 0, 200, 100).data;
+    };
+    expect(await draw("cafe\u0301")).toEqual(await draw("caf\u00e9"));
+    expect(await draw("q\u0301")).not.toEqual(await draw("q"));
+  });
+
+  it("measures an emoji that no font has as the picture that JSX has for it", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    vi.stubGlobal("fetch", async () => new Response(svg));
+    const ctx = newContext(200);
+    ctx.font = `50px "${SANS}"`;
+    const { width, actualBoundingBoxRight: right } = ctx.measureText("Hi 🏰");
+    expect(width - ctx.measureText("Hi ").width).toBeCloseTo(1.15 * 50);
+
+    const style = { font: ctx.font };
+    await renderReactElement(ctx, <div style={style}>Hi 🏰</div>);
+    expect(colorAt(ctx, right - 3, 30)).toEqual([0, 0, 255, 255]);
+    expect(colorAt(ctx, right + 1, 30)[3]).toBe(0);
   });
 
   it("fails on text without any fonts", () => {
@@ -205,17 +255,23 @@ describe("images", () => {
     expect(colorAt(ctx, 5, 5)).toEqual([0, 0, 255, 255]);
   });
 
-  it("fails on text in an SVG that no font has", async () => {
-    const svg = (text: string) =>
-      `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><text y="40">${text}</text></svg>`)}`;
-    const ctx = newContext();
-    const image = await loadImage(svg("屋"));
-    expect(() => ctx.drawImage(image, 0, 0)).toThrow("屋");
-    const drawing = renderReactElement(ctx, <img src={svg("屋")} />);
-    await expect(drawing).rejects.toThrow("屋");
-    expect(isBlank(ctx)).toBe(true);
-    ctx.drawImage(await loadImage(svg("H")), 0, 0);
+  it("draws a character in an SVG that no font has as an empty box", async () => {
+    const image = svgFile('<text y="40" font-size="40">屋</text>');
+    const [ctx, jsx] = [newContext(), newContext()];
+    ctx.drawImage(await loadImage(image), 0, 0);
     expect(isBlank(ctx)).toBe(false);
+    await renderReactElement(jsx, <img src={image} style={{ width: 50 }} />);
+    expect(isBlank(jsx)).toBe(false);
+  });
+
+  it("fails on text in an SVG in a font that isn't there", async () => {
+    const image = svgFile('<text y="40" font-family="Helvetica">H</text>');
+    const ctx = newContext();
+    const loaded = await loadImage(image);
+    expect(() => ctx.drawImage(loaded, 0, 0)).toThrow("Helvetica");
+    const drawing = renderReactElement(ctx, <img src={image} />);
+    await expect(drawing).rejects.toThrow("Helvetica");
+    expect(isBlank(ctx)).toBe(true);
   });
 });
 
@@ -390,8 +446,10 @@ describe("JSX", () => {
   });
 
   it("takes no letter for a keycap", async () => {
-    const drawing = renderReactElement(newContext(), <p>{"A\u{20E3}"}</p>);
-    await expect(drawing).rejects.toThrow("U+20E3");
+    const fetchEmoji = vi.fn();
+    vi.stubGlobal("fetch", fetchEmoji);
+    await renderReactElement(newContext(), <p>{"A\u{20E3}"}</p>);
+    expect(fetchEmoji).not.toHaveBeenCalled();
   });
 
   it("blurs what is behind a box as much as the box is far away", async () => {
@@ -408,11 +466,13 @@ describe("JSX", () => {
     expect(await draw(far)).toEqual(await draw(new DOMMatrix().scale(0.5)));
   });
 
-  it("fails on an emoji when it may not draw it as a picture", async () => {
-    const drawing = renderReactElement(newContext(), <p>🏡</p>, {
-      emoji: "none",
-    });
-    await expect(drawing).rejects.toThrow("🏡");
+  it("draws an empty box for an emoji when it may not be a picture", async () => {
+    const fetchEmoji = vi.fn();
+    vi.stubGlobal("fetch", fetchEmoji);
+    const ctx = newContext();
+    await renderReactElement(ctx, <p>🏡</p>, { emoji: "none" });
+    expect(fetchEmoji).not.toHaveBeenCalled();
+    expect(isBlank(ctx)).toBe(false);
   });
 
   it("says so when elements are nested too deep", async () => {
@@ -717,15 +777,12 @@ describe("findLargestUsableFontSize", () => {
     expect(findLargestUsableFontSize(large)).toBe(12);
   });
 
-  it("fails on a missing font or character, also with one size", () => {
+  it("fails on a missing font, also with one size", () => {
     const one = { ...box, fonts, minFontSize: 24, maxFontSize: 24 };
     expect(findLargestUsableFontSize(one)).toBe(24);
     const style = { fontFamily: "Helvetica" };
     expect(() => findLargestUsableFontSize({ ...one, style })).toThrow(
       "Helvetica",
-    );
-    expect(() => findLargestUsableFontSize({ ...one, text: "家" })).toThrow(
-      "家",
     );
   });
 });

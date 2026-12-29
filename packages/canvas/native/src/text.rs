@@ -1,8 +1,9 @@
 //! One line of text for the 2D context, shaped by the same code that lays out JSX, so that both
 //! look the same.
 
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
+use harfrust::unicode;
 use napi::Result;
 use serde::{
     Deserialize,
@@ -11,6 +12,7 @@ use serde::{
 use takumi_core::{
     layout::{node::Node, tree::RenderNode},
     paint_tree::{Drawable, NodeKind, Paint, PaintTree, paint_render_tree},
+    resources::glyph::empty_box,
     style::{FontSize, Length, SizingContext, Style, StyleDeclaration, ToCss},
     viewport::Viewport,
 };
@@ -19,7 +21,7 @@ use crate::{
     context::{Direction, FontKerning, Keyword},
     error,
     fonts::Fonts,
-    image::Pictures,
+    image::{Picture, Pictures},
     paint::{Glyph, color, run_start},
     skia::{Color, Path, Point, Rect},
     styled::Supplies,
@@ -128,6 +130,23 @@ fn css<'a>(properties: impl IntoIterator<Item = (&'a str, &'a str)>) -> Result<S
     Style::deserialize(MapDeserializer::<_, Error>::new(properties.into_iter())).map_err(error)
 }
 
+/// `text` with every letter and its accent as one character where Unicode has that, for one font to
+/// draw both. Text from a Mac often has them apart.
+pub fn compose(text: &str) -> String {
+    let mut composed = String::with_capacity(text.len());
+    for character in text.chars() {
+        let last = composed.chars().next_back();
+        let both = last
+            .and_then(|last| unicode::compose(last.into(), character.into()))
+            .and_then(char::from_u32);
+        if both.is_some() {
+            composed.pop();
+        }
+        composed.push(both.unwrap_or(character));
+    }
+    composed
+}
+
 /// A shaped line, its baseline on y = 0 and its left edge on x = 0.
 pub struct Line {
     pub parts: Vec<Part>,
@@ -135,6 +154,8 @@ pub struct Line {
     pub ink: Rect,
     pub width: f32,
     pub font: FontHeights,
+    /// The characters that no font has.
+    pub missing: Vec<String>,
 }
 
 /// As much of a line as is drawn in one way. The fonts of a text take turns, and what a font has in
@@ -159,18 +180,27 @@ pub struct FontHeights {
 impl Line {
     fn shape(text: &str, style: &TextStyle, fonts: &Fonts) -> Result<Self> {
         let viewport = Viewport::new((u32::from(u16::MAX), u32::from(u16::MAX)));
-        let node = Node::text(text).with_style(style.css()?);
+        let node = Node::text(compose(text)).with_style(style.css()?);
         let supplies = Supplies { fonts, pictures: &Pictures::new(), emoji: &[] };
-        let (styled, needed) = supplies.style(node, viewport)?;
-        needed.no_emoji()?;
+        let (mut styled, needed) = supplies.style(node.clone(), viewport)?;
+
+        // An emoji takes the space of the picture that JSX has for it.
+        let emoji: Vec<Arc<str>> = needed.missing_emoji().map(|emoji| (&**emoji).into()).collect();
+        if !emoji.is_empty() {
+            let blank = Picture::blank()?;
+            let pictures = emoji.iter().map(|emoji| (emoji.clone(), blank.clone())).collect();
+            let supplies = Supplies { fonts, pictures: &pictures, emoji: &emoji };
+            (styled, _) = supplies.style(node, viewport)?;
+        }
 
         let font = FontHeights::of(&styled);
-        Ok(Self::read(&paint_render_tree(styled, viewport).map_err(error)?, font))
+        let tree = paint_render_tree(styled, viewport).map_err(error)?;
+        Ok(Self::read(&tree, font, needed.missing()))
     }
 
     /// Reads the one text of a document. There is none when it is empty, or its font size is 0.
-    fn read(tree: &PaintTree, font: FontHeights) -> Self {
-        let mut line = Self { parts: Vec::new(), ink: Rect::NOTHING, width: 0.0, font };
+    fn read(tree: &PaintTree, font: FontHeights, missing: Vec<String>) -> Self {
+        let mut line = Self { parts: Vec::new(), ink: Rect::NOTHING, width: 0.0, font, missing };
         let nodes = tree.document.nodes.iter().enumerate();
         let text = nodes.into_iter().find_map(|(i, node)| match &node.kind {
             NodeKind::Text { runs, .. } => Some((i, node, runs, runs.first()?)),
@@ -197,6 +227,13 @@ impl Line {
                     // Unlike the runs, it is already on a whole pixel.
                     layer.offset(Point::new(-left, -run_start(first).y));
                     line.push_layer(layer, color(*rgba, 1.0));
+                }
+                Drawable::Image { rect, .. } => {
+                    let picture = Rect::from(*rect).offset(Point::new(-left, -run_start(first).y));
+                    line.ink = line.ink.union(picture.rounded_out());
+                    let outline = empty_box(rect.width, rect.height);
+                    let at = Point::new(picture.left, 0.0);
+                    line.push_glyph(Glyph::new(first, &outline, Point::default()), at);
                 }
                 _ => {}
             }

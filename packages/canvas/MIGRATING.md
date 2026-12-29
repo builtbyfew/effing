@@ -82,13 +82,17 @@ These are rarer:
 
 - `textBox: "trim-both …"` does nothing on a flex box. Put it on the element that has the text itself, or take `display: "flex"` off a pill that only has text.
 - `backgroundSize: "cover"` or `"contain"` starts at the top left. For the middle, add `backgroundPosition: "center"`.
-- `WebkitTextStroke` is painted over the letters. For a stroke around them, add `paintOrder: "stroke fill"`.
+- `WebkitTextStroke` is painted over the letters. For a stroke around them, add `paintOrder: "stroke fill"`. Its corners are sharp: for round ones, as before, add `strokeLinejoin: "round"`.
 - An `<svg>`, or an SVG image, keeps its proportions when its box has others. To stretch it, add `preserveAspectRatio="none"` to the `<svg>`. What sticks out of an `<svg>` is cut off, unless it has `overflow: "visible"`.
+- An `<img>` with a `height` and a `maxWidth` keeps that height when the width is capped, which squeezes the image. To keep its proportions, use `maxHeight` instead of `height`, or add `objectFit: "contain"`.
 - An absolutely positioned `<img>` has its own size, whatever its `inset` is. Add `width: "100%"` and `height: "100%"`.
-- `textOverflow: "ellipsis"` only does something with `overflow: "hidden"`, on the element that has the text itself, and that can't be a flex box. It used to be passed on to the elements inside, and `whiteSpace: "nowrap"` was enough.
+- `textOverflow: "ellipsis"` only does something with `overflow: "hidden"`, on the element that has the text itself, and that can't be a flex box. It used to be passed on to the elements inside, and `whiteSpace: "nowrap"` was enough. When that element is in a flex box, which is in another one, add `minWidth: 0` to the boxes around it, or they stay as wide as the whole text.
+- `lineClamp` does nothing on a flex box either. Put it on the element that has the text itself.
 - A `<span>` in a line has no `width`, `height`, `transform` or margin above and below. To use it as a box, add `display: "inline-block"`, or make it a `<div>`. In a flex box it is one already.
 - The lines of a flex box with `flexWrap: "wrap"` and a height spread over that height. To keep them together, add `alignContent: "flex-start"`.
 - `alignItems: "baseline"` lines up the baselines, where it used to be the same as `flex-end`.
+- A character that no font has is an empty box, where the old canvas could find it in a font of the machine. `effing render` reports it: add a font that has it to `loadFonts`, or draw it as an SVG. A symbol such as ❤ is only drawn as an emoji with U+FE0F after it (❤️), or when it is one by itself, as 🎉 is. When it reports `�` (U+FFFD), an emoji was cut in half, by a `slice` that types text for instance. Cut between characters: `Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment)`.
+- `ctx.fillText` has no pictures for emoji, only such a box. Draw text with emoji as JSX: `ctx.measureText` counts those that no font has as large as they are there.
 - An image in a line of text or in a block has some room below it, as a letter has. Add `display: "block"` to it.
 - Text can be a fraction of a pixel wider or narrower, and then a crowded line breaks elsewhere. Add `whiteSpace: "nowrap"` to what has to stay on one line.
 
@@ -100,8 +104,6 @@ What was skipped or guessed before is now an error that says what is wrong, and 
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `There is no font: give createCanvas one`                  | Step 1. This is also about `ctx.fillText`                                                                                                                                                     |
 | `There is no font "Arial": give it to createCanvas`        | Load that font, or take the name out. A generic name such as `sans-serif` is the first font                                                                                                   |
-| `No font has the character '→' (U+2192)`                   | Add a font that has it to `loadFonts`, or draw it as an SVG. A symbol such as ❤ is only drawn as an emoji with U+FE0F after it (❤️), or when it is one by itself, as 🎉 is                    |
-| `No font has the character '�' (U+FFFD)`                   | An emoji was cut in half, by a `slice` that types text for instance. Cut between characters: `Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment)`                       |
 | `Can't read the value of the style fontFamily: "Source …"` | Put quotes around a name with a word in it that starts with a digit: `fontFamily: '"Source Sans 3"'`                                                                                          |
 | `Can't read the value of the style clipPath: "shape(…)"`   | Write it as `path()`, `polygon()`, `inset()`, `circle()` or `ellipse()`. There is no `shape()`, `rect()` or `xywh()`, nor a box such as `padding-box`, and `url(#…)` only works in an `<svg>` |
 | `Can't read the value of the style …`                      | It isn't valid CSS, or something the canvas doesn't have, such as `rotateX()` and other 3D transforms (`ctx.transform` can do those). The old canvas skipped it: correct it or take it out    |

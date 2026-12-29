@@ -117,6 +117,42 @@ export function textFindings(
   return findings;
 }
 
+/** What was drawn as empty boxes because no font of the canvas has it. */
+export interface MissingCharacters {
+  characters: string[];
+  families: string[];
+}
+
+/** One finding per set of fonts: a box is wrong on any frame. */
+export function missingFindings(missing: MissingCharacters[]): Finding[] {
+  const byFonts = new Map<string, Set<string>>();
+  for (const { characters, families } of missing) {
+    const fonts = families.join(", ");
+    const known = byFonts.get(fonts) ?? new Set();
+    byFonts.set(fonts, known);
+    for (const character of characters) known.add(character);
+  }
+  return Array.from(byFonts, ([fonts, characters]) => {
+    const [first, ...more] = Array.from(characters, named);
+    const rest =
+      more.length > 4 ? [...more.slice(0, 3), `${more.length - 3} more`] : more;
+    const what =
+      rest.length === 0
+        ? `character ${first}, which is drawn as an empty box`
+        : `characters ${[first, ...rest.slice(0, -1)].join(", ")} and ${rest.at(-1)}, which are drawn as empty boxes`;
+    return error(`no font of the canvas (${fonts}) has the ${what}`);
+  });
+}
+
+function named(character: string): string {
+  const [codePoint, ...others] = Array.from(character, (part) =>
+    part.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0"),
+  );
+  const quoted = JSON.stringify(character);
+  // An emoji can be made of several.
+  return others.length === 0 ? `${quoted} (U+${codePoint})` : quoted;
+}
+
 /**
  * The renders of an annie's last frame, when tween doesn't say which frame
  * each is for: those onto the canvas of its last render, as an annie draws

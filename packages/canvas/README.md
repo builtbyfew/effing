@@ -46,7 +46,7 @@ await writeFile("house.png", await canvas.encode("png"));
 
 **It draws what Chrome draws.** Layout, text and painting are held to pictures that Chrome made, by the [Chrome suite](./chrome-suite/README.md). What still differs is on a list, [with the reason](./chrome-suite/effing-canvas.ts).
 
-**It fails rather than guess.** A style that doesn't exist, a value that isn't one, a font that wasn't given, a character that no font has, an image that doesn't load: each is an error that names it, before anything is drawn. A browser would go on, with something else than was asked for.
+**It fails rather than guess.** A style that doesn't exist, a value that isn't one, a font that wasn't given, an image that doesn't load: each is an error that names it, before anything is drawn. A browser would go on, with something else than was asked for. Only a character that no font has doesn't stop it, as text often comes from elsewhere: it is drawn as an empty box, and `effing render` reports it.
 
 ## Fonts
 
@@ -56,7 +56,7 @@ A canvas has the fonts that it is given and no others, so a picture is the same 
 - `src`, a TTF, OTF, WOFF or WOFF2 file: a URL, a path or bytes. Its letters have to be outlines, so an emoji font made of pictures won't do
 - `weight`, `style` and `unicodeRange`, for which the file itself is asked when they are left out
 
-The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an error too. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. It is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
+The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an empty box, as any other character. `ctx.measureText` counts it as that picture, but `ctx.fillText` can't draw it and has a box as wide in its place. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. It is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
 
 ## JSX
 

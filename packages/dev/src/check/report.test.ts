@@ -21,6 +21,14 @@ function drawOn(canvas: object, ...texts: CheckedText[]): void {
   current?.()?.(texts, canvas);
 }
 
+/** What canvas does when it draws characters that none of its fonts has. */
+function drawMissing(families: string[], ...characters: string[]): void {
+  const current = (globalThis as Record<symbol, unknown>)[
+    Symbol.for("effing.canvas.missing")
+  ] as () => ((characters: string[], canvas: object) => void) | undefined;
+  current()?.(characters, { fonts: { families } });
+}
+
 const overflowing: CheckedText = {
   path: "div[0]>text[0]",
   text: "Too long",
@@ -96,6 +104,42 @@ describe("reportingFnLoader", () => {
           },
         ],
       },
+    ]);
+  });
+
+  it("reports a missing character once, on whichever frame it is", async () => {
+    const { loader, reports } = reporting({
+      image: {
+        runner: async () => {
+          drawMissing(["Inter"], "中");
+          drawMissing(["Roboto"], "中");
+          return PNG;
+        },
+      },
+      annie: {
+        runner: async function* () {
+          drawMissing(["Inter"], "中");
+          yield QOI;
+          drawMissing(["Inter"], "中", "✔");
+          yield QOI2;
+          yield QOI;
+        },
+      },
+    });
+    const image = await loader.loadModule("image", "card");
+    await image.runner({ props: {}, bounds });
+    const annie = await loader.loadModule("annie", "title");
+    for await (const frame of annie.runner({ props: {}, bounds })) void frame;
+
+    const messages = reports.map(({ findings }) =>
+      findings.map((finding) => finding.message),
+    );
+    expect(messages).toEqual([
+      [
+        expect.stringMatching(/\(Inter\) has the character "中"/),
+        expect.stringMatching(/\(Roboto\) has the character "中"/),
+      ],
+      [expect.stringMatching(/\(Inter\) has the characters "中".* and "✔"/)],
     ]);
   });
 
@@ -415,12 +459,13 @@ describe("reportingFnLoader", () => {
     ]);
   });
 
-  it("doesn't judge what's rendered after the last frame", async () => {
+  it("doesn't judge what's drawn after the last frame", async () => {
     const { loader, reports } = reporting({
       annie: {
         runner: async function* () {
           yield QOI;
           draw(overflowing);
+          drawMissing(["Inter"], "中");
         },
       },
     });

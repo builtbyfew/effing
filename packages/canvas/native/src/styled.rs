@@ -24,7 +24,7 @@ pub struct Supplies<'a> {
     pub emoji: &'a [Arc<str>],
 }
 
-/// The pictures that nodes can't do without.
+/// The pictures that nodes need, and what no font has.
 #[derive(Default)]
 pub struct Needed {
     /// URLs, those that there is a picture for already included.
@@ -37,8 +37,8 @@ pub struct Needed {
 }
 
 impl Supplies<'_> {
-    /// Gives nodes their styles. Fails for all at once that no picture can help: styles that don't
-    /// exist, and fonts and characters that aren't there.
+    /// Gives nodes their styles. Fails for all at once that is wrong with those: styles that don't
+    /// exist, and fonts that aren't there.
     pub fn style(&self, node: Node, viewport: Viewport) -> Result<(RenderNode, Needed)> {
         let sources = self.pictures.iter().map(|(name, picture)| (name.clone(), picture.source()));
         let emoji = self.emoji.iter().map(|emoji| (emoji.clone(), emoji.clone()));
@@ -62,12 +62,12 @@ impl Supplies<'_> {
             emoji: emoji.collect(),
             characters: needs.missing_characters.clone(),
         };
-        let problems = self.problems(&needs, &needed);
+        let problems = self.problems(&needs);
 
         if problems.is_empty() { Ok((styled, needed)) } else { Err(error(problems.join("\n"))) }
     }
 
-    fn problems(&self, needs: &RenderNeeds, needed: &Needed) -> Vec<String> {
+    fn problems(&self, needs: &RenderNeeds) -> Vec<String> {
         let mut problems: Vec<_> = (needs.ignored_declarations.iter())
             .map(|style| match style.reason {
                 IgnoredReason::InvalidValue => {
@@ -81,31 +81,25 @@ impl Supplies<'_> {
             problems.push("There is no font: give createCanvas one".into());
             return problems;
         }
-        let characters = (needs.missing_characters.iter())
-            .filter(|character| !needed.emoji.iter().any(|emoji| emoji.contains(**character)));
-
         problems.extend(
             (needs.unresolved_families.iter())
                 .map(|family| format!("There is no font {family:?}: give it to createCanvas")),
         );
-        problems.extend(characters.map(|character| {
-            format!("No font has the character {character:?} (U+{:04X})", *character as u32)
-        }));
         problems
     }
 }
 
 impl Needed {
-    /// Fails when there still is an emoji that neither a picture nor a font can draw.
-    pub fn no_emoji(&self) -> Result<()> {
-        let missing: Vec<_> = (self.emoji.iter())
-            .filter(|emoji| emoji.contains(&self.characters[..]))
-            .map(String::as_str)
-            .collect();
+    /// The emoji that neither a picture nor a font can draw.
+    pub fn missing_emoji(&self) -> impl Iterator<Item = &String> {
+        self.emoji.iter().filter(|emoji| emoji.contains(&self.characters[..]))
+    }
 
-        match &missing[..] {
-            [] => Ok(()),
-            emoji => Err(error(format!("No font has the emoji {}", emoji.join(" ")))),
-        }
+    /// What is drawn as an empty box: the emoji and the other characters that no font has.
+    pub fn missing(&self) -> Vec<String> {
+        let others = (self.characters.iter())
+            .filter(|character| !self.emoji.iter().any(|emoji| emoji.contains(**character)));
+
+        self.missing_emoji().cloned().chain(others.map(char::to_string)).collect()
     }
 }

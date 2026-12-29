@@ -53,8 +53,7 @@ pub struct LaidOutBox {
 
 #[napi]
 impl Scene {
-    /// Fails when something in the elements can't be drawn: a style or a character that no font
-    /// has, say.
+    /// Fails when something in the elements can't be drawn: a style that doesn't exist, say.
     #[napi(constructor)]
     pub fn new(elements: String, width: f64, height: f64, fonts: &Fonts) -> Result<Self> {
         let mut scene = Self {
@@ -78,6 +77,12 @@ impl Scene {
     #[napi(getter)]
     pub fn needed_pictures(&self) -> Vec<&str> {
         self.needed.pictures.iter().map(String::as_str).collect()
+    }
+
+    /// The characters that no font has, for `effing render` to say so, once it is laid out.
+    #[napi(getter)]
+    pub fn missing_characters(&self) -> Vec<String> {
+        self.needed.missing()
     }
 
     /// The emoji that no font has as one, which are drawn as pictures too.
@@ -111,7 +116,6 @@ impl Scene {
                 styled
             }
         };
-        self.needed.no_emoji()?;
         let tree = paint_render_tree(styled, self.viewport).map_err(error)?;
 
         if let Some(filter) = unknown_filter(&tree) {

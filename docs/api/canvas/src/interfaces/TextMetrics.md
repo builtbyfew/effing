@@ -6,7 +6,7 @@
 
 # Interface: TextMetrics
 
-Defined in: [canvas/native/index.d.ts:293](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L293)
+Defined in: [canvas/native/index.d.ts:302](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L302)
 
 How large a text would be, in distances from where it would be drawn.
 
@@ -16,7 +16,7 @@ How large a text would be, in distances from where it would be drawn.
 
 > **actualBoundingBoxAscent**: `number`
 
-Defined in: [canvas/native/index.d.ts:297](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L297)
+Defined in: [canvas/native/index.d.ts:306](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L306)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [canvas/native/index.d.ts:297](https://github.com/builtbyfew/effing/
 
 > **actualBoundingBoxDescent**: `number`
 
-Defined in: [canvas/native/index.d.ts:298](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L298)
+Defined in: [canvas/native/index.d.ts:307](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L307)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [canvas/native/index.d.ts:298](https://github.com/builtbyfew/effing/
 
 > **actualBoundingBoxLeft**: `number`
 
-Defined in: [canvas/native/index.d.ts:295](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L295)
+Defined in: [canvas/native/index.d.ts:304](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L304)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [canvas/native/index.d.ts:295](https://github.com/builtbyfew/effing/
 
 > **actualBoundingBoxRight**: `number`
 
-Defined in: [canvas/native/index.d.ts:296](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L296)
+Defined in: [canvas/native/index.d.ts:305](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L305)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [canvas/native/index.d.ts:296](https://github.com/builtbyfew/effing/
 
 > **alphabeticBaseline**: `number`
 
-Defined in: [canvas/native/index.d.ts:303](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L303)
+Defined in: [canvas/native/index.d.ts:312](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L312)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [canvas/native/index.d.ts:303](https://github.com/builtbyfew/effing/
 
 > **emHeightAscent**: `number`
 
-Defined in: [canvas/native/index.d.ts:301](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L301)
+Defined in: [canvas/native/index.d.ts:310](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L310)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [canvas/native/index.d.ts:301](https://github.com/builtbyfew/effing/
 
 > **emHeightDescent**: `number`
 
-Defined in: [canvas/native/index.d.ts:302](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L302)
+Defined in: [canvas/native/index.d.ts:311](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L311)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [canvas/native/index.d.ts:302](https://github.com/builtbyfew/effing/
 
 > **fontBoundingBoxAscent**: `number`
 
-Defined in: [canvas/native/index.d.ts:299](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L299)
+Defined in: [canvas/native/index.d.ts:308](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L308)
 
 ***
 
@@ -80,7 +80,7 @@ Defined in: [canvas/native/index.d.ts:299](https://github.com/builtbyfew/effing/
 
 > **fontBoundingBoxDescent**: `number`
 
-Defined in: [canvas/native/index.d.ts:300](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L300)
+Defined in: [canvas/native/index.d.ts:309](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L309)
 
 ***
 
@@ -88,7 +88,7 @@ Defined in: [canvas/native/index.d.ts:300](https://github.com/builtbyfew/effing/
 
 > **hangingBaseline**: `number`
 
-Defined in: [canvas/native/index.d.ts:304](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L304)
+Defined in: [canvas/native/index.d.ts:313](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L313)
 
 ***
 
@@ -96,7 +96,7 @@ Defined in: [canvas/native/index.d.ts:304](https://github.com/builtbyfew/effing/
 
 > **ideographicBaseline**: `number`
 
-Defined in: [canvas/native/index.d.ts:305](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L305)
+Defined in: [canvas/native/index.d.ts:314](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L314)
 
 ***
 
@@ -104,4 +104,4 @@ Defined in: [canvas/native/index.d.ts:305](https://github.com/builtbyfew/effing/
 
 > **width**: `number`
 
-Defined in: [canvas/native/index.d.ts:294](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L294)
+Defined in: [canvas/native/index.d.ts:303](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L303)

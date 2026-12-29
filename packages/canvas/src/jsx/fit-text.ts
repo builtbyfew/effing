@@ -40,7 +40,7 @@ export function findLargestUsableFontSize(options: FitTextOptions): number {
     );
   }
 
-  // Also when there is nothing to pick from: it fails on a missing character.
+  // Also when there is nothing to pick from: it fails on a missing font.
   if (!fitsAt(fits, options)) return fits;
 
   while (tooLarge - fits > 1) {

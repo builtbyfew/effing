@@ -12,6 +12,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 cxx = "1.0.206"
+# The version that Takumi has.
+harfrust = { version = "0.14", default-features = false, features = ["std"] }
 napi = { version = "3.18", default-features = false, features = ["napi8"] }
 napi-derive = "3.7"
 png = "0.18"

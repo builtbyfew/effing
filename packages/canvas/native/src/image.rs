@@ -20,6 +20,7 @@ use crate::{
     paint::draw_svg,
     skia::{self, BlendMode, Canvas, Layer, Matrix, Paint, Path, Point, Rect, Sampling, Surface},
     styled::Supplies,
+    text::compose,
 };
 
 #[derive(Clone)]
@@ -72,6 +73,12 @@ impl Image {
     }
 }
 
+/// The characters in an SVG that no font has, for `effing render` to say so.
+#[napi]
+pub fn missing_in_image(image: &Image, fonts: &Fonts) -> Result<Vec<String>> {
+    image.picture.check(fonts)
+}
+
 impl ObjectFinalize for Image {
     fn finalize(self, env: Env) -> Result<()> {
         env.adjust_external_memory(-self.bytes()).map(drop)
@@ -81,7 +88,7 @@ impl ObjectFinalize for Image {
 impl Picture {
     fn decode(file: &[u8]) -> Result<Self> {
         if is_svg_bytes(file) {
-            let svg = str::from_utf8(file).map_err(error)?.parse().map_err(error)?;
+            let svg = compose(str::from_utf8(file).map_err(error)?).parse().map_err(error)?;
             check_images(&svg)?;
             return Ok(Self::Svg(Arc::new(svg)));
         }
@@ -90,15 +97,22 @@ impl Picture {
             .ok_or_else(|| error("This isn't a PNG, JPEG, WebP or SVG file"))
     }
 
+    /// A square one that nothing is on.
+    pub fn blank() -> Result<Self> {
+        let surface = Surface::new(1, 1).ok_or_else(|| error("There is no memory left"))?;
+        Ok(Self::Bitmap(surface.snapshot()))
+    }
+
     pub fn size(&self) -> Point {
         let (width, height) = self.source().dimensions();
         Point::new(width, height)
     }
 
-    /// Fails when this is an SVG with text that can't be drawn in `fonts`.
-    pub fn check(&self, fonts: &Fonts) -> Result<()> {
+    /// The characters of the text in an SVG that none of `fonts` has. Fails when one of its own fonts
+    /// isn't there.
+    pub fn check(&self, fonts: &Fonts) -> Result<Vec<String>> {
         match self {
-            Self::Bitmap(_) => Ok(()),
+            Self::Bitmap(_) => Ok(Vec::new()),
             Self::Svg(_) => {
                 let image = ImageData {
                     src: ImageSourceInput::Loaded(self.source()),
@@ -107,7 +121,7 @@ impl Picture {
                 };
                 let supplies = Supplies { fonts, pictures: &Pictures::new(), emoji: &[] };
                 let (_, needed) = supplies.style(Node::image(image), whole_pixels(self.size()))?;
-                needed.no_emoji()
+                Ok(needed.missing())
             }
         }
     }

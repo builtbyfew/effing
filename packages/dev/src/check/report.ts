@@ -8,8 +8,8 @@ import type {
 } from "@effing/fn";
 import { error, warning } from "./findings";
 import type { Finding } from "./findings";
-import { textFindings } from "./texts";
-import type { CheckedRender, CheckedText } from "./texts";
+import { missingFindings, textFindings } from "./texts";
+import type { CheckedRender, CheckedText, MissingCharacters } from "./texts";
 
 /** What one run of an image or annie fn got wrong. */
 export type FnReport = {
@@ -39,7 +39,10 @@ export function servingRequest<T>(url: string | undefined, handle: () => T): T {
 // Canvas asks for the listener of the run its render is part of (see
 // `@effing/canvas`'s `jsx/check.ts`); renders outside one get none.
 const CHECK_LISTENER = Symbol.for("effing.canvas.check");
-const runs = new AsyncLocalStorage<CheckedRender[]>();
+const MISSING_LISTENER = Symbol.for("effing.canvas.missing");
+type Run = { renders: CheckedRender[]; missing: MissingCharacters[] };
+const newRun = (): Run => ({ renders: [], missing: [] });
+const runs = new AsyncLocalStorage<Run>();
 // Tween marks each frame's work (see `@effing/tween`), numbered in the order
 // it starts, which is the frames' order within one tween: what the work
 // renders is that frame's, a tween's run inside it included.
@@ -56,32 +59,41 @@ function drawFrame<T>(work: () => Promise<T>): Promise<T> {
 const canvasIds = new WeakMap<object, number>();
 let canvasCount = 0;
 function checkListener() {
-  const renders = runs.getStore();
-  if (!renders) return undefined;
+  const run = runs.getStore();
+  if (!run) return undefined;
   return (texts: CheckedText[], canvas?: object) => {
     let id = canvas && canvasIds.get(canvas);
     if (canvas && id === undefined) {
       id = canvasCount++;
       canvasIds.set(canvas, id);
     }
-    renders.push({ texts, canvas: id, frame: frames.getStore() });
+    run.renders.push({ texts, canvas: id, frame: frames.getStore() });
+  };
+}
+
+function missingListener() {
+  const run = runs.getStore();
+  if (!run) return undefined;
+  return (characters: string[], canvas: { fonts: { families: string[] } }) => {
+    run.missing.push({ characters, families: canvas.fonts.families });
   };
 }
 
 /**
  * Wraps `loader` so that every run of an image or annie fn it loads reports,
- * once it has finished, what it got wrong: text its renders place badly, and
- * for an annie, frames in a format that is slow to encode or that FFS can't
- * read alongside the others, and frames that only repeat the one before. A
- * report also says which request the run served (see `servingRequest`) and
- * how many frames an annie made. A run that fails or is abandoned isn't
- * reported.
+ * once it has finished, what it got wrong: text its renders place badly,
+ * characters that no font has, and for an annie, frames in a format that is
+ * slow to encode or that FFS can't read alongside the others, and frames that
+ * only repeat the one before. A report also says which request the run served
+ * (see `servingRequest`) and how many frames an annie made. A run that fails or
+ * is abandoned isn't reported.
  */
 export function reportingFnLoader(
   loader: FnModuleLoader,
   report: (report: FnReport) => void,
 ): FnModuleLoader {
   (globalThis as Record<symbol, unknown>)[CHECK_LISTENER] = checkListener;
+  (globalThis as Record<symbol, unknown>)[MISSING_LISTENER] = missingListener;
   (globalThis as Record<symbol, unknown>)[FRAME_LISTENER] = drawFrame;
   return {
     ...loader,
@@ -107,24 +119,27 @@ function reportingImage(
   return {
     ...mod,
     runner: async (args) => {
-      const renders: CheckedRender[] = [];
-      const image = await runs.run(renders, () => runner(args));
+      const run = newRun();
+      const image = await runs.run(run, () => runner(args));
       report({
         kind: "image",
         id,
         ...args.bounds,
         url: requests.getStore(),
         // One frame, of every render the fn makes, told apart.
-        findings: textFindings(
-          [
-            {
-              texts: renders.flatMap(({ texts }, i) =>
-                texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
-              ),
-            },
-          ],
-          1,
-        ),
+        findings: [
+          ...missingFindings(run.missing),
+          ...textFindings(
+            [
+              {
+                texts: run.renders.flatMap(({ texts }, i) =>
+                  texts.map((text) => ({ ...text, path: `${i}:${text.path}` })),
+                ),
+              },
+            ],
+            1,
+          ),
+        ],
       });
       return image;
     },
@@ -140,10 +155,11 @@ function reportingAnnie(
   return {
     ...mod,
     runner: (args) => {
-      const renders: CheckedRender[] = [];
+      const run = newRun();
+      const { renders, missing } = run;
       // Each frame is drawn when it's asked for, so it's asked for in the
       // run's context.
-      const iterator = runs.run(renders, () =>
+      const iterator = runs.run(run, () =>
         runner(args)[Symbol.asyncIterator](),
       );
       const url = requests.getStore();
@@ -158,11 +174,12 @@ function reportingAnnie(
         let taken = false;
         try {
           for (;;) {
-            const drawn = renders.length;
-            const next = await runs.run(renders, () => iterator.next());
-            // What's rendered after the last frame is on none.
+            const [drawn, missed] = [renders.length, missing.length];
+            const next = await runs.run(run, () => iterator.next());
+            // What's drawn after the last frame is on none.
             if (next.done) {
               renders.length = drawn;
+              missing.length = missed;
               break;
             }
             taken = true;
@@ -186,6 +203,7 @@ function reportingAnnie(
           findings: [
             ...frameFindings(formats),
             ...sameness.findings(),
+            ...missingFindings(missing),
             ...textFindings(renders, fresh),
           ],
         });

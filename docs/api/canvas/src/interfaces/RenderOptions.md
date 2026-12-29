@@ -22,7 +22,7 @@ Defined in: [canvas/src/jsx/scene.ts:22](https://github.com/builtbyfew/effing/bl
 
 Where the pictures of emoji come from that no font has; `twemoji` when it
 is left out. With `"none"` a font may draw ❤️ as the symbol ❤, and an emoji
-that no font has at all is an error, as any other character is.
+that no font has at all is an empty box, as any other character is.
 
 #### Inherited from
 

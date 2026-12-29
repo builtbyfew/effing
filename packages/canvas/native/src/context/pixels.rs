@@ -22,7 +22,7 @@ use crate::{
 /// canvas of the context itself.
 pub type Drawn<'a> = Option<Either<ClassInstance<'a, Image>, ClassInstance<'a, Context>>>;
 
-/// The picture of something that can be drawn, unless it has text that these fonts lack.
+/// The picture of something that can be drawn, unless it has text in a font that isn't there.
 pub fn picture_of(drawn: &Drawn, context: &Context) -> Result<Picture> {
     match drawn {
         None => Ok(Picture::Bitmap(context.surface.snapshot())),

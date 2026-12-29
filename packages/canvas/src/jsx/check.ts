@@ -4,19 +4,30 @@ import type { Canvas } from "../canvas.ts";
 import type { CanvasRenderingContext2D } from "../context.ts";
 
 /**
- * Where `effing render` listens to how texts are placed: a function on
- * `globalThis` that gives the listener of what is being rendered, if anything
- * is. Only `@effing/dev` knows of it. The symbol is a global one, so that every
- * copy of this package finds it.
+ * Where `effing render` listens to how texts are placed, and to which
+ * characters no font has: functions on `globalThis` that give the listener of
+ * what is being rendered, if anything is. Only `@effing/dev` knows of them. The
+ * symbols are global ones, so that every copy of this package finds them.
  */
-const LISTENER = Symbol.for("effing.canvas.check");
+const TEXTS = Symbol.for("effing.canvas.check");
+const MISSING = Symbol.for("effing.canvas.missing");
 
-type Listener = (texts: CheckedText[], canvas: Canvas) => void;
+interface Listeners {
+  [TEXTS]?: () => ((texts: CheckedText[], canvas: Canvas) => void) | undefined;
+  [MISSING]?: () =>
+    ((characters: string[], canvas: Canvas) => void) | undefined;
+}
 
 /** Tells who listens, if anyone does, how the texts of a scene will be drawn. */
 export function reportTexts(ctx: CanvasRenderingContext2D, scene: Scene): void {
-  const { [LISTENER]: findListener } = globalThis as {
-    [LISTENER]?: () => Listener | undefined;
-  };
-  findListener?.()?.(checkTexts(ctx, scene), ctx.canvas);
+  const listen = (globalThis as Listeners)[TEXTS]?.();
+  listen?.(checkTexts(ctx, scene), ctx.canvas);
+}
+
+/** The same for the characters that no font has, if there are any. */
+export function reportMissing(canvas: Canvas, find: () => string[]): void {
+  const listen = (globalThis as Listeners)[MISSING]?.();
+  if (!listen) return;
+  const characters = find();
+  if (characters.length > 0) listen(characters, canvas);
 }

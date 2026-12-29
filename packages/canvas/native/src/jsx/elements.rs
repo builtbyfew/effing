@@ -15,7 +15,7 @@ use takumi_core::{
     style::{Style, StyleDeclaration, TextOverflow},
 };
 
-use crate::{error, image::check_images};
+use crate::{error, image::check_images, text::compose};
 
 /// What an element says of `text-overflow`, for the elements in it to have too: the property itself
 /// goes no further, and is `clip` as well when nobody says so.
@@ -150,7 +150,7 @@ impl<'de> Deserialize<'de> for Child {
             }
 
             fn visit_str<E>(self, text: &str) -> std::result::Result<Child, E> {
-                Ok(Child::Text(text.into()))
+                Ok(Child::Text(compose(text)))
             }
 
             fn visit_map<A: MapAccess<'de>>(self, map: A) -> std::result::Result<Child, A::Error> {

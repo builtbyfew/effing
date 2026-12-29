@@ -8,14 +8,15 @@
 
 > **renderReactElement**(`ctx`, `element`, `options?`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/jsx/render.ts:30](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L30)
+Defined in: [canvas/src/jsx/render.ts:31](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L31)
 
 Draws JSX on a canvas, laid out and painted as Chrome does.
 
 It starts at the origin of `ctx`, and goes under everything that is set
 there: its matrix, which can turn it in 3D, clip, alpha, filter and shadow.
 Nothing is drawn when something in it can't be: a style that doesn't exist,
-a font that isn't there, an image that doesn't load.
+a font that isn't there, an image that doesn't load. A character that no
+font has is drawn as an empty box, which `effing render` reports.
 
 ## Parameters
 

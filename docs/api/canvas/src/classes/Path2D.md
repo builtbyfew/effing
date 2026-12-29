@@ -6,7 +6,7 @@
 
 # Class: Path2D
 
-Defined in: [canvas/native/index.d.ts:162](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L162)
+Defined in: [canvas/native/index.d.ts:166](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L166)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [canvas/native/index.d.ts:162](https://github.com/builtbyfew/effing/
 
 > **new Path2D**(`from?`): `Path2D`
 
-Defined in: [canvas/native/index.d.ts:164](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L164)
+Defined in: [canvas/native/index.d.ts:168](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L168)
 
 An empty path, a copy of another, or what SVG path data draws.
 
@@ -34,7 +34,7 @@ An empty path, a copy of another, or what SVG path data draws.
 
 > **addPath**(`other`, `matrix?`): `void`
 
-Defined in: [canvas/native/index.d.ts:165](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L165)
+Defined in: [canvas/native/index.d.ts:169](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L169)
 
 #### Parameters
 
@@ -56,7 +56,7 @@ Defined in: [canvas/native/index.d.ts:165](https://github.com/builtbyfew/effing/
 
 > **arc**(`x`, `y`, `radius`, `start`, `end`, `counterclockwise?`): `void`
 
-Defined in: [canvas/native/index.d.ts:171](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L171)
+Defined in: [canvas/native/index.d.ts:175](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L175)
 
 #### Parameters
 
@@ -94,7 +94,7 @@ Defined in: [canvas/native/index.d.ts:171](https://github.com/builtbyfew/effing/
 
 > **arcTo**(`x1`, `y1`, `x2`, `y2`, `radius`): `void`
 
-Defined in: [canvas/native/index.d.ts:170](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L170)
+Defined in: [canvas/native/index.d.ts:174](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L174)
 
 #### Parameters
 
@@ -128,7 +128,7 @@ Defined in: [canvas/native/index.d.ts:170](https://github.com/builtbyfew/effing/
 
 > **bezierCurveTo**(`x1`, `y1`, `x2`, `y2`, `x`, `y`): `void`
 
-Defined in: [canvas/native/index.d.ts:169](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L169)
+Defined in: [canvas/native/index.d.ts:173](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L173)
 
 #### Parameters
 
@@ -166,7 +166,7 @@ Defined in: [canvas/native/index.d.ts:169](https://github.com/builtbyfew/effing/
 
 > **closePath**(): `void`
 
-Defined in: [canvas/native/index.d.ts:175](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L175)
+Defined in: [canvas/native/index.d.ts:179](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L179)
 
 #### Returns
 
@@ -178,7 +178,7 @@ Defined in: [canvas/native/index.d.ts:175](https://github.com/builtbyfew/effing/
 
 > **ellipse**(`x`, `y`, `radiusX`, `radiusY`, `rotation`, `start`, `end`, `counterclockwise?`): `void`
 
-Defined in: [canvas/native/index.d.ts:172](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L172)
+Defined in: [canvas/native/index.d.ts:176](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L176)
 
 #### Parameters
 
@@ -224,7 +224,7 @@ Defined in: [canvas/native/index.d.ts:172](https://github.com/builtbyfew/effing/
 
 > **lineTo**(`x`, `y`): `void`
 
-Defined in: [canvas/native/index.d.ts:167](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L167)
+Defined in: [canvas/native/index.d.ts:171](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L171)
 
 #### Parameters
 
@@ -246,7 +246,7 @@ Defined in: [canvas/native/index.d.ts:167](https://github.com/builtbyfew/effing/
 
 > **moveTo**(`x`, `y`): `void`
 
-Defined in: [canvas/native/index.d.ts:166](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L166)
+Defined in: [canvas/native/index.d.ts:170](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L170)
 
 #### Parameters
 
@@ -268,7 +268,7 @@ Defined in: [canvas/native/index.d.ts:166](https://github.com/builtbyfew/effing/
 
 > **quadraticCurveTo**(`x1`, `y1`, `x`, `y`): `void`
 
-Defined in: [canvas/native/index.d.ts:168](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L168)
+Defined in: [canvas/native/index.d.ts:172](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L172)
 
 #### Parameters
 
@@ -298,7 +298,7 @@ Defined in: [canvas/native/index.d.ts:168](https://github.com/builtbyfew/effing/
 
 > **rect**(`x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/native/index.d.ts:173](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L173)
+Defined in: [canvas/native/index.d.ts:177](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L177)
 
 #### Parameters
 
@@ -328,7 +328,7 @@ Defined in: [canvas/native/index.d.ts:173](https://github.com/builtbyfew/effing/
 
 > **roundRect**(`x`, `y`, `width`, `height`, `radii?`): `void`
 
-Defined in: [canvas/native/index.d.ts:174](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L174)
+Defined in: [canvas/native/index.d.ts:178](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L178)
 
 #### Parameters
 

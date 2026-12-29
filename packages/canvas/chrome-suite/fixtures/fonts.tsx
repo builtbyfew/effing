@@ -165,7 +165,6 @@ const group: FixtureGroup = {
       <div style={{ fontFamily: "DejaVu Sans" }}>Text</div>,
       /DejaVu Sans/,
     ),
-    failing("a character no font has", <div>Price: 漢</div>, /漢/),
     failing(
       "a family that isn't given, in fillText",
       (ctx) => {
@@ -173,14 +172,6 @@ const group: FixtureGroup = {
         ctx.fillText("Text", 10, 30);
       },
       /Not Here/,
-    ),
-    failing(
-      "a character no font has, in fillText",
-      (ctx) => {
-        ctx.font = '20px "Suite Sans"';
-        ctx.fillText("漢", 10, 30);
-      },
-      /漢/,
     ),
   ],
 };

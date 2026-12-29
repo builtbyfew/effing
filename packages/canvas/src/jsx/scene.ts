@@ -17,7 +17,7 @@ export interface SceneOptions {
   /**
    * Where the pictures of emoji come from that no font has; `twemoji` when it
    * is left out. With `"none"` a font may draw ❤️ as the symbol ❤, and an emoji
-   * that no font has at all is an error, as any other character is.
+   * that no font has at all is an empty box, as any other character is.
    */
   emoji?: EmojiStyle | "none";
   /**
@@ -49,7 +49,6 @@ export async function layOut(
   const inlineImages = nameInlineImages(page);
   const scene = new Scene(JSON.stringify(page), width, height, fonts);
 
-  // Without pictures for them, `layOut` has the error.
   const emoji = urlOf ? scene.neededEmoji : [];
   await Promise.all([
     ...emoji.map(async (emoji) =>

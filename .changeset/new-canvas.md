@@ -8,7 +8,7 @@ Draw JSX and CSS as Chrome does
 
 - **CSS as in Chrome.** Layout, text and painting are tested against pictures that Chrome made. Block and inline layout, grid, tables, floats, `calc()`, gradients in every form, masks, blend modes and much more now work. Elements also have the default styles of a browser: a `<div>` is no longer a flex box, for one.
 - **The same picture on every machine.** A canvas only has the fonts that you give it: `createCanvas(width, height, { fonts: await loadFonts([…]) })`.
-- **Errors instead of guesses.** A style that doesn't exist, a missing font or character and an image that doesn't load are errors that name it.
+- **Errors instead of guesses.** A style that doesn't exist, a missing font and an image that doesn't load are errors that name it. A character that no font has is drawn as an empty box, and `effing render` reports it.
 - **3D for all drawing.** `ctx.setTransform` and `ctx.transform` take a 4x4 matrix.
 - **Lighter.** Frames take less processor time and less than half the memory.
 

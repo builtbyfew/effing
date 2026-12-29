@@ -118,6 +118,35 @@ export function textFindings(
 }
 
 /**
+ * The characters a run drew as an empty box because no font of the canvas has
+ * them, by those fonts' families.
+ */
+export type MissingCharacters = Map<string, Set<string>>;
+
+/** One finding per set of fonts: a box is wrong on any frame. */
+export function missingFindings(missing: MissingCharacters): Finding[] {
+  return Array.from(missing, ([families, characters]) => {
+    const [first, ...more] = Array.from(characters, named);
+    const rest =
+      more.length > 4 ? [...more.slice(0, 3), `${more.length - 3} more`] : more;
+    const what =
+      rest.length === 0
+        ? `character ${first}, which is drawn as an empty box`
+        : `characters ${[first, ...rest.slice(0, -1)].join(", ")} and ${rest.at(-1)}, which are drawn as empty boxes`;
+    return error(`no font of the canvas (${families}) has the ${what}`);
+  });
+}
+
+function named(character: string): string {
+  const [codePoint, ...others] = Array.from(character, (part) =>
+    part.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0"),
+  );
+  const quoted = JSON.stringify(character);
+  // An emoji can be made of several.
+  return others.length === 0 ? `${quoted} (U+${codePoint})` : quoted;
+}
+
+/**
  * The renders of an annie's last frame, when tween doesn't say which frame
  * each is for: those onto the canvas of its last render, as an annie draws
  * each frame on a canvas of its own. With fewer canvases than frames, so one

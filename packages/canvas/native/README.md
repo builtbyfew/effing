@@ -97,5 +97,6 @@ They are in `patches/`, applied in order when Takumi is fetched. Each is as smal
 | `24-text-fit`           | The line and the underlines of text with `text-fit`, which Takumi scales from other sizes than Chrome                      |
 | `25-mask-clip`          | A mask has the box and the round corners of `mask-clip`, on whole pixels, as what a `backdrop-filter` is cut to            |
 | `26-svg-images`         | Tells which images are in an SVG, to make one that can't be read an error                                                  |
+| `27-missing-characters` | A character that no font has is an empty box, where fonts have anything from nothing to words for it                       |
 
 To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

@@ -243,7 +243,7 @@ const fonts = await loadFonts([
 const canvas = createCanvas(width, height, { fonts });
 \`\`\`
 
-A font has what an \`@font-face\` rule has: \`family\` and \`src\` (a URL, a path or bytes of a TTF, OTF, WOFF or WOFF2 file), and optionally \`weight\`, \`style\` and \`unicodeRange\`, which the file itself answers for when they're left out. \`fontFamily\`, \`fontWeight\` and \`fontStyle\` pick from them as in a browser; text that names no family gets the first. A family that wasn't loaded or a character that no font has is an error, not a fallback. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
+A font has what an \`@font-face\` rule has: \`family\` and \`src\` (a URL, a path or bytes of a TTF, OTF, WOFF or WOFF2 file), and optionally \`weight\`, \`style\` and \`unicodeRange\`, which the file itself answers for when they're left out. \`fontFamily\`, \`fontWeight\` and \`fontStyle\` pick from them as in a browser; text that names no family gets the first. A family that wasn't loaded is an error, not a fallback, and a character that no font has is drawn as an empty box, which \`effing render\` reports. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
 
 Most projects wrap font loading in a small helper module, to load each font only once and keep its URL out of every fn${guideFile ? ` — \`${guideFile}\` may describe yours` : ""}.`);
 

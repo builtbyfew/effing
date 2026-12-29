@@ -101,6 +101,10 @@ export declare class Context {
   createConicGradient(start: number, x: number, y: number): CanvasGradient
   fillText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
   strokeText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
+  /**
+   * An emoji that no font has counts as the picture that `renderReactElement` draws for it, and
+   * `fillText` draws a box as wide.
+   */
   measureText(text: string): TextMetrics
   get font(): string
   set font(value: string)
@@ -180,13 +184,12 @@ export declare class Path2D {
  * given those it can be laid out and drawn.
  */
 export declare class Scene {
-  /**
-   * Fails when something in the elements can't be drawn: a style or a character that no font
-   * has, say.
-   */
+  /** Fails when something in the elements can't be drawn: a style that doesn't exist, say. */
   constructor(elements: string, width: number, height: number, fonts: Fonts)
   /** The URLs of the pictures it needs, `data:` URLs included. */
   get neededPictures(): Array<string>
+  /** The characters that no font has, for `effing render` to say so, once it is laid out. */
+  get missingCharacters(): Array<string>
   /** The emoji that no font has as one, which are drawn as pictures too. */
   get neededEmoji(): Array<string>
   addPicture(url: string, image: Image): void
@@ -281,6 +284,12 @@ export interface MatrixInit {
   m43?: number
   m44?: number
 }
+
+/** The characters in an SVG that no font has, for `effing render` to say so. */
+export declare function missingInImage(image: Image, fonts: Fonts): Array<string>
+
+/** The characters of a text that no font has, for `effing render` to say so. */
+export declare function missingInText(context: Context, text: string): Array<string>
 
 export declare function multiplyMatrix(context: Context, matrix: MatrixInit): void
 

@@ -6,7 +6,7 @@
 
 # Interface: Image
 
-Defined in: [canvas/native/index.d.ts:155](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L155)
+Defined in: [canvas/native/index.d.ts:159](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L159)
 
 ## Accessors
 
@@ -16,7 +16,7 @@ Defined in: [canvas/native/index.d.ts:155](https://github.com/builtbyfew/effing/
 
 > **get** **height**(): `number`
 
-Defined in: [canvas/native/index.d.ts:159](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L159)
+Defined in: [canvas/native/index.d.ts:163](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L163)
 
 ##### Returns
 
@@ -30,7 +30,7 @@ Defined in: [canvas/native/index.d.ts:159](https://github.com/builtbyfew/effing/
 
 > **get** **width**(): `number`
 
-Defined in: [canvas/native/index.d.ts:158](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L158)
+Defined in: [canvas/native/index.d.ts:162](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L162)
 
 ##### Returns
 

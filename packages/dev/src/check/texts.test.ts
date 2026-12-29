@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { textFindings } from "./texts";
+import { missingFindings, textFindings } from "./texts";
 import type { CheckedText } from "./texts";
 
 type Problem = CheckedText["problems"][number];
@@ -325,5 +325,36 @@ describe("textFindings", () => {
       });
       expect(textFindings([frame(), frame()], 2)).toHaveLength(1);
     });
+  });
+});
+
+describe("missingFindings", () => {
+  const messageOf = (...characters: string[]) => {
+    const missing = new Map([["Inter, Roboto", new Set(characters)]]);
+    const [finding, ...others] = missingFindings(missing);
+    expect(others).toEqual([]);
+    expect(finding!.severity).toBe("error");
+    return finding!.message;
+  };
+
+  it("names a character, its code point and the fonts there are", () => {
+    expect(messageOf("✔")).toBe(
+      'no font of the canvas (Inter, Roboto) has the character "✔" (U+2714), which is drawn as an empty box',
+    );
+  });
+
+  it("names several at once, and an emoji without its code points", () => {
+    expect(messageOf("👨‍👩‍👧", "中")).toBe(
+      'no font of the canvas (Inter, Roboto) has the characters "👨‍👩‍👧" and "中" (U+4E2D), which are drawn as empty boxes',
+    );
+  });
+
+  it("only names the first of many", () => {
+    expect(messageOf(..."abcde")).toMatch(/"d" \(U\+0064\) and "e"/);
+    expect(messageOf(..."abcdef")).toMatch(/"d" \(U\+0064\) and 2 more, which/);
+  });
+
+  it("finds nothing when every character is there", () => {
+    expect(missingFindings(new Map())).toEqual([]);
   });
 });

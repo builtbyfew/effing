@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Tue, 29 Dec 2026 15:20:27 +0000
+Subject: [PATCH] Draw an empty box for a missing character, whatever its font
+ has for it
+
+
+diff --git a/takumi-core/src/resources/font.rs b/takumi-core/src/resources/font.rs
+index 38f9e9e2..ae63ce11 100644
+--- a/takumi-core/src/resources/font.rs
++++ b/takumi-core/src/resources/font.rs
+@@ -1550,6 +1550,7 @@ impl GlyphCache {
+         outline_glyphs: font_ref.outline_glyphs(),
+         color_glyphs: font_ref.color_glyphs(),
+         bitmap_strikes: font_ref.bitmap_strikes(),
++        metrics: font_ref.glyph_metrics(Size::new(font_size), LocationRef::new(normalized_coords)),
+         font_size,
+         size: Size::new(font_size),
+         location: LocationRef::new(normalized_coords),
+diff --git a/takumi-core/src/resources/glyph.rs b/takumi-core/src/resources/glyph.rs
+index 7f17c6b8..283b97ca 100644
+--- a/takumi-core/src/resources/glyph.rs
++++ b/takumi-core/src/resources/glyph.rs
+@@ -11,6 +11,7 @@ use skrifa::{
+     PaintCachedColorGlyph, Transform,
+   },
+   instance::{LocationRef, Size},
++  metrics::GlyphMetrics,
+   outline::{
+     AdjustedMetrics, DrawError, DrawSettings, OutlineGlyph, OutlineGlyphCollection, OutlinePen,
+   },
+@@ -437,6 +438,7 @@ pub(crate) struct GlyphResolveContext<'a> {
+   pub(crate) outline_glyphs: OutlineGlyphCollection<'a>,
+   pub(crate) color_glyphs: ColorGlyphCollection<'a>,
+   pub(crate) bitmap_strikes: BitmapStrikes<'a>,
++  pub(crate) metrics: GlyphMetrics<'a>,
+   pub(crate) font_size: f32,
+   pub(crate) size: Size,
+   pub(crate) location: LocationRef<'a>,
+@@ -494,8 +496,11 @@ impl<'a> GlyphResolveContext<'a> {
+   }
+ 
+   fn resolve_plain_outline_glyph(&self, glyph_id: GlyphId) -> Option<ResolvedOutlineGlyph> {
+-    let mut paths =
+-      resolve_outline_commands(&self.outline_glyphs, glyph_id, self.size, self.location)?;
++    let mut paths = if glyph_id == GlyphId::NOTDEF {
++      empty_box(self.metrics.advance_width(glyph_id)?, self.font_size)
++    } else {
++      resolve_outline_commands(&self.outline_glyphs, glyph_id, self.size, self.location)?
++    };
+     if let Some(skew_degrees) = self.skew {
+       transform_commands(&mut paths, skew_degrees);
+     }
+@@ -562,6 +567,42 @@ impl ColorPainter for ColorLayerCollector<'_, '_> {
+   fn push_layer(&mut self, _composite_mode: CompositeMode) {}
+ }
+ 
++/// What a missing character draws in a space of `width`: an empty box as high as a capital, or nothing
++/// where that would have no inside. What fonts have for it goes from nothing at all to words.
++pub fn empty_box(width: f32, font_size: f32) -> Vec<Command> {
++  let line = font_size * 0.05;
++  let (left, right, top) = (width * 0.1, width * 0.9, font_size * -0.7);
++
++  if right - left <= 2.0 * line {
++    return Vec::new();
++  }
++
++  let corners = |inset: f32| {
++    [
++      Point::new(left + inset, -inset),
++      Point::new(left + inset, top + inset),
++      Point::new(right - inset, top + inset),
++      Point::new(right - inset, -inset),
++    ]
++  };
++  let mut inside = corners(line);
++  // The other way round, which leaves it open.
++  inside.reverse();
++
++  [corners(0.0), inside]
++    .into_iter()
++    .flat_map(|[start, second, third, last]| {
++      [
++        Command::MoveTo(start),
++        Command::LineTo(second),
++        Command::LineTo(third),
++        Command::LineTo(last),
++        Command::Close,
++      ]
++    })
++    .collect()
++}
++
+ fn resolve_outline_commands(
+   outline_glyphs: &OutlineGlyphCollection<'_>,
+   glyph_id: GlyphId,

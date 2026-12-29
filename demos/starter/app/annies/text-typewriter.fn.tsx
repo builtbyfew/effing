@@ -56,15 +56,22 @@ export async function* runner({
 }: RunnerArgs<TextTypewriterProps>): AnnieRunnerReturn {
   const fonts = await loadFonts([fontsByFamily[fontFamily]]);
 
+  // The characters as a reader sees them: an emoji takes several places in the
+  // string, and half of one can't be drawn
+  const characters = Array.from(
+    new Intl.Segmenter().segment(text),
+    ({ segment }) => segment,
+  );
+
   if (!typingFrameCount) {
-    typingFrameCount = text.length * 3;
+    typingFrameCount = characters.length * 3;
   }
 
   // Typing phase — sample at the frame's end so the final frame (upper = 1)
   // shows the full text even when blinkingFrameCount is 0
   yield* tween(typingFrameCount, async ({ upper: p }) => {
-    const charsShown = Math.floor(p * text.length);
-    const textToShow = text.slice(0, charsShown);
+    const charsShown = Math.floor(p * characters.length);
+    const textToShow = characters.slice(0, charsShown).join("");
     const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
     await renderReactElement(

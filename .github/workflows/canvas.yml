@@ -166,6 +166,8 @@ jobs:
     needs: test
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # npm only trusts what runs in this environment, which only lets main in.
+    environment: npm
     permissions:
       contents: read
       # Trusted Publishing: npm knows this workflow, so there is no token.

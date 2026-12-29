@@ -14,6 +14,8 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    # npm only trusts what runs in this environment, which only lets main in.
+    environment: npm
     permissions:
       contents: write
       pull-requests: write
@@ -50,7 +52,7 @@ jobs:
           HUSKY: 0
 
       - name: Publish a prerelease
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch'
         run: |
           pnpm run version --snapshot next
           pnpm run release --tag next --no-git-tag

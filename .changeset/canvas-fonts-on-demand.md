@@ -14,3 +14,5 @@ const fonts = await loadFonts([
 ```
 
 `ctx.renderJsx` waits for the fonts that it needs. Before `ctx.measureText`, `ctx.fillText`, `findLargestUsableFontSize` or `ctx.drawImage` with an SVG, do `await fonts.load(text)`. The first font is always fetched, and fonts given as bytes are used right away. A font that is fetched later and has no `weight` or `style` counts as a normal one of weight 400.
+
+Where the first font has no space, for instance as its `unicodeRange` leaves it out, the height of a line now comes from the first font that has one.

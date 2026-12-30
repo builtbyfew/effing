@@ -42,9 +42,9 @@ The names of the fonts, in the order they were given.
 
 Defined in: [canvas/src/fonts.ts:61](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L61)
 
-Fetches the fonts with a `unicodeRange` that has a character of `text`, in
-every weight and style. `ctx.renderJsx` does so by itself for what it
-draws. What can't wait has to have it done before: `fillText`,
+Fetches the fonts with a `unicodeRange` that has a character of `text`, or
+the space, which sets the height of a line, in every weight and style.
+`ctx.renderJsx` does so by itself for what it draws. What can't wait has to have it done before: `fillText`,
 `measureText`, `findLargestUsableFontSize`, and `drawImage` for an SVG.
 
 #### Parameters

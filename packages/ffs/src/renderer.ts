@@ -476,8 +476,14 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       "23",
       "-c:a",
       "aac",
+      // Fragmented, as the output is a pipe. delay_moov writes the header
+      // along with the first fragment, once FFmpeg knows when each stream
+      // starts. With empty_moov the header goes out before that, so it can't
+      // say that the AAC stream starts with a priming packet: the audio then
+      // has a gap after that packet, and players that close it (Chrome does)
+      // play the sound about 45 ms early.
       "-movflags",
-      "frag_keyframe+empty_moov+default_base_moof",
+      "frag_keyframe+delay_moov+default_base_moof",
       "-f",
       "mp4",
       outputFilename,

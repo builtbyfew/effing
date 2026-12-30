@@ -3715,3 +3715,64 @@ describe("segment audio", () => {
     }
   }, 30000);
 });
+
+describe("output timing", () => {
+  test("picture and sound start together, without a gap in the sound", async () => {
+    // Regression test: the audio used to have a gap of about 45 ms after its
+    // first packet, which Chrome closes, so it played the sound that early.
+    const effieData: EffieData<EffieSources> = {
+      width: 64,
+      height: 64,
+      fps: 30,
+      cover: "https://example.com/cover.png",
+      background: { type: "color", color: "black" },
+      segments: [{ duration: 1, layers: [] }],
+    };
+    const tempDir = await createTestOutputDir("output-timing");
+
+    try {
+      const renderer = new EffieRenderer(effieData);
+      const outPath = path.join(tempDir, "out.mp4");
+      const stream = await renderer.render();
+      const outChunks: Buffer[] = [];
+      for await (const c of stream) outChunks.push(c);
+      await fs.writeFile(outPath, Buffer.concat(outChunks));
+      renderer.close();
+
+      // One line per packet: stream, dts, pts, duration, size, checksum. The
+      // time base of the audio is one sample.
+      const { stdout } = await execFileP(renderFFmpegBin, [
+        "-v",
+        "error",
+        "-copyts",
+        "-i",
+        outPath,
+        "-c",
+        "copy",
+        "-f",
+        "framecrc",
+        "-",
+      ]);
+      const packets = stdout
+        .split("\n")
+        .filter((line) => line !== "" && !line.startsWith("#"))
+        .map((line) => {
+          const [index, , pts, duration] = line.split(",").map(Number);
+          return { index, pts, duration };
+        });
+      const video = packets.filter((packet) => packet.index === 0);
+      const audio = packets.filter((packet) => packet.index === 1);
+
+      expect(video).toHaveLength(30);
+      expect(Math.min(...video.map((packet) => packet.pts))).toBe(0);
+
+      // The encoder's priming packet comes before 0, so players skip it.
+      expect(audio[0].pts).toBe(-1024);
+      for (let i = 1; i < audio.length; i++) {
+        expect(audio[i].pts).toBe(audio[i - 1].pts + audio[i - 1].duration);
+      }
+    } finally {
+      await cleanupTestOutput(tempDir);
+    }
+  }, 30000);
+});

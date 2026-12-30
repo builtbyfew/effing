@@ -195,7 +195,10 @@ export declare class Scene {
   addPicture(url: string, image: Image): void
   addEmoji(emoji: string, image: Image): void
   layOut(): void
-  /** Every box and piece of text, in the order they are drawn in. */
+  /**
+   * Every box and piece of text, in the order they are drawn in. One that is behind the viewer is
+   * empty.
+   */
   boxes(): Array<LaidOutBox>
 }
 

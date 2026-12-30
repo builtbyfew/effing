@@ -1,14 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: effing <noreply@effing.dev>
-Date: Wed, 30 Dec 2026 09:17:20 +0000
+Date: Wed, 30 Dec 2026 10:46:38 +0000
 Subject: [PATCH] Say in the paint tree how boxes are turned in depth
 
 
 diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
-index eb6d72b..681bf9c 100644
+index eb6d72b..6c88bf6 100644
 --- a/takumi-core/src/paint_tree/document.rs
 +++ b/takumi-core/src/paint_tree/document.rs
-@@ -578,6 +578,23 @@ pub enum NodeKind {
+@@ -578,6 +578,26 @@ pub enum NodeKind {
    },
  }
  
@@ -27,12 +27,15 @@ index eb6d72b..681bf9c 100644
 +  pub is_shared: bool,
 +  /// Whether it can't be seen from behind.
 +  pub hides_back: bool,
++  /// Whether it can be seen in a space with a box whose back is hidden. As in Chrome, `translate`,
++  /// `rotate` and `scale` don't do that.
++  pub has_own_back: bool,
 +}
 +
  /// A node placed on the canvas.
  #[derive(Debug, Clone, PartialEq, Serialize)]
  pub struct PaintNode {
-@@ -589,8 +606,11 @@ pub struct PaintNode {
+@@ -589,8 +609,11 @@ pub struct PaintNode {
    /// The element the node belongs to, which an inline element that wraps shares among its boxes.
    #[serde(skip_serializing_if = "Option::is_none")]
    pub element: Option<ElementInfo>,
@@ -727,7 +730,7 @@ index c32ba5f..e715837 100644
      /// Blink's `inherited` field group, plus the inherited fields Blink keeps on `ComputedStyleBase` itself.
      inherited_data: StyleInheritedData {
 diff --git a/takumi-core/src/style/stylesheets_query.rs b/takumi-core/src/style/stylesheets_query.rs
-index 94bc005..07fc026 100644
+index 94bc005..2dcca2b 100644
 --- a/takumi-core/src/style/stylesheets_query.rs
 +++ b/takumi-core/src/style/stylesheets_query.rs
 @@ -1,4 +1,4 @@
@@ -796,7 +799,7 @@ index 94bc005..07fc026 100644
      // Approximate: `offset-path` resolves against the query container for Blink's `GetReferenceBox`.
      let reference_width = sizing
        .container_size
-@@ -371,19 +371,66 @@ impl ComputedStyle {
+@@ -371,19 +371,68 @@ impl ComputedStyle {
          },
        )
      {
@@ -864,6 +867,8 @@ index 94bc005..07fc026 100644
 +        && !self.clips_overflow()
 +        && !self.needs_offscreen_compositing(),
 +      hides_back: style.backface_visibility == BackfaceVisibility::Hidden,
++      has_own_back: (self.svg_data.transform.as_ref()).is_some_and(|it| !it.0.is_empty())
++        || style.transform_style == TransformStyle::Preserve3d,
 +    };
 +
 +    (depth != Depth::default()).then_some(depth)

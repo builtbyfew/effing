@@ -12,7 +12,7 @@ use crate::skia::Matrix;
 
 pub struct Places<'a> {
     nodes: &'a [PaintNode],
-    /// By node. Empty when there is no depth: all are where Takumi has them then.
+    /// By node. Empty when nothing is turned in depth: all are where Takumi has them then.
     places: Vec<Place>,
 }
 
@@ -33,7 +33,7 @@ struct Place {
 impl<'a> Places<'a> {
     pub fn new(PaintDocument { nodes, .. }: &'a PaintDocument) -> Self {
         let mut places = Vec::new();
-        if nodes.iter().any(|node| node.depth.is_some()) {
+        if nodes.iter().any(|node| node.depth.as_ref().is_some_and(|it| it.transform.is_some())) {
             let mut known = vec![None; nodes.len()];
             places = nodes.iter().map(|node| Place::of(node, nodes, &mut known)).collect();
         }
@@ -118,12 +118,11 @@ impl Place {
         let step = turn.map_or(step, |turn| step * turn);
 
         let mut place = if in_same_space {
-            let is_turned = turn.is_some();
             Self {
                 on_page: self.on_page * step,
                 in_space: self.in_space * step,
-                plane: if is_turned { node.id } else { self.plane },
-                is_hidden: self.is_hidden && !is_turned,
+                plane: if turn.is_some() { node.id } else { self.plane },
+                is_hidden: self.is_hidden && !depth.is_some_and(|depth| depth.has_own_back),
                 ..*self
             }
         } else {

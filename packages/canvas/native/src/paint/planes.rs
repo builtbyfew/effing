@@ -12,10 +12,9 @@ const TOLERANCE: f32 = 0.05;
 /// A point as it is seen, and how near it is.
 type Corner = [f32; 3];
 
-/// A part of a plane.
-struct Part {
-    /// Which one of the planes.
-    index: usize,
+/// A part of a plane, and what is drawn on it.
+struct Part<'a> {
+    steps: &'a [PaintStep],
     /// The side of the plane that is to the front.
     side: Side,
     corners: Vec<Corner>,
@@ -40,19 +39,15 @@ struct Side {
 impl Painter<'_, '_> {
     /// Draws the planes of the space of a box, whose steps these are.
     pub(super) fn draw_space(&mut self, space: usize, steps: &[PaintStep]) {
-        let mut planes: Vec<(usize, Vec<PaintStep>)> = Vec::new();
-        for step in steps {
-            let plane = self.plane_of(node_of(step), space);
-            match planes.iter_mut().find(|(known, _)| *known == plane) {
-                Some((_, steps)) => steps.push(step.clone()),
-                None => planes.push((plane, vec![step.clone()])),
-            }
-        }
-        let parts = planes.iter().enumerate().filter_map(|(index, (plane, steps))| {
-            let bounds = self.bounds_on(*plane, &mut steps.iter());
-            let place = self.places.in_space(*plane);
-            let corners = place.map_corners(&bounds);
-            Some(Part { index, side: Side::of(&corners)?, corners, cuts: Vec::new() })
+        let plane_of = |step: &PaintStep| self.plane_of(node_of(step), space);
+        // A plane can have more than one, with something else in between: what is level with it goes
+        // by the order of the steps.
+        let parts = steps.chunk_by(|step, next| plane_of(step) == plane_of(next));
+        let parts = parts.filter_map(|steps| {
+            let plane = plane_of(&steps[0]);
+            let bounds = self.bounds_on(plane, &mut steps.iter());
+            let corners = self.places.in_space(plane).map_corners(&bounds);
+            Some(Part { steps, side: Side::of(&corners)?, corners, cuts: Vec::new() })
         });
         let parts = back_to_front(parts.collect());
 
@@ -64,7 +59,7 @@ impl Painter<'_, '_> {
             for Cut { line, is_before } in part.cuts {
                 self.canvas.clip_side(line, is_before);
             }
-            self.follow_steps(&planes[part.index].1);
+            self.follow_steps(part.steps);
             self.canvas.restore();
         }
         self.within = outer;
@@ -80,7 +75,7 @@ impl Painter<'_, '_> {
     }
 }
 
-impl Part {
+impl Part<'_> {
     /// The part that is before a plane, or the one behind it.
     fn cut(&self, by: &Side, is_before: bool) -> Self {
         let sign = if is_before { 1.0 } else { -1.0 };
@@ -121,7 +116,7 @@ impl Side {
 }
 
 /// Those that are level stay in the order they are in.
-fn back_to_front(parts: Vec<Part>) -> Vec<Part> {
+fn back_to_front(parts: Vec<Part<'_>>) -> Vec<Part<'_>> {
     let mut parts = parts.into_iter();
     let Some(first) = parts.next() else { return Vec::new() };
     let side = first.side;

@@ -50,7 +50,7 @@ type EffieBackground =
   | { type: "color"; color: string };
 ```
 
-`color` accepts a color name that FFmpeg knows (most of those of CSS, but not `grey` or `rebeccapurple`) or a hex string (`#RRGGBB` or `0xRRGGBB`, optionally with `AA` alpha), and either can end in an alpha from 0 to 1, as in `black@0.5`. The schema rejects other formats, such as `#fff` or `rgb(0, 0, 0)`, but doesn't check that a name exists.
+`color` accepts a color name that FFmpeg knows (most of those of CSS, but not all: `grey`, `lightgray` and `transparent` fail, for instance) or a hex string (`#RRGGBB` or `0xRRGGBB`, optionally with `AA` alpha), and either can end in an alpha from 0 to 1, as in `black@0.5`. The schema rejects other formats, such as `#fff` or `rgb(0, 0, 0)`, but doesn't check that a name exists.
 
 An `image` background, like an image layer, can be a PNG, JPEG or QOI image. A segment-level `background` overrides the top-level background for that segment only.
 

@@ -1149,7 +1149,7 @@ Defined in: [canvas/native/index.d.ts:101](https://github.com/builtbyfew/effing/
 
 > **createImageData**(`width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:218](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L218)
+Defined in: [canvas/src/context.ts:222](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L222)
 
 ##### Parameters
 
@@ -1169,7 +1169,7 @@ Defined in: [canvas/src/context.ts:218](https://github.com/builtbyfew/effing/blo
 
 > **createImageData**(`like`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:219](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L219)
+Defined in: [canvas/src/context.ts:223](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L223)
 
 ##### Parameters
 
@@ -1221,7 +1221,7 @@ Defined in: [canvas/native/index.d.ts:99](https://github.com/builtbyfew/effing/b
 
 > **createPattern**(`image`, `repetition?`): [`CanvasPattern`](CanvasPattern.md)
 
-Defined in: [canvas/src/context.ts:194](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L194)
+Defined in: [canvas/src/context.ts:198](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L198)
 
 #### Parameters
 
@@ -1287,7 +1287,7 @@ Defined in: [canvas/native/index.d.ts:100](https://github.com/builtbyfew/effing/
 
 > **drawImage**(`image`, `x`, `y`): `void`
 
-Defined in: [canvas/src/context.ts:170](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L170)
+Defined in: [canvas/src/context.ts:174](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L174)
 
 ##### Parameters
 
@@ -1311,7 +1311,7 @@ Defined in: [canvas/src/context.ts:170](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:171](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L171)
+Defined in: [canvas/src/context.ts:175](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L175)
 
 ##### Parameters
 
@@ -1343,7 +1343,7 @@ Defined in: [canvas/src/context.ts:171](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `fromX`, `fromY`, `fromWidth`, `fromHeight`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:179](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L179)
+Defined in: [canvas/src/context.ts:183](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L183)
 
 Draws a part of the image.
 
@@ -1529,9 +1529,10 @@ Defined in: [canvas/native/index.d.ts:148](https://github.com/builtbyfew/effing/
 
 > **fillText**(`text`, `x`, `y`, `width?`): `void`
 
-Defined in: [canvas/src/context.ts:101](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L101)
+Defined in: [canvas/src/context.ts:104](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L104)
 
-Draws an empty box for a character that no font has, an emoji included.
+Draws an empty box for a character that no font has, an emoji included. It
+can't wait for a font with a `unicodeRange`: see `fonts.load`.
 
 #### Parameters
 
@@ -1565,7 +1566,7 @@ Draws an empty box for a character that no font has, an emoji included.
 
 > **getImageData**(`x`, `y`, `width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:229](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L229)
+Defined in: [canvas/src/context.ts:233](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L233)
 
 With a negative size the rectangle goes to the left, or up.
 
@@ -1771,10 +1772,11 @@ Defined in: [canvas/native/index.d.ts:127](https://github.com/builtbyfew/effing/
 
 > **measureText**(`text`): [`TextMetrics`](TextMetrics.md)
 
-Defined in: [canvas/src/context.ts:126](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L126)
+Defined in: [canvas/src/context.ts:130](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L130)
 
 An emoji that no font has counts as the picture that `renderJsx` draws for
-it, and `fillText` draws a box as wide.
+it, and `fillText` draws a box as wide. It can't wait for a font with a
+`unicodeRange`: see `fonts.load`.
 
 #### Parameters
 
@@ -1822,7 +1824,7 @@ Defined in: [canvas/native/index.d.ts:126](https://github.com/builtbyfew/effing/
 
 > **putImageData**(`image`, `x`, `y`, `partX?`, `partY?`, `partWidth?`, `partHeight?`): `void`
 
-Defined in: [canvas/src/context.ts:240](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L240)
+Defined in: [canvas/src/context.ts:244](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L244)
 
 Puts pixels in place of what is there, or only those in a part of `image`.
 
@@ -1934,19 +1936,19 @@ Defined in: [canvas/native/index.d.ts:133](https://github.com/builtbyfew/effing/
 
 > **renderJsx**(`element`, `options?`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/context.ts:157](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L157)
+Defined in: [canvas/src/context.ts:161](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L161)
 
 Draws JSX, laid out and painted as Chrome does.
 
 Await it before you go on with `ctx`, unlike the other methods: it may have
-images to load, and it draws when it has them all. What is drawn or set on
-`ctx` in the meantime comes first.
+fonts and images to load, and it draws when it has them all. What is drawn
+or set on `ctx` in the meantime comes first.
 
 It starts at the origin of `ctx`, and goes under everything that is set
 there: its matrix, which can turn it in 3D, clip, alpha, filter and shadow.
 Nothing is drawn when something in it can't be: a style that doesn't exist,
-a font that isn't there, an image that doesn't load. A character that no
-font has is drawn as an empty box, which `effing render` reports.
+a font that isn't there, a font or an image that doesn't load. A character
+that no font has is drawn as an empty box, which `effing render` reports.
 
 #### Parameters
 
@@ -2259,7 +2261,7 @@ Defined in: [canvas/native/index.d.ts:149](https://github.com/builtbyfew/effing/
 
 > **strokeText**(`text`, `x`, `y`, `width?`): `void`
 
-Defined in: [canvas/src/context.ts:112](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L112)
+Defined in: [canvas/src/context.ts:115](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L115)
 
 The same with only the outlines of the letters.
 

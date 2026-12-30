@@ -45,7 +45,7 @@ await writeFile("house.png", await canvas.encode("png"));
 
 **It draws what Chrome draws.** Layout, text and painting are held to pictures that Chrome made, by the [Chrome suite](./chrome-suite/README.md). What still differs is on a list, [with the reason](./chrome-suite/effing-canvas.ts).
 
-**It fails rather than guess.** A style that doesn't exist, a value that isn't one, a font that wasn't given, an image that doesn't load: each is an error that names it, before anything is drawn. A browser would go on, with something else than was asked for. Only a character that no font has doesn't stop it, as text often comes from elsewhere: it is drawn as an empty box, and `effing render` reports it.
+**It fails rather than guess.** A style that doesn't exist, a value that isn't one, a font that wasn't given, an image that doesn't load: each is an error that names it, before anything is drawn. A browser would go on, with something else than was asked for. Only a character that no font has doesn't stop it, as text often comes from elsewhere: it is drawn as an empty box, and `effing render` reports it. So it does with one whose [font isn't loaded yet](#fonts).
 
 ## Fonts
 
@@ -57,7 +57,7 @@ A canvas has the fonts that it is given and no others, so a picture is the same 
 
 The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `ctx.renderJsx`: `twemoji` unless it says otherwise, and with `"none"` it is an empty box, as any other character. `ctx.measureText` counts it as that picture, but `ctx.fillText` can't draw it and has a box as wide in its place. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. In JSX it is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
 
-A font with a `unicodeRange` is only fetched once a text has a character in it, as in a browser, so fonts for other scripts cost nothing until there is a text for them. The first font is always fetched. The file can't be asked for what it is before it is there, so without a `weight` or `style` it is a normal one of weight 400.
+A font with a `unicodeRange` is only fetched once a text has a character in it, as in a browser, so fonts for other scripts cost nothing until there is a text for them. The first font is always fetched. The file can't be asked for what it is before it is there, so without a `weight` or `style` it is a normal one of weight 400. When it can't be fetched, `loadFonts` doesn't fail, but `ctx.renderJsx` and `fonts.load` do for a text that needs it.
 
 ```ts
 const fonts = await loadFonts([
@@ -70,7 +70,7 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font, and all weights and styles of one that it does need. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
 
 A character whose font isn't loaded yet is measured and drawn in another font, mostly as an empty box, and `effing render` reports it.
 
@@ -116,7 +116,7 @@ The elements are the canvas's own. To have them, say so in `tsconfig.json`:
 
 TypeScript then knows what the canvas draws: `writingMode`, `onClick` or a `<video>` is an error in the editor already. A component is a function that gives elements, and `JSXNode` and `CSSProperties` are the types of its children and styles. There are no hooks, no context and no class components.
 
-The elements of React 18 and 19 are drawn as well, so a project that has those can keep them. To switch it, add the line above and import `Fragment`, `JSXNode` (for `ReactNode`), `JSXElement` (for `ReactElement`) and `CSSProperties` from `@effing/canvas` instead of `react`. In a project that also has React for its pages, put `/** @jsxImportSource @effing/canvas */` at the top of the files that draw instead.
+The elements of React 18 and 19 are drawn as well, so a project that has those can keep them. To switch it, add the line above and import `Fragment`, `JSXNode` (for `ReactNode`), `JSXElement` (for `ReactElement`) and `CSSProperties` from `@effing/canvas` instead of `react`. In a project that also has React for its pages, put `/** @jsxImportSource @effing/canvas */` at the top of the files that draw instead. A component from elsewhere that is used there has to give a `ReactElement`: React 19's `ReactNode` can be a promise, which can't be drawn.
 
 ## The 2D context
 

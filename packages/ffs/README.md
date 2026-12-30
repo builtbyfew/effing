@@ -74,7 +74,7 @@ curl http://localhost:2000/render/.../progress
 # SSE events: warmup:start, warmup:progress, warmup:complete, ready (with videoUrl)
 
 # 3. Fetch the video
-curl http://localhost:2000/render/.../video -o output.mp4
+curl -f http://localhost:2000/render/.../video -o output.mp4
 ```
 
 > [!NOTE]
@@ -247,8 +247,10 @@ events.addEventListener("complete", () => {
 
 Streams the rendered MP4 video (non-upload mode only). Returns 404 until the warmup phase completes and the video sub-job is created.
 
+The response starts once the first part of the video (at most 250 frames) is rendered. A render that fails before that is answered with an [error response](#error-responses); one that fails later breaks the connection off.
+
 ```bash
-curl http://localhost:2000/render/550e8400-.../video -o output.mp4
+curl -f http://localhost:2000/render/550e8400-.../video -o output.mp4
 ```
 
 ### `POST /warmup`
@@ -328,14 +330,14 @@ type ApiError = {
 };
 ```
 
-| Code             | Status | Description                               |
-| ---------------- | ------ | ----------------------------------------- |
-| `UNAUTHORIZED`   | 401    | Missing or invalid API key                |
-| `INVALID_EFFIE`  | 400    | Effie data validation or structural error |
-| `NOT_FOUND`      | 404    | Job or video not found                    |
-| `BACKEND_FAILED` | varies | Remote render backend returned an error   |
-| `FETCH_FAILED`   | 422    | A source URL could not be fetched         |
-| `INTERNAL_ERROR` | 500    | Catch-all for unhandled exceptions        |
+| Code             | Status | Description                                |
+| ---------------- | ------ | ------------------------------------------ |
+| `UNAUTHORIZED`   | 401    | Missing or invalid API key                 |
+| `INVALID_EFFIE`  | 400    | Effie data validation or structural error  |
+| `NOT_FOUND`      | 404    | Job or video not found                     |
+| `BACKEND_FAILED` | varies | Remote render backend returned an error    |
+| `FETCH_FAILED`   | 422    | A source URL could not be fetched          |
+| `INTERNAL_ERROR` | 500    | Anything else, such as a render that fails |
 
 For `INVALID_EFFIE` errors caused by schema validation, the `issues` array contains the specific validation failures:
 
@@ -455,11 +457,13 @@ const { progressUrl } = await fetch("http://localhost:2000/render", {
 
 // Connect to SSE progress
 const events = new EventSource(progressUrl);
-events.addEventListener("ready", (e) => {
+events.addEventListener("ready", async (e) => {
+  events.close();
   const { videoUrl } = JSON.parse(e.data);
   // Fetch the video (rendering happens on-demand)
-  const video = await fetch(videoUrl).then((r) => r.blob());
-  events.close();
+  const response = await fetch(videoUrl);
+  if (!response.ok) throw new Error((await response.json()).error);
+  const video = await response.blob();
 });
 ```
 

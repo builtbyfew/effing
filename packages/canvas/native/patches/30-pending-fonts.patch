@@ -41,7 +41,7 @@ index 13e118c..fdb5fec 100644
          Decomposed::Singleton(one) => draws(one),
          Decomposed::Pair(letter, accent) => draws(letter) && draws(accent),
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
-index ac61369..877e0f9 100644
+index ac61369..11df7f6 100644
 --- a/takumi-core/src/layout/needs.rs
 +++ b/takumi-core/src/layout/needs.rs
 @@ -52,6 +52,8 @@ pub struct RenderNeeds {

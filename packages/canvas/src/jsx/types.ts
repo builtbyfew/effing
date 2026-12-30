@@ -120,7 +120,6 @@ type HTMLTag =
   | "ins"
   | "kbd"
   | "mark"
-  | "q"
   | "s"
   | "samp"
   | "small"

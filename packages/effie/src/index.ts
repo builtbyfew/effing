@@ -32,6 +32,9 @@ export { effieDataForSegment, effieDataForJoin } from "./partition";
 // Frame helpers
 export { snapEffieDataToFrames } from "./frames";
 
+export { effieTimeline } from "./timeline";
+export type { EffieTimelineSegment } from "./timeline";
+
 // Extraction helpers
 export type {
   ExtractSourcesOptions,

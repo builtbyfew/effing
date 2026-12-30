@@ -77,7 +77,7 @@ The elements are the canvas's own. To have them, say so in `tsconfig.json`:
 }
 ```
 
-TypeScript then knows what the canvas draws: `perspective`, `onClick` or a `<video>` is an error in the editor already. A component is a function that gives elements, and `JSXNode` and `CSSProperties` are the types of its children and styles. There are no hooks, no context and no class components.
+TypeScript then knows what the canvas draws: `writingMode`, `onClick` or a `<video>` is an error in the editor already. A component is a function that gives elements, and `JSXNode` and `CSSProperties` are the types of its children and styles. There are no hooks, no context and no class components.
 
 The elements of React 18 and 19 are drawn as well, so a project that has those can keep them. To switch it, add the line above and import `Fragment`, `JSXNode` (for `ReactNode`), `JSXElement` (for `ReactElement`) and `CSSProperties` from `@effing/canvas` instead of `react`. In a project that also has React for its pages, put `/** @jsxImportSource @effing/canvas */` at the top of the files that draw instead.
 

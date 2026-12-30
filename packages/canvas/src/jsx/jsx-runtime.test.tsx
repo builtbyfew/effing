@@ -59,7 +59,7 @@ describe("our own JSX", () => {
       </svg>,
       <p key="p" style={{ WebkitTextStroke: "1px red", textBox: "normal" }} />,
       // @ts-expect-error The canvas has no such style.
-      <p key="p" style={{ perspective: 100 }} />,
+      <p key="p" style={{ writingMode: "vertical-rl" }} />,
       // @ts-expect-error It does nothing in a picture.
       <p key="p" style={{ cursor: "pointer" }} />,
       // @ts-expect-error There are no classes, except in an SVG.

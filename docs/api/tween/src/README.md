@@ -12,7 +12,7 @@
 
 ## Functions
 
-- [clamp01](functions/clamp01.md)
+- [clamp](functions/clamp.md)
 - [easeInBack](functions/easeInBack.md)
 - [easeInBounce](functions/easeInBounce.md)
 - [easeInCirc](functions/easeInCirc.md)

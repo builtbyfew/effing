@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 
-import { clamp01, phase } from "./phase";
+import { clamp, phase } from "./phase";
 
 test.each([
   [-0.5, 0],
@@ -8,8 +8,18 @@ test.each([
   [0.25, 0.25],
   [1, 1],
   [1.5, 1],
-])("clamp01(%d) is %d", (x, expected) => {
-  expect(clamp01(x)).toBe(expected);
+])("clamp(%d) is %d", (x, expected) => {
+  expect(clamp(x)).toBe(expected);
+});
+
+test.each([
+  [5, 10, 20, 10],
+  [15, 10, 20, 15],
+  [25, 10, 20, 20],
+  [-5, -1, undefined, -1],
+  [5, 20, 10, 20],
+])("clamp(%d, %d, %s) is %d", (x, min, max, expected) => {
+  expect(clamp(x, min, max)).toBe(expected);
 });
 
 test.each([

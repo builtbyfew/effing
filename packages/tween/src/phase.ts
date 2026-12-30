@@ -1,10 +1,13 @@
 /**
- * Keep a value between 0 and 1
+ * Keep a value between two others, 0 and 1 unless you say otherwise
  * @param x Any number
- * @returns `x`, or the nearest of 0 and 1 when it's outside of them
+ * @param min Lowest result, 0 by default
+ * @param max Highest result, 1 by default (so give it too for a higher `min`)
+ * @returns `x`, or the nearest of `min` and `max` when it's outside of them;
+ * `min` if that's the higher of the two, as in CSS
  */
-export function clamp01(x: number): number {
-  return Math.min(1, Math.max(0, x));
+export function clamp(x: number, min = 0, max = 1): number {
+  return Math.max(min, Math.min(max, x));
 }
 
 /**
@@ -26,5 +29,5 @@ export function phase(t: number, start: number, duration: number): number {
   // Rounding can leave a move that is just over a hair short of 1, as at 0.6
   // for one from 0.2 that takes 0.4. When that's the last frame, a text typed
   // with Math.floor would miss its last letter for good.
-  return progress > 1 - 1e-9 ? 1 : clamp01(progress);
+  return progress > 1 - 1e-9 ? 1 : clamp(progress);
 }

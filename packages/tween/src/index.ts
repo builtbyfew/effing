@@ -6,7 +6,7 @@ export type { TweenInterval } from "./tween";
 export { tween, tweenToArray } from "./tween";
 
 // Timing
-export { clamp01, phase } from "./phase";
+export { clamp, phase } from "./phase";
 
 // Easing functions
 export {

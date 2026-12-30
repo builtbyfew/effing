@@ -161,15 +161,15 @@ phase(3, 2, 4); // 0.25
 phase(9, 2, 4); // 1    — is over
 ```
 
-#### `clamp01(x)`
+#### `clamp(x, min?, max?)`
 
-Keeps a value between 0 and 1, such as an opacity that rises faster than the move it belongs to:
+Keeps a value between `min` and `max`, which are 0 and 1 unless you say otherwise. That suits an opacity that rises faster than the move it belongs to:
 
 ```typescript
-function clamp01(x: number): number;
+function clamp(x: number, min = 0, max = 1): number;
 
 const p = phase(t, 0.6, 0.4);
-const opacity = clamp01(p * 3); // fully visible after a third of the move
+const opacity = clamp(p * 3); // fully visible after a third of the move
 ```
 
 ### Easing Functions

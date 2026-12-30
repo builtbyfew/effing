@@ -25,7 +25,7 @@ export type EffieVideoPreviewProps = {
   onPlay?: () => void;
   /** Callback when video is fully buffered (entire video downloaded) */
   onFullyBuffered?: (blob: Blob) => void;
-  /** Callback when the video could not be loaded (its render failed, say) */
+  /** Callback when the video could not be loaded or broke off (its render failed, say) */
   onError?: (message: string) => void;
   /** Class name for the video element */
   className?: string;
@@ -101,7 +101,7 @@ export type EffieCoverPreviewProps = {
   onPlay?: () => void;
   /** Callback when video is fully buffered (entire video downloaded) */
   onFullyBuffered?: (blob: Blob) => void;
-  /** Callback when the video could not be loaded (its render failed, say) */
+  /** Callback when the video could not be loaded or broke off (its render failed, say) */
   onError?: (message: string) => void;
   /** Class name for the img/video element */
   className?: string;

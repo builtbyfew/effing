@@ -110,8 +110,11 @@ export function useVideoStream(url: string | null): UseVideoStreamResult {
             }
           }
         }
-      } catch {
+      } catch (e) {
+        // The video broke off, so what came in isn't all of it
         if (controller.signal.aborted) return;
+        setError(e instanceof Error ? e.message : "Failed to load the video");
+        return;
       }
 
       if (controller.signal.aborted) return;

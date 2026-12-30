@@ -521,6 +521,14 @@ describe("streamRenderVideo", () => {
 
     // Should NOT have deleted the video job — the backend handles deletion
     expect(ctx.transientStore.delete).not.toHaveBeenCalled();
+    // The backend only answers once it has rendered the video's first part
+    expect(ffsFetch).toHaveBeenCalledWith(
+      `http://backend:3000/render/${jobId}/video`,
+      expect.objectContaining({
+        headersTimeout: 1_200_000,
+        bodyTimeout: 1_200_000,
+      }),
+    );
   });
 });
 
@@ -1126,6 +1134,15 @@ describe("streamRenderProgress with upload", () => {
     expect(events.find((e) => e.event === "error")).toBeUndefined();
     expect(events.find((e) => e.event === "render:complete")).toBeDefined();
     expect(events.find((e) => e.event === "complete")).toBeDefined();
+
+    // The backend only answers once it has rendered the video's first part
+    expect(ffsFetch).toHaveBeenCalledWith(
+      `http://backend:3000/render/${jobId}/video`,
+      expect.objectContaining({
+        headersTimeout: 1_200_000,
+        bodyTimeout: 1_200_000,
+      }),
+    );
 
     expect(putCalls).toHaveLength(1);
     const put = putCalls[0];

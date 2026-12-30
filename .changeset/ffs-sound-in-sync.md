@@ -8,4 +8,4 @@ Both played the sound of an FFS video about 45 ms too early. Chrome closed a gap
 
 If you shifted your sound or picture by hand to make up for this, undo that.
 
-When a render is streamed over HTTP, the response's headers now come once the first part of the video (at most 250 frames) is rendered, not right away. A render that fails before that is answered with an error status, instead of with a video that breaks off.
+When a render is streamed over HTTP, the response's headers now come once the first part of the video (at most 250 frames) is rendered, not right away. A render that fails before that is answered with an error status, instead of with a video that breaks off. An FFS that hands renders to a render backend now waits up to 20 minutes for each part of the video, instead of 5.

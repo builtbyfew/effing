@@ -134,7 +134,7 @@ void restore(Canvas& canvas);
 Matrix matrix(const Canvas& canvas);
 void set_matrix(Canvas& canvas, const Matrix& matrix);
 void concat(Canvas& canvas, const Matrix& matrix);
-void clip_path(Canvas& canvas, const Path& path);
+void clip_path(Canvas& canvas, const Path& path, bool anti_alias);
 void clip_out_path(Canvas& canvas, const Path& path);
 void draw_path(Canvas& canvas, const Path& path, const Paint& paint);
 void draw_paint(Canvas& canvas, const Paint& paint);

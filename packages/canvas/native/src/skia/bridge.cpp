@@ -219,8 +219,8 @@ void set_matrix(Canvas& canvas, const Matrix& matrix) { canvas.setMatrix(to_sk44
 
 void concat(Canvas& canvas, const Matrix& matrix) { canvas.concat(to_sk44(matrix)); }
 
-void clip_path(Canvas& canvas, const Path& path) {
-  canvas.clipPath(path.drawn(), SkClipOp::kIntersect, true);
+void clip_path(Canvas& canvas, const Path& path, bool anti_alias) {
+  canvas.clipPath(path.drawn(), SkClipOp::kIntersect, anti_alias);
 }
 
 void clip_out_path(Canvas& canvas, const Path& path) {
@@ -228,7 +228,13 @@ void clip_out_path(Canvas& canvas, const Path& path) {
 }
 
 void draw_path(Canvas& canvas, const Path& path, const Paint& paint) {
-  canvas.drawPath(path.drawn(), to_sk(paint));
+  SkPaint how = to_sk(paint);
+  // In perspective a mask filter blurs all of the edge by the same number of pixels.
+  if (paint.blur > 0 && canvas.getTotalMatrix().hasPerspective()) {
+    how.setMaskFilter(nullptr);
+    how.setImageFilter(SkImageFilters::Blur(paint.blur, paint.blur, nullptr));
+  }
+  canvas.drawPath(path.drawn(), how);
 }
 
 void draw_paint(Canvas& canvas, const Paint& paint) { canvas.drawPaint(to_sk(paint)); }

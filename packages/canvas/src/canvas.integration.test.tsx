@@ -470,6 +470,37 @@ describe("JSX", () => {
     expect(await draw(far)).toEqual(await draw(new DOMMatrix().scale(0.5)));
   });
 
+  it("leaves no seam in a box that another in its space cuts in two", async () => {
+    const ctx = newContext();
+    const style = {
+      position: "absolute",
+      width: 30,
+      height: 80,
+      top: 10,
+    } as const;
+    await renderReactElement(
+      ctx,
+      <div style={{ transformStyle: "preserve-3d", height: 100 }}>
+        <div
+          style={{ ...style, left: 70, transform: "rotate3d(1, 4, 0, 60deg)" }}
+        />
+        <div
+          style={{
+            ...style,
+            left: 10,
+            background: "#f00",
+            transform: "translateZ(-20px)",
+          }}
+        />
+      </div>,
+    );
+    const { data } = ctx.getImageData(11, 11, 28, 78);
+    const pixels = Array.from({ length: 28 * 78 }, (_, i) =>
+      data.slice(4 * i, 4 * i + 4).join(),
+    );
+    expect(new Set(pixels)).toEqual(new Set(["255,0,0,255"]));
+  });
+
   it("draws an empty box for an emoji when it may not be a picture", async () => {
     const fetchEmoji = vi.fn();
     vi.stubGlobal("fetch", fetchEmoji);

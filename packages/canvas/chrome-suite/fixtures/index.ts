@@ -1,5 +1,6 @@
 import type { FixtureGroup } from "../fixture.ts";
 import canvas2d from "./canvas-2d.ts";
+import css3d from "./css-3d.tsx";
 import fonts from "./fonts.tsx";
 import layout from "./layout.tsx";
 import motion from "./motion.tsx";
@@ -16,6 +17,7 @@ export const groups: FixtureGroup[] = [
   paint,
   svg,
   threeD,
+  css3d,
   canvas2d,
   motion,
   realLayouts,

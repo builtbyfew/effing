@@ -14,7 +14,7 @@ pub use self::{
         Lighting, LineCap, LineJoin, Paint, Picture, Pixels, Point, Rect, Sampling, Shader, Spread,
         Stroke, init,
     },
-    matrix::Matrix,
+    matrix::{Matrix, keep_positive},
 };
 
 // SAFETY: an image never changes after it is made, and Skia counts its owners atomically.
@@ -86,7 +86,12 @@ impl Canvas<'_> {
     }
 
     pub fn clip(&mut self, path: &Path) {
-        ffi::clip_path(self.0.as_mut(), &path.0);
+        ffi::clip_path(self.0.as_mut(), &path.0, true);
+    }
+
+    /// Clips to whole pixels, so that there is no seam between two parts of a picture.
+    pub fn clip_sharply(&mut self, path: &Path) {
+        ffi::clip_path(self.0.as_mut(), &path.0, false);
     }
 
     /// Leaves out what is inside `path`.

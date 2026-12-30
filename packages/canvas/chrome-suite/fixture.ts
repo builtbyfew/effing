@@ -22,6 +22,8 @@ export interface PageFixture extends FixtureBase {
    * (m11 to m44).
    */
   matrix?: number[];
+  /** Whether its styles have depth, which Chrome draws as it does a matrix. */
+  is3d?: boolean;
 }
 
 /** Direct drawing, compared with Chrome's own `<canvas>`. */

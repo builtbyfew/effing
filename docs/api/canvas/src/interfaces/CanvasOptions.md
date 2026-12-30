@@ -6,7 +6,7 @@
 
 # Interface: CanvasOptions
 
-Defined in: [canvas/src/canvas.ts:6](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L6)
+Defined in: [canvas/src/canvas.ts:7](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L7)
 
 ## Properties
 
@@ -14,7 +14,7 @@ Defined in: [canvas/src/canvas.ts:6](https://github.com/builtbyfew/effing/blob/m
 
 > `optional` **fonts?**: [`Fonts`](Fonts.md)
 
-Defined in: [canvas/src/canvas.ts:12](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L12)
+Defined in: [canvas/src/canvas.ts:13](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L13)
 
 The fonts to draw text in, from `loadFonts`: these and no others, whatever
 the machine has installed. The first is for text that names none, and a

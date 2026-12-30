@@ -230,7 +230,7 @@ Text is easiest to draw with JSX: \`ctx.renderJsx\` wraps and aligns it, sizes t
 
 As in Chrome, it trims the element whose lines they are and does nothing on a flex box, so give a text in one an element of its own.
 
-When a text can be long, \`findLargestUsableFontSize({ text, fonts, style, maxWidth, maxHeight })\` gives the largest \`fontSize\` at which it fits in a box, from \`minFontSize\` (1 by default) to \`maxFontSize\` (1000). It gives \`minFontSize\` too when the text doesn't fit at that size either.`);
+When a text can be long, \`fonts.fitText(text, { style, maxWidth, maxHeight })\` gives the largest \`fontSize\` at which it fits in a box, from \`minFontSize\` (1 by default) to \`maxFontSize\` (1000). It gives \`minFontSize\` too when the text doesn't fit at that size either.`);
 
   sections.push(`## Fonts
 
@@ -248,7 +248,7 @@ const fonts = await loadFonts([
 const canvas = createCanvas(width, height, { fonts });
 \`\`\`
 
-A font has what an \`@font-face\` rule has: \`family\` and \`src\` (a URL, a path or bytes of a TTF, OTF, WOFF or WOFF2 file), and optionally \`weight\`, \`style\` and \`unicodeRange\`, which the file itself answers for when they're left out. \`fontFamily\`, \`fontWeight\` and \`fontStyle\` pick from them as in a browser; text that names no family, or only a generic one such as \`sans-serif\`, gets the first. A \`fontFamily\` without a loaded or generic one in it is an error, and a character that no font has is drawn as an empty box, which \`effing render\` reports. An emoji that no font has is a picture in JSX, and only a box with \`ctx.fillText\`. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
+A font has what an \`@font-face\` rule has: \`family\` and \`src\` (a URL, a path or bytes of a TTF, OTF, WOFF or WOFF2 file), and optionally \`weight\`, \`style\` and \`unicodeRange\`, which the file itself answers for when they're left out. \`fontFamily\`, \`fontWeight\` and \`fontStyle\` pick from them as in a browser; text that names no family, or only a generic one such as \`sans-serif\`, gets the first. A \`fontFamily\` without a loaded or generic one in it is an error, and a character that no font has is drawn as an empty box, which \`effing render\` reports. An emoji that no font has is a picture in JSX, and only a box with \`ctx.fillText\`. For text in other scripts, add a font with a \`unicodeRange\` (and its \`weight\`, or it counts as 400) after the first: it's only fetched when a text needs it. \`ctx.renderJsx\` waits for it by itself, but \`ctx.measureText\`, \`ctx.fillText\` and \`fonts.fitText\` can't: do \`await fonts.load(text)\` before those for a text that can have any character, such as a title from the props. A fixed text that has no character in any \`unicodeRange\` doesn't need it. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
 
 Most projects wrap font loading in a small helper module, to load each font only once and keep its URL out of every fn${guideFile ? ` — \`${guideFile}\` may describe yours` : ""}.`);
 

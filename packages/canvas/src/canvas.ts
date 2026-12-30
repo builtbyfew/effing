@@ -1,6 +1,7 @@
-import { Fonts, encode } from "@effing/canvas-native";
+import { encode } from "@effing/canvas-native";
 import type { ImageFormat } from "@effing/canvas-native";
 import { CanvasRenderingContext2D } from "./context.ts";
+import { Fonts } from "./fonts.ts";
 import { checkSize } from "./size.ts";
 
 export interface CanvasOptions {
@@ -20,7 +21,7 @@ export class Canvas {
   constructor(
     readonly width: number,
     readonly height: number,
-    { fonts = new Fonts([]) }: CanvasOptions = {},
+    { fonts = new Fonts() }: CanvasOptions = {},
   ) {
     checkSize("a canvas", width, height);
     this.fonts = fonts;

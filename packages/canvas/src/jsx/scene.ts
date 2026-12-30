@@ -1,5 +1,6 @@
 import { Scene } from "@effing/canvas-native";
-import type { Fonts, Image } from "@effing/canvas-native";
+import type { Image } from "@effing/canvas-native";
+import type { Fonts } from "../fonts.ts";
 import { loadImage } from "../image.ts";
 import { flatten } from "./elements.ts";
 import type { PlainElement } from "./elements.ts";
@@ -48,6 +49,7 @@ export async function layOut(
   };
   const inlineImages = nameInlineImages(page);
   const scene = new Scene(JSON.stringify(page), width, height, fonts);
+  await loadNeeded(fonts, scene);
 
   const emoji = urlOf ? scene.neededEmoji : [];
   await Promise.all([
@@ -59,9 +61,19 @@ export async function layOut(
       scene.addPicture(name, await loadOnce(url, imageCache, userAgent));
     }),
   ]);
+  await loadNeeded(fonts, scene);
 
   scene.layOut();
   return scene;
+}
+
+/** A font that lacks a character after all leaves it to the next one. */
+async function loadNeeded(fonts: Fonts, scene: Scene): Promise<void> {
+  for (;;) {
+    const needed = scene.neededFonts();
+    if (needed.length === 0) return;
+    await fonts.fetch(needed);
+  }
 }
 
 /** An attribute, or what is in a `url()`, that is an image in base64. */

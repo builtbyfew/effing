@@ -57,6 +57,23 @@ A canvas has the fonts that it is given and no others, so a picture is the same 
 
 The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `ctx.renderJsx`: `twemoji` unless it says otherwise, and with `"none"` it is an empty box, as any other character. `ctx.measureText` counts it as that picture, but `ctx.fillText` can't draw it and has a box as wide in its place. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. In JSX it is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
 
+A font with a `unicodeRange` is only fetched once a text has a character in it, as in a browser, so fonts for other scripts cost nothing until there is a text for them. The first font is always fetched. The file can't be asked for what it is before it is there, so without a `weight` or `style` it is a normal one of weight 400.
+
+```ts
+const fonts = await loadFonts([
+  { family: "Inter", src: inter },
+  {
+    family: "Noto Sans SC",
+    src: notoSansSC,
+    unicodeRange: "U+2E80-303F, U+3300-9FFF, U+F900-FAFF, U+FF00-FFEF",
+  },
+]);
+```
+
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
+
+A character whose font isn't loaded yet is measured and drawn in another font, mostly as an empty box, and `effing render` reports it.
+
 ## JSX
 
 `ctx.renderJsx(element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. The styles and their values are checked, but not those inside an `<svg>`, nor its attributes. It lays out in the size of the canvas, or in the `width` and `height` of the options.
@@ -75,7 +92,16 @@ Transforms can be in 3D, as in Chrome: `perspective` and `perspectiveOrigin` on 
 
 For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
 
-`findLargestUsableFontSize` tells how large a text can be to fit in a box.
+`fonts.fitText` tells how large a text can be to fit in a box:
+
+```tsx
+await fonts.load(title);
+const style = { fontFamily: "Inter", fontWeight: 700 };
+const fontSize = fonts.fitText(title, { style, maxWidth: 900, maxHeight: 300 });
+await ctx.renderJsx(
+  <div style={{ ...style, fontSize, width: 900 }}>{title}</div>,
+);
+```
 
 The elements are the canvas's own. To have them, say so in `tsconfig.json`:
 

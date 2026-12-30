@@ -18,7 +18,7 @@ Defined in: [canvas/src/jsx/render.ts:5](https://github.com/builtbyfew/effing/bl
 
 > `optional` **emoji?**: `"none"` \| [`EmojiStyle`](../type-aliases/EmojiStyle.md)
 
-Defined in: [canvas/src/jsx/scene.ts:22](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L22)
+Defined in: [canvas/src/jsx/scene.ts:23](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L23)
 
 Where the pictures of emoji come from that no font has; `twemoji` when it
 is left out. With `"none"` a font may draw ❤️ as the symbol ❤, and an emoji
@@ -44,7 +44,7 @@ The same for the height. To draw at another scale, there is `ctx.scale`.
 
 > `optional` **imageCache?**: [`ImageCache`](../type-aliases/ImageCache.md)
 
-Defined in: [canvas/src/jsx/scene.ts:27](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L27)
+Defined in: [canvas/src/jsx/scene.ts:28](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L28)
 
 Keeps the images of `<img>` and `url()`, by URL. Give the frames of an
 animation the same `new Map()`, and they load each image once.
@@ -59,7 +59,7 @@ animation the same `new Map()`, and they load each image once.
 
 > `optional` **userAgent?**: `string`
 
-Defined in: [canvas/src/jsx/scene.ts:29](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L29)
+Defined in: [canvas/src/jsx/scene.ts:30](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L30)
 
 The User-Agent to ask servers for images with.
 

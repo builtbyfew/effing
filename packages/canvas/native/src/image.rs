@@ -19,7 +19,7 @@ use crate::{
     fonts::{Fonts, whole_pixels},
     paint::draw_svg,
     skia::{self, BlendMode, Canvas, Layer, Matrix, Paint, Path, Point, Rect, Sampling, Surface},
-    styled::Supplies,
+    styled::{Needed, Supplies},
     text::compose,
 };
 
@@ -76,7 +76,13 @@ impl Image {
 /// The characters in an SVG that no font has, for `effing render` to say so.
 #[napi]
 pub fn missing_in_image(image: &Image, fonts: &Fonts) -> Result<Vec<String>> {
-    image.picture.check(fonts)
+    Ok(image.picture.check(fonts)?.missing())
+}
+
+/// The characters in an SVG whose font isn't loaded.
+#[napi]
+pub fn unloaded_in_image(image: &Image, fonts: &Fonts) -> Result<Vec<String>> {
+    Ok(image.picture.check(fonts)?.unloaded())
 }
 
 impl ObjectFinalize for Image {
@@ -108,11 +114,10 @@ impl Picture {
         Point::new(width, height)
     }
 
-    /// The characters of the text in an SVG that none of `fonts` has. Fails when one of its own fonts
-    /// isn't there.
-    pub fn check(&self, fonts: &Fonts) -> Result<Vec<String>> {
+    /// What the text in an SVG needs of `fonts`. Fails when one of its own fonts isn't there.
+    pub fn check(&self, fonts: &Fonts) -> Result<Needed> {
         match self {
-            Self::Bitmap(_) => Ok(Vec::new()),
+            Self::Bitmap(_) => Ok(Needed::default()),
             Self::Svg(_) => {
                 let image = ImageData {
                     src: ImageSourceInput::Loaded(self.source()),
@@ -121,7 +126,7 @@ impl Picture {
                 };
                 let supplies = Supplies { fonts, pictures: &Pictures::new(), emoji: &[] };
                 let (_, needed) = supplies.style(Node::image(image), whole_pixels(self.size()))?;
-                Ok(needed.missing())
+                Ok(needed)
             }
         }
     }

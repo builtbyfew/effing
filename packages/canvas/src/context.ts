@@ -5,10 +5,11 @@ import type {
   CanvasPattern,
   MatrixInit,
   Repetition,
+  TextMetrics,
 } from "@effing/canvas-native";
 import { Canvas } from "./canvas.ts";
 import { ImageData, partOf } from "./image-data.ts";
-import { reportMissing, reportTexts } from "./jsx/check.ts";
+import { reportMissing, reportTexts, reportUnloaded } from "./jsx/check.ts";
 import type { RenderOptions } from "./jsx/render.ts";
 import { layOut } from "./jsx/scene.ts";
 import type { JSXNode } from "./jsx/types.ts";
@@ -104,7 +105,7 @@ export class CanvasRenderingContext2D extends Context {
     width?: number | null,
   ): void {
     super.fillText(text, x, y, width);
-    reportMissing(this.canvas, () => native.missingInText(this, text));
+    this.#report(text);
   }
 
   /** The same with only the outlines of the letters. */
@@ -115,7 +116,21 @@ export class CanvasRenderingContext2D extends Context {
     width?: number | null,
   ): void {
     super.strokeText(text, x, y, width);
+    this.#report(text);
+  }
+
+  /**
+   * An emoji that no font has counts as the picture that `renderJsx` draws for
+   * it, and `fillText` draws a box as wide.
+   */
+  override measureText(text: string): TextMetrics {
+    reportUnloaded(this.canvas, () => native.unloadedInText(this, text));
+    return super.measureText(text);
+  }
+
+  #report(text: string): void {
     reportMissing(this.canvas, () => native.missingInText(this, text));
+    reportUnloaded(this.canvas, () => native.unloadedInText(this, text));
   }
 
   /**
@@ -188,6 +203,7 @@ export class CanvasRenderingContext2D extends Context {
     if (image instanceof Image) {
       const { canvas } = this;
       reportMissing(canvas, () => native.missingInImage(image, canvas.fonts));
+      reportUnloaded(canvas, () => native.unloadedInImage(image, canvas.fonts));
       return image;
     }
     if (!(image instanceof Canvas)) {

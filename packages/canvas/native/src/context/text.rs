@@ -175,6 +175,12 @@ pub fn missing_in_text(context: &Context, text: String) -> Result<Vec<String>> {
     Ok(context.fonts.line(&text, &context.state().text)?.missing.clone())
 }
 
+/// The characters of a text whose font isn't loaded.
+#[napi]
+pub fn unloaded_in_text(context: &Context, text: String) -> Result<Vec<String>> {
+    Ok(context.fonts.line(&text, &context.state().text)?.unloaded.clone())
+}
+
 impl Context {
     fn draw_text(
         &mut self,

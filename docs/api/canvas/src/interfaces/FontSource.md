@@ -6,7 +6,7 @@
 
 # Interface: FontSource
 
-Defined in: [canvas/src/fonts.ts:6](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L6)
+Defined in: [canvas/src/fonts.ts:8](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L8)
 
 What an `@font-face` rule says of a font file.
 
@@ -16,7 +16,7 @@ What an `@font-face` rule says of a font file.
 
 > **family**: `string`
 
-Defined in: [canvas/src/fonts.ts:8](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L8)
+Defined in: [canvas/src/fonts.ts:10](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L10)
 
 The name that `font-family` and `ctx.font` know it by.
 
@@ -26,7 +26,7 @@ The name that `font-family` and `ctx.font` know it by.
 
 > **src**: [`FileSource`](../type-aliases/FileSource.md)
 
-Defined in: [canvas/src/fonts.ts:10](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L10)
+Defined in: [canvas/src/fonts.ts:12](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L12)
 
 A TTF, OTF, WOFF or WOFF2 file.
 
@@ -36,7 +36,7 @@ A TTF, OTF, WOFF or WOFF2 file.
 
 > `optional` **style?**: `string`
 
-Defined in: [canvas/src/fonts.ts:17](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L17)
+Defined in: [canvas/src/fonts.ts:19](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L19)
 
 `italic`, say. The style that the file has when it is left out.
 
@@ -46,9 +46,12 @@ Defined in: [canvas/src/fonts.ts:17](https://github.com/builtbyfew/effing/blob/m
 
 > `optional` **unicodeRange?**: `string`
 
-Defined in: [canvas/src/fonts.ts:19](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L19)
+Defined in: [canvas/src/fonts.ts:26](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L26)
 
-The characters to use it for, as `U+0-FF, U+131`. All when left out.
+The characters to use it for, as `U+0-FF, U+131`. All when left out. As in
+a browser, a font with a range is only fetched once a text needs it, and
+is a normal one of weight 400 unless it says otherwise. The first font is
+always fetched, and bytes are there already.
 
 ***
 
@@ -56,7 +59,7 @@ The characters to use it for, as `U+0-FF, U+131`. All when left out.
 
 > `optional` **weight?**: `string` \| `number`
 
-Defined in: [canvas/src/fonts.ts:15](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L15)
+Defined in: [canvas/src/fonts.ts:17](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L17)
 
 The weight it is for, or two for a range: `"100 900"`. The weights that
 the file has when it is left out.

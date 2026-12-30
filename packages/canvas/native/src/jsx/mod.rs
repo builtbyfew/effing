@@ -66,10 +66,7 @@ impl Scene {
             styled: None,
             laid_out: None,
         };
-        let (styled, needed) = scene.style()?;
-
-        scene.needed = needed;
-        scene.styled = Some(styled);
+        scene.restyle()?;
         Ok(scene)
     }
 
@@ -79,10 +76,27 @@ impl Scene {
         self.needed.pictures.iter().map(String::as_str).collect()
     }
 
+    /// The fonts that have to be loaded first, by their place in the list. Ask again once they are: one
+    /// that turns out to lack a character leaves it to the next. Also after a picture is added, as
+    /// there can be text behind an emoji and in an SVG.
+    #[napi]
+    pub fn needed_fonts(&mut self) -> Result<Vec<u32>> {
+        if self.styled.is_none() || !self.needed.fonts.is_empty() {
+            self.restyle()?;
+        }
+        Ok(self.needed.fonts.iter().map(|font| *font as u32).collect())
+    }
+
     /// The characters that no font has, for `effing render` to say so, once it is laid out.
     #[napi(getter)]
     pub fn missing_characters(&self) -> Vec<String> {
         self.needed.missing()
+    }
+
+    /// Those whose font isn't loaded.
+    #[napi(getter)]
+    pub fn unloaded_characters(&self) -> Vec<String> {
+        self.needed.unloaded()
     }
 
     /// The emoji that no font has as one, which are drawn as pictures too.
@@ -107,15 +121,10 @@ impl Scene {
 
     #[napi]
     pub fn lay_out(&mut self) -> Result<()> {
-        let styled = match self.styled.take() {
-            Some(styled) => styled,
-            None => {
-                // What was behind an emoji shows only now, or is in an SVG.
-                let (styled, needed) = self.style()?;
-                self.needed = needed;
-                styled
-            }
-        };
+        if self.styled.is_none() {
+            self.restyle()?;
+        }
+        let styled = self.styled.take().ok_or_else(|| error("There are no elements"))?;
         let tree = paint_render_tree(styled, self.viewport).map_err(error)?;
 
         if let Some(filter) = unknown_filter(&tree) {
@@ -139,6 +148,14 @@ impl Scene {
     fn style(&self) -> Result<(RenderNode, Needed)> {
         let Self { fonts, pictures, emoji, .. } = self;
         Supplies { fonts, pictures, emoji }.style(self.node.clone(), self.viewport)
+    }
+
+    fn restyle(&mut self) -> Result<()> {
+        let (styled, needed) = self.style()?;
+
+        self.needed = needed;
+        self.styled = Some(styled);
+        Ok(())
     }
 
     /// What to paint, once it is laid out.

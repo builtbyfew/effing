@@ -8,7 +8,7 @@
 
 > **createCanvas**(`width`, `height`, `options?`): [`Canvas`](../interfaces/Canvas.md)
 
-Defined in: [canvas/src/canvas.ts:51](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L51)
+Defined in: [canvas/src/canvas.ts:52](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L52)
 
 Creates a transparent canvas, its size in pixels.
 

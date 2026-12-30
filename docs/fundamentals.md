@@ -448,6 +448,8 @@ async function* generateFrames(width: number, height: number) {
 
 The `lower` property gives you the progress at the start of each frame interval (0 to 1). Apply an easing function to shape the animation curve — `easeInOutCubic` starts slow, speeds up, then slows down again.
 
+When things move at different moments, `phase(t, start, duration)` gives the progress of each move: 0 until it starts, 1 once it's over. For example, `easeOutCubic(phase(progress, 0.5, 0.25))` starts halfway through the animation and takes a quarter of it.
+
 ### Choosing a Frame Format
 
 `canvas.encode()` takes `"png"`, `"jpeg"` or `"qoi"`. Pick one per annie: frames may vary in size and alpha, but FFS can't render an annie that mixes formats. FFS renders all three about equally fast. What differs is how long your code takes to encode the frames, and how many bytes then travel to FFS, which also caches them:

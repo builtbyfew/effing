@@ -1,0 +1,31 @@
+import { test, expect } from "vitest";
+
+import { clamp01, phase } from "./phase";
+
+test.each([
+  [-0.5, 0],
+  [0, 0],
+  [0.25, 0.25],
+  [1, 1],
+  [1.5, 1],
+])("clamp01(%d) is %d", (x, expected) => {
+  expect(clamp01(x)).toBe(expected);
+});
+
+test.each([
+  ["before the start", 1, 0],
+  ["at the start", 2, 0],
+  ["on the way", 3, 0.25],
+  ["at the end", 6, 1],
+  ["after the end", 9, 1],
+])("phase %s", (_, t, expected) => {
+  expect(phase(t, 2, 4)).toBe(expected);
+});
+
+test.each([
+  ["before", 1.99, 0],
+  ["at", 2, 1],
+  ["after", 2.01, 1],
+])("phase without a duration is over at its start: %s", (_, t, expected) => {
+  expect(phase(t, 2, 0)).toBe(expected);
+});

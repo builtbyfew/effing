@@ -1,5 +1,31 @@
 # @effing/dev
 
+## 0.53.0
+
+### Minor Changes
+
+- 3cd14c5: Say in `effing manual` that JSX has 3D transforms
+- 519f77c: Write `effing manual` for JSX without React
+
+  Its examples draw with `ctx.renderJsx`, which replaces `renderReactElement` of `@effing/canvas`. It also says that this isn't React: there are no hooks, and the types for children and styles are `JSXNode` and `CSSProperties` from `@effing/canvas`, and which lines `tsconfig.json` needs.
+
+- 465b885: Report text in `effing render` that is measured or drawn before its font is loaded, and what to do about it
+
+  `effing manual` says how to have fonts fetched only when a text needs them, and how to fit a text in a box with `fonts.fitText`.
+
+### Patch Changes
+
+- cc91619: Show why a render failed in the effie preview, instead of "Rendering..." forever
+
+  `EffieVideoPreview` and `EffieCoverPreview` call the new `onError` with a message when their video can't be loaded or breaks off, and `useVideoStream` returns that message as `error`.
+
+- Updated dependencies [cc91619]
+  - @effing/effie-preview@0.53.0
+  - @effing/effie@0.53.0
+  - @effing/fn@0.53.0
+  - @effing/serde@0.53.0
+  - @effing/annie-player@0.53.0
+
 ## 0.52.2
 
 ### Patch Changes

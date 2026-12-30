@@ -1,5 +1,45 @@
 # @effing/canvas
 
+## 0.53.0
+
+### Minor Changes
+
+- 3cd14c5: 3D transforms in the styles of JSX, as in Chrome: `rotateX()`, `translateZ()`, `matrix3d()` and the like in `transform`, an axis in `rotate`, a third value in `translate`, `scale` and `transformOrigin`, and the styles `perspective`, `perspectiveOrigin`, `transformStyle` and `backfaceVisibility`
+- 465b885: Add `fonts.fitText`, which replaces `findLargestUsableFontSize`
+
+  ```ts
+  const fontSize = fonts.fitText(title, {
+    style: { fontFamily: "Inter", fontWeight: 700 },
+    maxWidth: 900,
+    maxHeight: 300,
+  });
+  ```
+
+  `findLargestUsableFontSize({ text, fonts, … })` still works, but is deprecated. The type `FitTextOptions` is now that of the options above, without `text` and `fonts`.
+
+- 465b885: Fetch a font with a `unicodeRange` only once a text needs it, as a browser does
+
+  A project can list fonts for Chinese, Arabic or symbols without downloading them for every picture:
+
+  ```ts
+  const fonts = await loadFonts([
+    { family: "Inter", src: inter },
+    { family: "Noto Sans SC", src: notoSansSC, unicodeRange: "U+2E80-9FFF" },
+  ]);
+  ```
+
+  `ctx.renderJsx` waits for the fonts that it needs. `ctx.measureText`, `ctx.fillText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait: do `await fonts.load(text)` first for a text that can have any character, such as a title from data. The first font is always fetched, and fonts given as bytes are used right away. A font that is fetched later and has no `weight` or `style` counts as a normal one of weight 400.
+
+  Where the first font has no space, for instance as its `unicodeRange` leaves it out, the height of a line now comes from the first font that has one.
+
+- 519f77c: Add the canvas's own JSX elements and types, so that projects need no React
+
+  With `"jsxImportSource": "@effing/canvas"` in `tsconfig.json`, TypeScript knows what the canvas draws. A style that it doesn't have, such as `writingMode`, or something that does nothing in a picture, such as `onClick` or a `<video>`, is an error in the editor already. In place of React's types, `@effing/canvas` has `JSXNode` (for `ReactNode`), `JSXElement` (for `ReactElement`) and `CSSProperties`, and it has `Fragment` too.
+
+  `react` is no longer a peer dependency. Projects that have React's JSX can keep it: its elements are drawn as before.
+
+  `renderReactElement(ctx, element, options)` is now a method of the context, `ctx.renderJsx(element, options)`. The old function still works, but is deprecated.
+
 ## 0.52.2
 
 ### Patch Changes

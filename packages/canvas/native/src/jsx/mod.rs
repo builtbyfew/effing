@@ -153,8 +153,10 @@ impl LaidOutBox {
     fn of(node: &PaintNode, places: &Places) -> Vec<Self> {
         let place = places.on_page(node.id);
         let at = |bounds: Rect, text: Option<String>| {
-            let seen = Some(place.map_rect(&bounds)).filter(|seen| *seen != Rect::NOTHING);
-            let bounds = seen.unwrap_or_default();
+            let mut bounds = place.map_rect(&bounds);
+            if bounds == Rect::NOTHING {
+                bounds = Rect::default();
+            }
             Self {
                 x: bounds.left.into(),
                 y: bounds.top.into(),

@@ -1,11 +1,11 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: effing <noreply@effing.dev>
-Date: Wed, 30 Dec 2026 10:46:38 +0000
+Date: Wed, 30 Dec 2026 10:53:24 +0000
 Subject: [PATCH] Say in the paint tree how boxes are turned in depth
 
 
 diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
-index eb6d72b..6c88bf6 100644
+index eb6d72b..2f4cb04 100644
 --- a/takumi-core/src/paint_tree/document.rs
 +++ b/takumi-core/src/paint_tree/document.rs
 @@ -578,6 +578,26 @@ pub enum NodeKind {
@@ -27,8 +27,8 @@ index eb6d72b..6c88bf6 100644
 +  pub is_shared: bool,
 +  /// Whether it can't be seen from behind.
 +  pub hides_back: bool,
-+  /// Whether it can be seen in a space with a box whose back is hidden. As in Chrome, `translate`,
-+  /// `rotate` and `scale` don't do that.
++  /// Whether it shows its own side in a shared space, not that of the box it is in. As in Chrome,
++  /// `transform` and `preserve-3d` do that, but `translate`, `rotate` and `scale` don't.
 +  pub has_own_back: bool,
 +}
 +

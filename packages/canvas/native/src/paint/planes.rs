@@ -40,10 +40,10 @@ impl Painter<'_, '_> {
     /// Draws the planes of the space of a box, whose steps these are.
     pub(super) fn draw_space(&mut self, space: usize, steps: &[PaintStep]) {
         let plane_of = |step: &PaintStep| self.plane_of(node_of(step), space);
-        // A plane can have more than one, with something else in between: what is level with it goes
-        // by the order of the steps.
-        let parts = steps.chunk_by(|step, next| plane_of(step) == plane_of(next));
-        let parts = parts.filter_map(|steps| {
+        // A plane can have more than one run of steps, with those of other planes in between. Runs
+        // that are level are drawn in the order of the steps.
+        let runs = steps.chunk_by(|step, next| plane_of(step) == plane_of(next));
+        let parts = runs.filter_map(|steps| {
             let plane = plane_of(&steps[0]);
             let bounds = self.bounds_on(plane, &mut steps.iter());
             let corners = self.places.in_space(plane).map_corners(&bounds);

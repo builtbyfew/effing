@@ -33,7 +33,7 @@ struct Place {
 impl<'a> Places<'a> {
     pub fn new(PaintDocument { nodes, .. }: &'a PaintDocument) -> Self {
         let mut places = Vec::new();
-        if nodes.iter().any(|node| node.depth.as_ref().is_some_and(|it| it.transform.is_some())) {
+        if nodes.iter().any(is_turned) {
             let mut known = vec![None; nodes.len()];
             places = nodes.iter().map(|node| Place::of(node, nodes, &mut known)).collect();
         }
@@ -121,7 +121,7 @@ impl Place {
             Self {
                 on_page: self.on_page * step,
                 in_space: self.in_space * step,
-                plane: if turn.is_some() { node.id } else { self.plane },
+                plane: if is_turned(node) { node.id } else { self.plane },
                 is_hidden: self.is_hidden && !depth.is_some_and(|depth| depth.has_own_back),
                 ..*self
             }
@@ -143,6 +143,11 @@ impl Place {
 fn box_around<'a>(node: &PaintNode, nodes: &'a [PaintNode]) -> Option<&'a PaintNode> {
     let around = successors(node.parent, |parent| nodes[*parent].parent);
     around.map(|parent| &nodes[parent]).find(|parent| parent.element.is_some())
+}
+
+/// Whether it has a transform with depth.
+fn is_turned(node: &PaintNode) -> bool {
+    node.depth.as_ref().is_some_and(|depth| depth.transform.is_some())
 }
 
 /// Whether what is in it shares its space, with `transform-style: preserve-3d`.

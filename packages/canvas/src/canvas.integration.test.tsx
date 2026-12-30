@@ -488,8 +488,7 @@ describe("JSX", () => {
       ];
       const draw = async (cutters: string[]) => {
         const ctx = newContext();
-        await renderReactElement(
-          ctx,
+        await ctx.renderJsx(
           <div style={style}>
             <div style={{ transformStyle: "preserve-3d", height: 100 }}>
               {cutters.map((transform) => (

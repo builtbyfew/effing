@@ -96,7 +96,7 @@ The elements of React 18 and 19 are drawn as well, so a project that has those c
 
 It is the one of a browser, and in addition:
 
-- **3D.** `ctx.setTransform` and `ctx.transform` take a 4x4 `DOMMatrix`, for all that is drawn after, JSX included:
+- **3D.** `ctx.setTransform` and `ctx.transform` take a 4x4 `DOMMatrix`, for all that is drawn after. It is also for JSX, which has 3D transforms of its own:
 
   ```tsx
   import { DOMMatrix } from "@effing/canvas";
@@ -106,7 +106,7 @@ It is the one of a browser, and in addition:
   ctx.translate(540, 540);
   ctx.transform(matrix.rotate(0, 30));
   ctx.translate(-540, -540);
-  await ctx.renderJsx(<Card />);
+  ctx.drawImage(photo, 240, 240, 600, 600);
   ```
 
 - **Motion.** Text is where it is put, also between two pixels, so it moves smoothly.

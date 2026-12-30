@@ -1773,7 +1773,7 @@ Defined in: [canvas/native/index.d.ts:127](https://github.com/builtbyfew/effing/
 
 Defined in: [canvas/native/index.d.ts:108](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L108)
 
-An emoji that no font has counts as the picture that `renderReactElement` draws for it, and
+An emoji that no font has counts as the picture that `ctx.renderJsx` draws for it, and
 `fillText` draws a box as wide.
 
 #### Parameters

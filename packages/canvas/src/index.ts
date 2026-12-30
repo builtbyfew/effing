@@ -10,10 +10,12 @@ export { DOMMatrix, DOMPoint } from "./matrix.ts";
 export type { FileSource } from "./read.ts";
 export { findLargestUsableFontSize } from "./jsx/fit-text.ts";
 export type { FitTextOptions } from "./jsx/fit-text.ts";
-export { renderReactElement } from "./jsx/render.ts";
+export { Fragment } from "./jsx/jsx-runtime.ts";
+export { renderElement, renderReactElement } from "./jsx/render.ts";
 export type { RenderOptions } from "./jsx/render.ts";
 export type { ImageCache } from "./jsx/scene.ts";
 export type { EmojiStyle } from "./jsx/emoji.ts";
+export type { CSSProperties, JSXElement, JSXNode } from "./jsx/types.ts";
 export { Path2D } from "@effing/canvas-native";
 export type {
   CanvasGradient,

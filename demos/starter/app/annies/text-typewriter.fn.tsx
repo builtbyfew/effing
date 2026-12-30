@@ -7,7 +7,7 @@ import {
   type FontSource,
 } from "~/fonts";
 import { tween } from "@effing/tween";
-import { createCanvas, renderReactElement } from "@effing/canvas";
+import { createCanvas, renderElement } from "@effing/canvas";
 import type { RunnerArgs, AnnieRunnerReturn } from "@effing/fn";
 
 export const propsSchema = z.object({
@@ -74,7 +74,7 @@ export async function* runner({
     const textToShow = characters.slice(0, charsShown).join("");
     const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
-    await renderReactElement(
+    await renderElement(
       ctx,
       <TextTypewriterOverlay
         text={textToShow}
@@ -108,7 +108,7 @@ export async function* runner({
     const cursorShown = cursorShownAt(frame);
     const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
-    await renderReactElement(
+    await renderElement(
       ctx,
       <TextTypewriterOverlay
         text={text}

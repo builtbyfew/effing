@@ -2,12 +2,7 @@ import type { CheckedText } from "@effing/canvas-native";
 import type { CSSProperties, ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { SANS_FACES, fontData } from "../../chrome-suite/fonts.ts";
-import {
-  createCanvas,
-  loadFonts,
-  loadImage,
-  renderReactElement,
-} from "../index.ts";
+import { createCanvas, loadFonts, loadImage, renderElement } from "../index.ts";
 import type { CanvasRenderingContext2D as Context, Fonts } from "../index.ts";
 
 const listeners = globalThis as Record<symbol, unknown>;
@@ -34,7 +29,7 @@ async function check(
   const canvas = createCanvas(300 * scale, 100 * scale, { fonts });
   const ctx = canvas.getContext("2d");
   ctx.scale(scale, scale);
-  await renderReactElement(
+  await renderElement(
     ctx,
     <div style={{ width: 300, height: 100, fontSize: 20, ...style }}>
       {children}
@@ -70,21 +65,21 @@ describe("who listens to how texts are placed", () => {
     listeners[LISTENER] = () => (_: CheckedText[], canvas: object) =>
       heard.push(canvas);
     const canvas = createCanvas(300, 100, { fonts });
-    await renderReactElement(canvas.getContext("2d"), <div>Hi</div>);
+    await renderElement(canvas.getContext("2d"), <div>Hi</div>);
     expect(heard).toEqual([canvas]);
   });
 
   it("can have nothing to listen to", async () => {
     listeners[LISTENER] = () => undefined;
     const canvas = createCanvas(300, 100, { fonts });
-    await renderReactElement(canvas.getContext("2d"), <div>Hi</div>);
+    await renderElement(canvas.getContext("2d"), <div>Hi</div>);
   });
 
   it("hears of a text without an element around it", async () => {
     const texts: CheckedText[] = [];
     listeners[LISTENER] = () => (found: CheckedText[]) => texts.push(...found);
     const canvas = createCanvas(300, 100, { fonts });
-    await renderReactElement(canvas.getContext("2d"), <>Hi</>);
+    await renderElement(canvas.getContext("2d"), <>Hi</>);
     expect(texts).toMatchObject([{ text: "Hi", status: "clean" }]);
   });
 });
@@ -95,17 +90,13 @@ describe("who listens to which characters no font has", () => {
   it.each<[string, string[], (ctx: Context) => unknown]>([
     ["fillText", ["🏡", "屋"], (ctx) => ctx.fillText("Hi 屋屋 🏡", 0, 50)],
     ["strokeText", ["✔"], (ctx) => ctx.strokeText("✔ Hi", 0, 50)],
-    ["JSX", ["屋", "✔"], (ctx) => renderReactElement(ctx, <p>Hi 屋 ✔</p>)],
+    ["JSX", ["屋", "✔"], (ctx) => renderElement(ctx, <p>Hi 屋 ✔</p>)],
     [
       "JSX without pictures for emoji",
       ["🏡", "屋"],
-      (ctx) => renderReactElement(ctx, <p>屋 🏡</p>, { emoji: "none" }),
+      (ctx) => renderElement(ctx, <p>屋 🏡</p>, { emoji: "none" }),
     ],
-    [
-      "an SVG in JSX",
-      ["屋"],
-      (ctx) => renderReactElement(ctx, <img src={svg} />),
-    ],
+    ["an SVG in JSX", ["屋"], (ctx) => renderElement(ctx, <img src={svg} />)],
     [
       "an SVG",
       ["屋"],
@@ -127,7 +118,7 @@ describe("who listens to which characters no font has", () => {
     const ctx = createCanvas(300, 100, { fonts }).getContext("2d");
     ctx.fillText("Hi", 0, 50);
     ctx.measureText("屋");
-    await renderReactElement(ctx, <p>Hi</p>);
+    await renderElement(ctx, <p>Hi</p>);
     expect(heard).toEqual([]);
   });
 

@@ -12,7 +12,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:33](https://github.com/builtbyfew/effing
 
 The largest font size, in whole pixels, at which a text fits in a box. Gives
 the smallest one allowed when it doesn't fit at that size either. An emoji that
-no font has counts as the picture that `renderReactElement` draws for it.
+no font has counts as the picture that `renderElement` draws for it.
 
 ## Parameters
 

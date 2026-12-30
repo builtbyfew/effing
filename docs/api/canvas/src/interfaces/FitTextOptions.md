@@ -56,7 +56,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:23](https://github.com/builtbyfew/effing
 
 ### style?
 
-> `optional` **style?**: `Omit`\<`CSSProperties`, `"fontSize"`\>
+> `optional` **style?**: `Omit`\<[`CSSProperties`](CSSProperties.md), `"fontSize"`\>
 
 Defined in: [canvas/src/jsx/fit-text.ts:19](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L19)
 

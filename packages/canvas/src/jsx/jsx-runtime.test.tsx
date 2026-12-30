@@ -1,0 +1,68 @@
+/** @jsxImportSource . */
+import { describe, expect, it } from "vitest";
+import { flatten } from "./elements.ts";
+import { Fragment } from "./jsx-runtime.ts";
+import type { JSXNode } from "./types.ts";
+
+describe("our own JSX", () => {
+  it("is drawn as React's is", () => {
+    const Label = ({
+      text,
+      children,
+    }: {
+      text: string;
+      children?: JSXNode;
+    }) => (
+      <b>
+        {text}
+        {children}
+      </b>
+    );
+    expect(
+      flatten(
+        <>
+          <Label text="a">{1}</Label>
+          <Label key="b" text="b" />
+          {["c", "d"].map((text) => (
+            <Fragment key={text}>
+              <i style={{ color: "red" }}>{text}</i>
+            </Fragment>
+          ))}
+        </>,
+      ),
+    ).toEqual([
+      { tag: "b", children: ["a1"] },
+      { tag: "b", children: ["b"] },
+      { tag: "i", style: { color: "red" }, children: ["c"] },
+      { tag: "i", style: { color: "red" }, children: ["d"] },
+    ]);
+  });
+
+  it("has the types of what can be drawn", () => {
+    const Card = ({ title }: { title: string }) => <p>{title}</p>;
+    const Later = async () => <p />;
+    void [
+      <svg key="svg" viewBox="0 0 8 8">
+        <style>{".a { fill: red }"}</style>
+        <path className="a" d="M0 0h8v8z" strokeLinecap="round" />
+      </svg>,
+      <p key="p" style={{ WebkitTextStroke: "1px red", textBox: "normal" }} />,
+      // @ts-expect-error The canvas has no such style.
+      <p key="p" style={{ perspective: 100 }} />,
+      // @ts-expect-error It does nothing in a picture.
+      <p key="p" style={{ cursor: "pointer" }} />,
+      // @ts-expect-error There are no classes, except in an SVG.
+      <p key="p" className="p-4" />,
+      // @ts-expect-error Nobody clicks on a picture.
+      <p key="p" onClick={() => {}} />,
+      // @ts-expect-error A video isn't drawn.
+      <video key="video" />,
+      // @ts-expect-error Nor is an image without a URL.
+      <img key="img" />,
+      // @ts-expect-error A component has to get its props.
+      <Card key="card" />,
+      // @ts-expect-error And to give what to draw at once.
+      <Later key="later" />,
+    ];
+  });
+});

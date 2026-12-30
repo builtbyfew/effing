@@ -2,11 +2,11 @@
 
 ***
 
-[Effing API Reference](../../../README.md) / [canvas/src](../README.md) / renderReactElement
+[Effing API Reference](../../../README.md) / [canvas/src](../README.md) / renderElement
 
-# Function: renderReactElement()
+# Function: renderElement()
 
-> **renderReactElement**(`ctx`, `element`, `options?`): `Promise`\<`void`\>
+> **renderElement**(`ctx`, `element`, `options?`): `Promise`\<`void`\>
 
 Defined in: [canvas/src/jsx/render.ts:31](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L31)
 
@@ -26,7 +26,7 @@ font has is drawn as an empty box, which `effing render` reports.
 
 ### element
 
-`ReactNode`
+[`JSXNode`](../type-aliases/JSXNode.md)
 
 ### options?
 
@@ -40,6 +40,6 @@ font has is drawn as an empty box, which `effing render` reports.
 
 ```tsx
 const canvas = createCanvas(1080, 1080, { fonts });
-await renderReactElement(canvas.getContext("2d"), <Card />);
+await renderElement(canvas.getContext("2d"), <Card />);
 const png = await canvas.encode("png");
 ```

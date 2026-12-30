@@ -1,7 +1,7 @@
 import { Component, forwardRef, memo } from "react";
-import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { flatten } from "./elements.ts";
+import type { JSXNode } from "./types.ts";
 
 describe("flatten", () => {
   it("runs components, in memo and forwardRef too", () => {
@@ -24,6 +24,16 @@ describe("flatten", () => {
       { tag: "b", children: ["b"] },
       { tag: "i", children: ["c"] },
     ]);
+  });
+
+  it("has the elements of React 18 too", () => {
+    const element = {
+      $$typeof: Symbol.for("react.element"),
+      type: "p",
+      props: { children: "Hi" },
+      key: null,
+    };
+    expect(flatten(element)).toEqual([{ tag: "p", children: ["Hi"] }]);
   });
 
   it("makes one text of texts next to each other", () => {
@@ -116,13 +126,13 @@ describe("flatten", () => {
       }
     }
     expect(() => flatten(<Old />)).toThrow("function components");
-    const later = Promise.resolve("text") as unknown as ReactNode;
+    const later = Promise.resolve("text") as unknown as JSXNode;
     expect(() => flatten(later)).toThrow("[object Promise]");
     const html = <p dangerouslySetInnerHTML={{ __html: "Hi" }} />;
     expect(() => flatten(html)).toThrow("dangerouslySetInnerHTML");
     const css = "color: red" as unknown as object;
     expect(() => flatten(<p style={css} />)).toThrow("'color: red'");
-    expect(() => flatten({ a: 1 } as unknown as ReactNode)).toThrow(
+    expect(() => flatten({ a: 1 } as unknown as JSXNode)).toThrow(
       "[object Object]",
     );
   });

@@ -1,9 +1,9 @@
 import { drawScene } from "@effing/canvas-native";
-import type { ReactNode } from "react";
 import type { CanvasRenderingContext2D } from "../context.ts";
 import { reportMissing, reportTexts } from "./check.ts";
 import { layOut } from "./scene.ts";
 import type { SceneOptions } from "./scene.ts";
+import type { JSXNode } from "./types.ts";
 
 export interface RenderOptions extends Omit<SceneOptions, "width" | "height"> {
   /** What to lay out in, in pixels: the width of the canvas when it is left out. */
@@ -24,13 +24,13 @@ export interface RenderOptions extends Omit<SceneOptions, "width" | "height"> {
  * @example
  * ```tsx
  * const canvas = createCanvas(1080, 1080, { fonts });
- * await renderReactElement(canvas.getContext("2d"), <Card />);
+ * await renderElement(canvas.getContext("2d"), <Card />);
  * const png = await canvas.encode("png");
  * ```
  */
-export async function renderReactElement(
+export async function renderElement(
   ctx: CanvasRenderingContext2D,
-  element: ReactNode,
+  element: JSXNode,
   options: RenderOptions = {},
 ): Promise<void> {
   const { canvas } = ctx;
@@ -41,3 +41,13 @@ export async function renderReactElement(
   reportMissing(canvas, () => scene.missingCharacters);
   drawScene(ctx, scene);
 }
+
+/**
+ * @deprecated It is called `renderElement` now, as it doesn't need React. This
+ * one takes React's `ReactNode` too, which can be a promise: that is an error.
+ */
+export const renderReactElement = renderElement as (
+  ctx: CanvasRenderingContext2D,
+  element: unknown,
+  options?: RenderOptions,
+) => Promise<void>;

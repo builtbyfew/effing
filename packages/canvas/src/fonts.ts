@@ -49,8 +49,9 @@ export class Fonts extends native.Fonts {
   /**
    * Fetches the fonts with a `unicodeRange` that has a character of `text`, or
    * the space, which sets the height of a line, in every weight and style.
-   * `ctx.renderJsx` does so by itself for what it draws. What can't wait has to have it done before: `fillText`,
-   * `measureText`, `findLargestUsableFontSize`, and `drawImage` for an SVG.
+   * `ctx.renderJsx` does so by itself for what it draws. What can't wait has to
+   * have it done before: `fillText`, `measureText`,
+   * `findLargestUsableFontSize`, and `drawImage` for an SVG.
    *
    * @example
    * ```ts

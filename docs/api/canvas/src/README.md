@@ -21,10 +21,12 @@
 - [CanvasPattern](interfaces/CanvasPattern.md)
 - [CanvasRenderingContext2D](interfaces/CanvasRenderingContext2D.md)
 - [CornerRadius](interfaces/CornerRadius.md)
+- [CSSProperties](interfaces/CSSProperties.md)
 - [FitTextOptions](interfaces/FitTextOptions.md)
 - [Fonts](interfaces/Fonts.md)
 - [FontSource](interfaces/FontSource.md)
 - [Image](interfaces/Image.md)
+- [JSXElement](interfaces/JSXElement.md)
 - [LoadImageOptions](interfaces/LoadImageOptions.md)
 - [MatrixInit](interfaces/MatrixInit.md)
 - [RenderOptions](interfaces/RenderOptions.md)
@@ -39,6 +41,7 @@
 - [FontKerning](type-aliases/FontKerning.md)
 - [ImageCache](type-aliases/ImageCache.md)
 - [ImageFormat](type-aliases/ImageFormat.md)
+- [JSXNode](type-aliases/JSXNode.md)
 - [LineCap](type-aliases/LineCap.md)
 - [LineJoin](type-aliases/LineJoin.md)
 - [Repetition](type-aliases/Repetition.md)
@@ -46,10 +49,15 @@
 - [TextAlign](type-aliases/TextAlign.md)
 - [TextBaseline](type-aliases/TextBaseline.md)
 
+## Variables
+
+- [Fragment](variables/Fragment.md)
+
 ## Functions
 
 - [createCanvas](functions/createCanvas.md)
+- [createElement](functions/createElement.md)
 - [findLargestUsableFontSize](functions/findLargestUsableFontSize.md)
 - [loadFonts](functions/loadFonts.md)
 - [loadImage](functions/loadImage.md)
-- [renderReactElement](functions/renderReactElement.md)
+- [~~renderReactElement~~](functions/renderReactElement.md)

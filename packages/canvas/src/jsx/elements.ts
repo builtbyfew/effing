@@ -1,6 +1,6 @@
 import { inspect } from "node:util";
-import { isValidElement } from "react";
-import type { ReactElement, ReactNode } from "react";
+import { Fragment } from "./jsx-runtime.ts";
+import type { JSXElement, JSXNode } from "./types.ts";
 
 /** An element as the addon reads it, with its components run. */
 export interface PlainElement {
@@ -11,16 +11,14 @@ export interface PlainElement {
 }
 
 /** What `node` draws, in a list since a component can give several elements. */
-export function flatten(
-  node: ReactNode,
-): NonNullable<PlainElement["children"]> {
+export function flatten(node: JSXNode): NonNullable<PlainElement["children"]> {
   const children: NonNullable<PlainElement["children"]> = [];
   add(node, children, false);
   return children;
 }
 
 function add(
-  node: ReactNode,
+  node: JSXNode,
   to: NonNullable<PlainElement["children"]>,
   inSvg: boolean,
 ): void {
@@ -33,10 +31,10 @@ function add(
     const last = to.length - 1;
     if (typeof to[last] === "string") to[last] += text;
     else to.push(text);
-  } else if (isValidElement(node)) {
-    const { type, props } = node as ReactElement<Props>;
+  } else if (isElement(node)) {
+    const { type, props } = node;
     if (typeof type === "string") to.push(plain(type, props, inSvg));
-    else if (type === FRAGMENT) add(props.children, to, inSvg);
+    else if (type === Fragment) add(props.children, to, inSvg);
     else add(componentOf(type)(props), to, inSvg);
   } else if (typeof node === "object" && Symbol.iterator in node) {
     for (const child of node) add(child, to, inSvg);
@@ -47,10 +45,18 @@ function add(
   }
 }
 
-type Props = Record<string, unknown> & { children?: ReactNode };
-type Component = (props: Props) => ReactNode;
+type Props = Record<string, unknown> & { children?: JSXNode };
+type Component = (props: Props) => JSXNode;
 
-const FRAGMENT: unknown = Symbol.for("react.fragment");
+/** The elements of React 18, and those of React 19 and our own JSX. */
+const ELEMENTS: unknown[] = [
+  Symbol.for("react.element"),
+  Symbol.for("react.transitional.element"),
+];
+
+function isElement(node: unknown): node is JSXElement & { props: Props } {
+  return ELEMENTS.includes(Object(node).$$typeof);
+}
 
 /** The function in what React's `memo` and `forwardRef` make of one. */
 function componentOf(type: unknown): Component {

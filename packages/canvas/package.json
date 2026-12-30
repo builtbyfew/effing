@@ -12,6 +12,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./jsx-runtime": {
+      "types": "./dist/jsx-runtime.d.ts",
+      "import": "./dist/jsx-runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./dist/jsx-dev-runtime.d.ts",
+      "import": "./dist/jsx-dev-runtime.js"
     }
   },
   "files": [
@@ -28,7 +36,8 @@
     "chrome:score": "tsx chrome-suite/score.ts --report=chrome-suite/report"
   },
   "dependencies": {
-    "@effing/canvas-native": "workspace:*"
+    "@effing/canvas-native": "workspace:*",
+    "csstype": "^3.2.3"
   },
   "devDependencies": {
     "@types/pngjs": "^6.0.5",
@@ -42,9 +51,6 @@
     "tsx": "^4.0.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "peerDependencies": {
-    "react": "^18.0.0 || ^19.0.0"
   },
   "engines": {
     "node": ">=22"

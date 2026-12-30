@@ -211,7 +211,7 @@ Each variant gets previewed and rendered like \`previewProps\` (\`?variant=<name
 
   sections.push(`## Text
 
-Text is easiest to draw with JSX: \`renderReactElement\` wraps and aligns it, sizes the box around it, and gives you CSS that \`ctx.fillText\` has no equivalent for. For a pill, badge or button, \`textBox: "trim-both cap alphabetic"\` trims the line box to the cap height and the baseline, so the padding sits evenly around the letters:
+Text is easiest to draw with JSX: \`ctx.renderJsx\` wraps and aligns it, sizes the box around it, and gives you CSS that \`ctx.fillText\` has no equivalent for. For a pill, badge or button, \`textBox: "trim-both cap alphabetic"\` trims the line box to the cap height and the baseline, so the padding sits evenly around the letters:
 
 \`\`\`tsx
 <div
@@ -339,7 +339,7 @@ Your project may wrap these as \`package.json\` scripts under shorter names — 
 Each \`@effing/*\` package ships a README at \`node_modules/@effing/<name>/README.md\`. The most useful when working on a fn:
 
 - \`@effing/effie\` — full Effie format spec (layer types, transitions, effects, source \`#refs\`, backgrounds, motion, validation).
-- \`@effing/canvas\` — what \`renderReactElement\` and the 2D context can do, fonts, emoji and 3D; its \`MIGRATING.md\` is for fns written for 0.51 or earlier.
+- \`@effing/canvas\` — what \`ctx.renderJsx\` and the 2D context can do, fonts, emoji and 3D; its \`MIGRATING.md\` is for fns written for 0.51 or earlier.
 - \`@effing/fn\` — runner contract and \`fnUrl\` semantics.
 - \`@effing/tween\` — easing functions and \`tween\` interval shape.
 - \`@effing/annie\` — TAR frame format, if you need to consume an annie stream directly.
@@ -374,7 +374,7 @@ Drop a file into \`${dir}/\`:
 \`\`\`tsx
 // ${dir}/my-cover.fn.tsx
 import { z } from "zod";
-import { createCanvas, renderReactElement } from "@effing/canvas";
+import { createCanvas } from "@effing/canvas";
 import type { RunnerArgs, ImageRunnerReturn } from "@effing/fn";
 
 export const propsSchema = z.object({
@@ -391,8 +391,7 @@ export async function runner({
   const canvas = createCanvas(width, height, { fonts }); // see "Fonts"
   const ctx = canvas.getContext("2d");
 
-  await renderReactElement(
-    ctx,
+  await ctx.renderJsx(
     <div
       style={{
         width,
@@ -411,7 +410,7 @@ export async function runner({
 }
 \`\`\`
 
-\`renderReactElement\` draws JSX with inline styles onto the canvas, laid out and painted as Chrome does, without a browser. So write the CSS you'd write for Chrome, with its defaults: a \`<div>\` is a block and not a flex box, and padding comes on top of \`width\` unless \`boxSizing\` is \`"border-box"\`. A style or value that doesn't exist, a missing font and an image that doesn't load are errors that say what's wrong. Function components work, but hooks don't. CSS has no 3D transforms here: for those, give \`ctx.transform\` a 4x4 \`DOMMatrix\` (import it from \`@effing/canvas\`) before you draw. Use JSX for high-level things like labels or badges, and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics.
+\`ctx.renderJsx\` draws JSX with inline styles onto the canvas, laid out and painted as Chrome does, without a browser. So write the CSS you'd write for Chrome, with its defaults: a \`<div>\` is a block and not a flex box, and padding comes on top of \`width\` unless \`boxSizing\` is \`"border-box"\`. A style or value that doesn't exist, a missing font and an image that doesn't load are errors that say what's wrong. Function components work, but this isn't React: there are no hooks, and the types for children and styles are \`JSXNode\` and \`CSSProperties\` from \`@effing/canvas\`. CSS has no 3D transforms here: for those, give \`ctx.transform\` a 4x4 \`DOMMatrix\` (import it from \`@effing/canvas\`) before you draw. Use JSX for high-level things like labels or badges, and draw directly to \`ctx\` with the standard 2D canvas API for low-level custom graphics.
 
 Encode as \`"jpeg"\` for photo-heavy stills (it has no transparency: what isn't painted is black), \`"png"\` when you need transparency or crisp text on solid backgrounds. \`"qoi"\` is lossless with alpha like PNG and much faster to encode, but browsers can't display it, so use it for a still only when FFS is its sole consumer (a layer source) — never for an effie's \`cover\` or an image a page shows.
 
@@ -430,7 +429,7 @@ Drop a file into \`${dir}/\`:
 \`\`\`tsx
 // ${dir}/my-animation.fn.tsx
 import { z } from "zod";
-import { createCanvas, renderReactElement } from "@effing/canvas";
+import { createCanvas } from "@effing/canvas";
 import { tween, easeOutQuad } from "@effing/tween";
 import type { RunnerArgs, AnnieRunnerReturn } from "@effing/fn";
 
@@ -454,8 +453,7 @@ export async function* runner({
     const canvas = createCanvas(width, height, { fonts }); // see "Fonts"
     const ctx = canvas.getContext("2d");
 
-    await renderReactElement(
-      ctx,
+    await ctx.renderJsx(
       <div
         style={{
           width,
@@ -488,25 +486,25 @@ Pick the frame format by content, one format per annie: frames may vary in size 
 
 ### Load images once, outside the tween
 
-\`renderReactElement\` does not cache image sources between calls by default: every \`<img src={url}>\` or \`background-image: url(...)\` in the element tree is fetched and decoded anew on each call. In a single-shot image fn that's invisible — but inside \`tween(...)\` it happens once per frame. For 60 frames of 1080×1920 with two remote photos (4 and 15 megapixels), that took 13 s, against 2 s with each photo loaded once, for the same output. Nothing fails or warns in the slow version, so the cost is easy to miss.
+\`ctx.renderJsx\` does not cache image sources between calls by default: every \`<img src={url}>\` or \`background-image: url(...)\` in the element tree is fetched and decoded anew on each call. In a single-shot image fn that's invisible — but inside \`tween(...)\` it happens once per frame. For 60 frames of 1080×1920 with two remote photos (4 and 15 megapixels), that took 13 s, against 2 s with each photo loaded once, for the same output. Nothing fails or warns in the slow version, so the cost is easy to miss.
 
-The simplest fix keeps the React tree as-is: create one cache outside the tween and pass it to every call —
+The simplest fix keeps the elements as they are: create one cache outside the tween and pass it to every call —
 
 \`\`\`tsx
 const imageCache = new Map(); // outside the tween
 yield* tween(frameCount, async ({ lower: p }) => {
   // ...
-  await renderReactElement(ctx, <Frame p={p} />, { imageCache });
+  await ctx.renderJsx(<Frame p={p} />, { imageCache });
   // ...
 });
 \`\`\`
 
 Each source is then fetched and decoded once, on first use; sharing the cache across tween's concurrent callbacks is safe (entries are load promises, so concurrent frames share one in-flight fetch), and failed loads are retried on the next frame.
 
-For photo-heavy frames the hybrid pattern is a little faster still — it also skips re-laying-out the photo every frame: load images once with \`loadImage()\` before the tween, draw them with \`ctx.drawImage(...)\` per frame, and keep the per-frame React tree to text and vectors only:
+For photo-heavy frames the hybrid pattern is a little faster still — it also skips re-laying-out the photo every frame: load images once with \`loadImage()\` before the tween, draw them with \`ctx.drawImage(...)\` per frame, and keep the per-frame JSX to text and vectors only:
 
 \`\`\`tsx
-import { createCanvas, loadImage, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadImage } from "@effing/canvas";
 
 // propsSchema / previewProps as usual (photoUrl, caption, frameCount) — omitted.
 
@@ -526,9 +524,8 @@ export async function* runner({
     const z = 1 + 0.05 * p;
     ctx.drawImage(photo, 0, 0, width * z, height * z);
 
-    // ...then React for the text/vector overlay only.
-    await renderReactElement(
-      ctx,
+    // ...then JSX for the text/vector overlay only.
+    await ctx.renderJsx(
       <div style={{ width, height, display: "flex", alignItems: "flex-end" }}>
         <div style={{ fontSize: 64, color: "white", opacity: p }}>
           {caption}
@@ -540,9 +537,9 @@ export async function* runner({
 }
 \`\`\`
 
-In either pattern, never hoist the *canvas* out of the tween. \`tween\` runs frame callbacks concurrently (by default as many as there are cores, up to 8), so a canvas or \`ctx\` shared across frames is a race: while one callback is suspended awaiting \`renderReactElement\` or \`encode\`, another frame's callback draws into the same canvas and clobbers its pixels. Create the canvas inside the callback — that's cheap; the expensive part is the fetch + decode. What *is* safe to share across concurrent frames: loaded images and fonts (read-only), and an \`imageCache\` (designed for concurrent use).
+In either pattern, never hoist the *canvas* out of the tween. \`tween\` runs frame callbacks concurrently (by default as many as there are cores, up to 8), so a canvas or \`ctx\` shared across frames is a race: while one callback is suspended awaiting \`ctx.renderJsx\` or \`encode\`, another frame's callback draws into the same canvas and clobbers its pixels. Create the canvas inside the callback — that's cheap; the expensive part is the fetch + decode. What *is* safe to share across concurrent frames: loaded images and fonts (read-only), and an \`imageCache\` (designed for concurrent use).
 
-Drawing order when mixing \`ctx\` and React: each pass paints on top of what's already on the canvas. \`ctx\` work done *before* \`renderReactElement\` sits underneath the React tree; work done *after* sits on top. Sandwich the React pass between two \`ctx\` passes when you need both.
+Drawing order when mixing \`ctx\` and JSX: each pass paints on top of what's already on the canvas. \`ctx\` work done *before* \`ctx.renderJsx\` sits underneath the JSX; work done *after* sits on top. Sandwich the JSX pass between two \`ctx\` passes when you need both. Never leave out the \`await\`: \`ctx.renderJsx\` is the one drawing method that isn't done when it returns, and anything you draw or set on \`ctx\` before then comes first.
 
 The same principle covers anything fetchable — fonts included. Load fonts once outside the tween (see "Fonts") and give the same ones to every frame's canvas; anything that hits the network belongs outside the frame loop.
 

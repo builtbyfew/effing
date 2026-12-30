@@ -10,11 +10,9 @@
     "@effing/canvas": "workspace:*",
     "@effing/effie": "workspace:*",
     "@effing/ffs": "workspace:*",
-    "@effing/tween": "workspace:*",
-    "react": "^19.0.0"
+    "@effing/tween": "workspace:*"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0",
     "tsx": "^4.19.3"
   },
   "engines": {

@@ -1,5 +1,5 @@
 import { PNG } from "pngjs";
-import type { CSSProperties, ReactElement, ReactNode, SVGProps } from "react";
+import type { ReactElement, ReactNode, SVGProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { decodeQoi } from "../../annie-player/src/qoi.ts";
 import { SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
@@ -13,7 +13,7 @@ import {
   loadImage,
   renderReactElement,
 } from "./index.ts";
-import type { Fonts, MatrixInit } from "./index.ts";
+import type { CSSProperties, Fonts, MatrixInit } from "./index.ts";
 
 const SQUARE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#00f"/></svg>`,
@@ -80,7 +80,7 @@ describe("fonts", () => {
     expect(colorAt(ctx, right, middle)[3]).toBeGreaterThan(200);
 
     const style = { font: ctx.font, width: "fit-content" };
-    await renderReactElement(jsx, <div style={style}>屋</div>);
+    await jsx.renderJsx(<div style={style}>屋</div>);
     expect(isBlank(jsx)).toBe(false);
   });
 
@@ -100,7 +100,7 @@ describe("fonts", () => {
       const ctx = createCanvas(200, 100, { fonts }).getContext("2d");
       ctx.font = "20px Letters";
       ctx.fillText(text, 0, 50);
-      await renderReactElement(ctx, <p style={{ font: ctx.font }}>{text}</p>);
+      await ctx.renderJsx(<p style={{ font: ctx.font }}>{text}</p>);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
         <text y="50">${text}</text>
       </svg>`;
@@ -120,7 +120,7 @@ describe("fonts", () => {
     expect(width - ctx.measureText("Hi ").width).toBeCloseTo(1.15 * 50);
 
     const style = { font: ctx.font };
-    await renderReactElement(ctx, <div style={style}>Hi 🏰</div>);
+    await ctx.renderJsx(<div style={style}>Hi 🏰</div>);
     expect(colorAt(ctx, right - 3, 30)).toEqual([0, 0, 255, 255]);
     expect(colorAt(ctx, right + 1, 30)[3]).toBe(0);
   });
@@ -233,8 +233,8 @@ describe("images", () => {
     const image = <img src="https://example.com/square.svg" />;
 
     const ctx = newContext();
-    await renderReactElement(ctx, image, { imageCache });
-    await renderReactElement(newContext(), image, { imageCache });
+    await ctx.renderJsx(image, { imageCache });
+    await newContext().renderJsx(image, { imageCache });
     expect(fetchSquare).toHaveBeenCalledTimes(1);
     expect(colorAt(ctx, 5, 5)).toEqual([0, 0, 255, 255]);
   });
@@ -249,9 +249,9 @@ describe("images", () => {
     const image = <img src="https://example.com/square.svg" />;
 
     const ctx = newContext();
-    const drawing = renderReactElement(ctx, image, { imageCache });
+    const drawing = ctx.renderJsx(image, { imageCache });
     await expect(drawing).rejects.toThrow("500");
-    await renderReactElement(ctx, image, { imageCache });
+    await ctx.renderJsx(image, { imageCache });
     expect(colorAt(ctx, 5, 5)).toEqual([0, 0, 255, 255]);
   });
 
@@ -260,7 +260,7 @@ describe("images", () => {
     const [ctx, jsx] = [newContext(), newContext()];
     ctx.drawImage(await loadImage(image), 0, 0);
     expect(isBlank(ctx)).toBe(false);
-    await renderReactElement(jsx, <img src={image} style={{ width: 50 }} />);
+    await jsx.renderJsx(<img src={image} style={{ width: 50 }} />);
     expect(isBlank(jsx)).toBe(false);
   });
 
@@ -269,7 +269,7 @@ describe("images", () => {
     const ctx = newContext();
     const loaded = await loadImage(image);
     expect(() => ctx.drawImage(loaded, 0, 0)).toThrow("Helvetica");
-    const drawing = renderReactElement(ctx, <img src={image} />);
+    const drawing = ctx.renderJsx(<img src={image} />);
     await expect(drawing).rejects.toThrow("Helvetica");
     expect(isBlank(ctx)).toBe(true);
   });
@@ -286,7 +286,7 @@ describe("JSX", () => {
   ])("fails on %s", async (_, style, message) => {
     const ctx = newContext();
     const text = <p style={style as object}>Hi</p>;
-    await expect(renderReactElement(ctx, text)).rejects.toThrow(message);
+    await expect(ctx.renderJsx(text)).rejects.toThrow(message);
     expect(isBlank(ctx)).toBe(true);
   });
 
@@ -295,7 +295,7 @@ describe("JSX", () => {
     ctx.translate(50, 0);
     ctx.globalAlpha = 0.5;
     const box = <div style={{ height: 10, background: "#f00" }} />;
-    await renderReactElement(ctx, box);
+    await ctx.renderJsx(box);
     expect(colorAt(ctx, 40, 5)).toEqual([0, 0, 0, 0]);
     expect(colorAt(ctx, 60, 5)).toEqual([255, 0, 0, 128]);
   });
@@ -306,7 +306,7 @@ describe("JSX", () => {
     const rows = async (filter?: string) => {
       const ctx = newContext(100, 300);
       const text = <p style={{ ...style, filter }}>{accents}</p>;
-      await renderReactElement(ctx, text);
+      await ctx.renderJsx(text);
       const { data } = ctx.getImageData(0, 0, 100, 300);
       const inked = Array.from({ length: 300 }, (_, y) =>
         data.subarray(400 * y, 400 * (y + 1)).some((level) => level > 0),
@@ -324,8 +324,7 @@ describe("JSX", () => {
       `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect x="-20" width="50" height="10"/></svg>`,
     )}`;
     const style = { width: 100, height: 20, borderRadius: 4 } as const;
-    await renderReactElement(
-      ctx,
+    await ctx.renderJsx(
       <div style={{ filter: "invert(1)" }}>
         <img src={src} style={{ ...style, objectFit: "contain" }} />
       </div>,
@@ -336,8 +335,7 @@ describe("JSX", () => {
   it("filters a filtered backdrop as far as it reaches", async () => {
     const ctx = newContext();
     const at = { position: "absolute", left: 0, top: 0 } as const;
-    await renderReactElement(
-      ctx,
+    await ctx.renderJsx(
       <div style={{ filter: "invert(1)" }}>
         <div style={{ ...at, width: 20, height: 20, background: "#0ff" }} />
         <div
@@ -378,7 +376,7 @@ describe("JSX", () => {
     };
     for (const [name, element] of Object.entries(elements)) {
       const ctx = newContext();
-      await renderReactElement(ctx, element);
+      await ctx.renderJsx(element);
       const { data } = ctx.getImageData(0, 0, 100, 100);
       expect(Buffer.from(data).equals(Buffer.from(pixels)), name).toBe(true);
     }
@@ -389,7 +387,7 @@ describe("JSX", () => {
     const half = (
       <div style={{ width: "50%", height: 9, background: "#f00" }} />
     );
-    await renderReactElement(ctx, half, { width: 40 });
+    await ctx.renderJsx(half, { width: 40 });
     expect(colorAt(ctx, 19, 5)).toEqual([255, 0, 0, 255]);
     expect(colorAt(ctx, 20, 5)).toEqual([0, 0, 0, 0]);
   });
@@ -397,24 +395,21 @@ describe("JSX", () => {
   it("fails on a clip path of an SVG in the style of a box", async () => {
     const style = { clipPath: "url(#star)" };
     for (const Box of ["div", "svg"] as const) {
-      const drawing = renderReactElement(newContext(), <Box style={style} />);
+      const drawing = newContext().renderJsx(<Box style={style} />);
       await expect(drawing).rejects.toThrow("#star");
     }
   });
 
   it("fails on a clip path of a kind that it doesn't have", async () => {
     for (const clipPath of ["xywh(0 0 5px 5px)", "border-box"]) {
-      const drawing = renderReactElement(
-        newContext(),
-        <div style={{ clipPath }} />,
-      );
+      const drawing = newContext().renderJsx(<div style={{ clipPath }} />);
       await expect(drawing).rejects.toThrow(clipPath);
     }
   });
 
   it("fails on a size that isn't one", async () => {
     for (const width of [NaN, 0, Infinity]) {
-      const drawing = renderReactElement(newContext(), <p />, { width });
+      const drawing = newContext().renderJsx(<p />, { width });
       await expect(drawing).rejects.toThrow(`${width} by 100`);
     }
   });
@@ -424,7 +419,7 @@ describe("JSX", () => {
     const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
     vi.stubGlobal("fetch", fetchEmoji);
     const ctx = newContext();
-    await renderReactElement(ctx, <div style={{ fontSize: 50 }}>🏡</div>);
+    await ctx.renderJsx(<div style={{ fontSize: 50 }}>🏡</div>);
     expect(fetchEmoji.mock.calls[0]![0]).toContain("twemoji");
     expect(colorAt(ctx, 25, 30)).toEqual([0, 0, 255, 255]);
   });
@@ -434,7 +429,7 @@ describe("JSX", () => {
     const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
     vi.stubGlobal("fetch", fetchEmoji);
     const draw = (text: string, emoji?: "none") =>
-      renderReactElement(newContext(), <p>{text}</p>, { emoji });
+      newContext().renderJsx(<p>{text}</p>, { emoji });
 
     await draw("© ©\u{FE0E}");
     await draw("©\u{FE0F}", "none");
@@ -450,14 +445,14 @@ describe("JSX", () => {
     const fetchEmoji = vi.fn(async (_: string) => new Response(svg));
     vi.stubGlobal("fetch", fetchEmoji);
     const cut = "👨‍👩‍👧".slice(0, 3);
-    await renderReactElement(newContext(), <p>{cut}</p>);
+    await newContext().renderJsx(<p>{cut}</p>);
     expect(fetchEmoji.mock.calls[0]![0]).toContain("/1f468.svg");
   });
 
   it("takes no letter for a keycap", async () => {
     const fetchEmoji = vi.fn();
     vi.stubGlobal("fetch", fetchEmoji);
-    await renderReactElement(newContext(), <p>{"A\u{20E3}"}</p>);
+    await newContext().renderJsx(<p>{"A\u{20E3}"}</p>);
     expect(fetchEmoji).not.toHaveBeenCalled();
   });
 
@@ -467,7 +462,7 @@ describe("JSX", () => {
       for (let x = 0; x < 100; x += 10) ctx.fillRect(x, 0, 5, 100);
       ctx.transform(matrix.rotate(20));
       const style = { height: 80, backdropFilter: "blur(4px)" };
-      await renderReactElement(ctx, <div style={style} />);
+      await ctx.renderJsx(<div style={style} />);
       return ctx.getImageData(0, 0, 100, 100).data;
     };
     const far = new DOMMatrix();
@@ -479,7 +474,7 @@ describe("JSX", () => {
     const fetchEmoji = vi.fn();
     vi.stubGlobal("fetch", fetchEmoji);
     const ctx = newContext();
-    await renderReactElement(ctx, <p>🏡</p>, { emoji: "none" });
+    await ctx.renderJsx(<p>🏡</p>, { emoji: "none" });
     expect(fetchEmoji).not.toHaveBeenCalled();
     expect(isBlank(ctx)).toBe(false);
   });
@@ -488,9 +483,9 @@ describe("JSX", () => {
     const nested = (depth: number): ReactElement =>
       depth === 0 ? <b>Hi</b> : <div>{nested(depth - 1)}</div>;
     const ctx = newContext();
-    await renderReactElement(ctx, nested(50));
+    await ctx.renderJsx(nested(50));
     expect(isBlank(ctx)).toBe(false);
-    await expect(renderReactElement(ctx, nested(1000))).rejects.toThrow("deep");
+    await expect(ctx.renderJsx(nested(1000))).rejects.toThrow("deep");
   });
 
   it.each([
@@ -514,7 +509,7 @@ describe("JSX", () => {
       <img key="2" src={filter} />,
     ]) {
       const ctx = newContext();
-      await expect(renderReactElement(ctx, svg)).rejects.toThrow(message);
+      await expect(ctx.renderJsx(svg)).rejects.toThrow(message);
       expect(isBlank(ctx)).toBe(true);
     }
     const nested = svgFile(`<image href="${file}"/>`);
@@ -526,8 +521,30 @@ describe("JSX", () => {
     const full = (
       <div style={{ width: "100%", height: 9, background: "red" }} />
     );
-    await renderReactElement(ctx, full, { width: undefined, emoji: undefined });
+    await ctx.renderJsx(full, { width: undefined, emoji: undefined });
     expect(colorAt(ctx, 99, 5)).toEqual([255, 0, 0, 255]);
+  });
+
+  it("comes after what is drawn before it is awaited", async () => {
+    const ctx = newContext();
+    const drawing = ctx.renderJsx(
+      <div style={{ height: 9, background: "red" }} />,
+    );
+    ctx.fillRect(0, 0, 100, 100);
+    await drawing;
+    expect(colorAt(ctx, 50, 5)).toEqual([255, 0, 0, 255]);
+  });
+
+  it("is still drawn by the function that it was", async () => {
+    const [ctx, before] = [newContext(), newContext()];
+    const element = <p style={{ width: "100%" }}>Hi</p>;
+    await ctx.renderJsx(element, { width: 50 });
+    await renderReactElement(before, element, { width: 50 });
+    const [picture, same] = [ctx, before].map(({ canvas }) =>
+      canvas.encode("qoi"),
+    );
+    expect(await same).toEqual(await picture);
+    expect(isBlank(ctx)).toBe(false);
   });
 });
 
@@ -601,7 +618,7 @@ describe("speed", () => {
       const times = [];
       for (let i = 0; i < 4; i++) {
         const start = performance.now();
-        await renderReactElement(ctx, <div>{copies}</div>);
+        await ctx.renderJsx(<div>{copies}</div>);
         times.push(performance.now() - start);
       }
       return Math.min(...times);

@@ -493,6 +493,14 @@ export async function streamRenderVideo(
 
         if (!response.ok) {
           const err = await backendError(response);
+          // NOT_FOUND isn't a failed render: the backend deletes the job when it
+          // starts on it, so a second request for the same video can end here.
+          if (err.code !== ErrorCode.NOT_FOUND) {
+            await notifyRenderError(ctx, err, {
+              effie: videoJob.effie,
+              metadata: videoJob.metadata,
+            });
+          }
           sendError(res, err.status, err.code, err.message);
           return;
         }

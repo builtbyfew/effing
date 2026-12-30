@@ -71,7 +71,7 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`renderReactElement` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `findLargestUsableFontSize` and `ctx.drawImage` with an SVG can't wait, so `await fonts.load(text)` first. Without that they have empty boxes for such a text, and `effing render` says so.
+`renderReactElement` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `findLargestUsableFontSize` and `ctx.drawImage` with an SVG can't wait, so `await fonts.load(text)` first. Without that they measure and draw such a text in other fonts, mostly as empty boxes, and `effing render` says so.
 
 ## JSX
 

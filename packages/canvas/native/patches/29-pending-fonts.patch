@@ -65,11 +65,13 @@ index ac61369..877e0f9 100644
  
      while let Some((end, priority)) = symbols.consume() {
        let mut characters = text[start..end].chars().peekable();
-@@ -532,6 +550,9 @@ fn reach(
+@@ -532,6 +550,11 @@ fn reach(
    match list.face_for_character(character, priority) {
      Some(ReachedFace::Pending(PendingSource::Listed(id))) => {
        needs.faces.insert(id);
-+      if !needs.pending_characters.contains(&character) {
++      if (character == ' ' || !is_invisible(character))
++        && !needs.pending_characters.contains(&character)
++      {
 +        needs.pending_characters.push(character);
 +      }
      }

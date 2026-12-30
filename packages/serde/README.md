@@ -35,7 +35,7 @@ Standard Base64 uses `+` and `/` which have special meaning in URLs. This packag
 
 - `+` → `-`
 - `/` → `_`
-- No padding (`=`)
+- Padding (`=`) is kept
 
 ### Signed Serialization
 

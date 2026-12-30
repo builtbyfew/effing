@@ -42,7 +42,7 @@ export type EffieBackground<
     }
   | {
       type: "color";
-      color: string; // color name or [0x|#]RRGGBB[AA]
+      color: string; // color name, #RRGGBB[AA] or 0xRRGGBB[AA], optionally with @alpha
     };
 
 export type EffieAudio<

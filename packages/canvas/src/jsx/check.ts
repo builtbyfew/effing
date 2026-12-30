@@ -5,9 +5,10 @@ import type { CanvasRenderingContext2D } from "../context.ts";
 
 /**
  * Where `effing render` listens to how texts are placed, and to which
- * characters no font has: functions on `globalThis` that give the listener of
- * what is being rendered, if anything is. Only `@effing/dev` knows of them. The
- * symbols are global ones, so that every copy of this package finds them.
+ * characters no font has, or none that is loaded: functions on `globalThis`
+ * that give the listener of what is being rendered, if anything is. Only
+ * `@effing/dev` knows of them. The symbols are global ones, so that every copy
+ * of this package finds them.
  */
 const TEXTS = Symbol.for("effing.canvas.check");
 const MISSING = Symbol.for("effing.canvas.missing");

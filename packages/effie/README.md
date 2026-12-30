@@ -168,6 +168,62 @@ const video = effieData({
 });
 ```
 
+## Timeline
+
+In a video cut to music, you know when each segment has to end rather than how long it lasts. `effieTimeline()` lets you say it that way:
+
+```typescript
+import { effieTimeline } from "@effing/effie";
+
+const film = effieTimeline({ fps: 30, bpm: 120, firstBeat: 0.12 });
+
+const video = await film.effieData({
+  width: 1080,
+  height: 1920,
+  cover: "https://example.com/cover.png",
+  background: { type: "color", color: "#1a1a2e" },
+  audio: { source: "https://example.com/music.mp3" },
+  segments: [
+    {
+      until: film.beatAt(8),
+      layers: [{ type: "image", source: "https://example.com/one.png" }],
+    },
+    {
+      until: film.beatAt(16),
+      transition: { type: "fade", duration: film.beats(1) },
+      layers: async ({ start, frameCount }) => [
+        { type: "animation", source: await zoomUrl(frameCount) },
+        {
+          type: "image",
+          source: "https://example.com/price.png",
+          delay: film.beatAt(12) - start,
+        },
+      ],
+    },
+  ],
+});
+```
+
+`film.effieData()` takes what `effieData()` takes, with three differences:
+
+- **`fps`** comes from the timeline.
+- **`until`** replaces a segment's `duration`. It's when the segment ends, in seconds from the start of the video. If the next segment has a transition, that's when the transition completes: above, the second segment is fully in on beat 8. The timeline works out the durations, including the overlap of the transitions.
+- **`layers`** can be a function, for layers that depend on when the segment plays, like an animation (`zoomUrl` above) that has to last as long as the segment. It gets the segment's `start` in the video, its `duration` and its `frameCount`, all including the segment's transition. Times inside a layer count from the start of the segment, as always, so subtract `start` from a time in the video.
+
+It returns a promise of a normal `EffieData`. If you make segments outside the call, give them the type `EffieTimelineSegment<typeof sources>`, with `sources` declared `as const`, or just `EffieTimelineSegment` if the effie has no `sources`.
+
+| Method            | Returns                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `beatAt(n)`       | When beat `n` falls in the video, on the nearest whole frame. Beats count from 0 |
+| `beats(count)`    | How long `count` beats last                                                      |
+| `effieData(data)` | The `EffieData`, as a promise                                                    |
+
+`firstBeat` is when beat 0 falls in the video, in seconds (default 0). To start the music further in, seek a whole number of beats, such as `seek: film.beats(8)`: `firstBeat` then stays the same.
+
+The cuts are rounded to whole frames, not the durations. Durations that are each rounded on their own drift away from the music: at 128 bpm and 30 fps, eight segments of four beats end two frames early.
+
+Only `beatAt()` and `beats()` need a `bpm`. `until` takes any time in seconds, so it can also follow a list of times you measured. For a video in which each segment lasts as long as its own content, such as a voice-over, `effieData()` with a `duration` per segment is simpler.
+
 ## Validation
 
 `@effing/effie` ships two complementary checking layers:
@@ -200,6 +256,12 @@ Schemas are also exported per shape (`effieSegmentSchema`, `effieLayerSchema`, `
 | `effieBackground()` | Create typed EffieBackground                |
 | `effieWebUrl()`     | Validate and cast `http`/`data` URL strings |
 | `effieFileUrl()`    | Validate and cast `file:` URL strings       |
+
+### Timeline
+
+| Export            | Description                                                                    |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `effieTimeline()` | Place segments by when they end, such as on a beat (see [Timeline](#timeline)) |
 
 ### Partitioning Helpers
 

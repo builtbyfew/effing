@@ -197,18 +197,18 @@ npm run url -- effie simple-slideshow \
 Then drive FFS through its HTTP API:
 
 ```bash
-# 1. Create a render job. FFS will fetch the effie URL during warmup.
+# 1. Create a render job. FFS fetches the effie URL in step 2.
 curl -X POST http://localhost:2000/render \
   -H "Content-Type: application/json" \
   -d '{"effie": "http://localhost:3839/effie/<signed-segment>"}'
 # → { "id": "...", "progressUrl": "http://localhost:2000/render/.../progress" }
 
-# 2. Connect to the SSE progress stream (effie → warmup → render → ready).
+# 2. Connect to the SSE progress stream (effie → warmup → ready).
 curl http://localhost:2000/render/.../progress
 
-# 3. Fetch the rendered video. The SSE stream's `ready` event delivers this URL
-#    as { "videoUrl": "http://localhost:2000/render/.../video" }.
-curl http://localhost:2000/render/.../video -o slideshow.mp4
+# 3. Fetch the video, which renders it. The SSE stream's `ready` event delivers
+#    this URL as { "videoUrl": "http://localhost:2000/render/.../video" }.
+curl -f http://localhost:2000/render/.../video -o slideshow.mp4
 ```
 
 The full HTTP surface — warmup-only jobs, cache purging, S3 upload mode, backend resolvers for splitting warmup and render across services — is documented in [`@effing/ffs`'s README](../packages/ffs/README.md).

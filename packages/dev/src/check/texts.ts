@@ -117,7 +117,7 @@ export function textFindings(
   return findings;
 }
 
-/** What was drawn as empty boxes because no font of the canvas has it. */
+/** Characters that no font of the canvas has, or none that was loaded in time. */
 export interface MissingCharacters {
   characters: string[];
   families: string[];

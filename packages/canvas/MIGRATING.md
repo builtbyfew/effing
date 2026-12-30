@@ -39,10 +39,11 @@ const canvas = createCanvas(width, height, { fonts });
 await ctx.renderJsx(<Card />);
 ```
 
-- `renderReactElement(ctx, element, options)` is `ctx.renderJsx(element, options)` since 0.53. The old one still works.
+- `renderReactElement(ctx, element, options)` is `ctx.renderJsx(element, options)` since 0.53. The old one still works. The new one doesn't take the `ReactNode` of React 19, which can be a promise: use `JSXNode` from `@effing/canvas` in its place.
 - `findLargestUsableFontSize({ text, fonts, … })` is `fonts.fitText(text, { … })` since 0.53. The old one still works.
+- Since 0.53 JSX needs no React: the [README](./README.md#jsx) says how to switch. A project that keeps React works as before.
 - `name` is now `family`, and `data` is `src`: a URL, a path or bytes.
-- Leave out `weight` and `style` to go by the file. A variable font then has all of its weights.
+- Leave out `weight` and `style` to go by the file. A variable font then has all of its weights. A font that is only fetched when a text needs it can't go by the file: give it its `weight`, such as `"100 900"` for a variable one.
 - Load fonts once, outside of the frames of an annie, and give the same ones to every canvas.
 - The first font is for text that names no family.
 - `registerFont`, `registerFontFromPath`, `registeredFamilies` and `GlobalFonts` are gone.
@@ -103,8 +104,8 @@ These are rarer:
 - A `<span>` in a line has no `width`, `height`, `transform` or margin above and below. To use it as a box, add `display: "inline-block"`, or make it a `<div>`. In a flex box it is one already.
 - The lines of a flex box with `flexWrap: "wrap"` and a height spread over that height. To keep them together, add `alignContent: "flex-start"`.
 - `alignItems: "baseline"` lines up the baselines, where it used to line up the bottoms.
-- What the old canvas skipped without a word does what it says, such as `inset`, `zIndex`, `aspectRatio`, `backgroundPosition`, `borderStyle: "dashed"`, `mixBlendMode` or `backgroundClip: "text"`. If the picture was right without it, take it out.
-- A character that no font has is an empty box, where the old canvas could find it in a font of the machine. `effing render` reports it: add a font that has it to `loadFonts`, or draw it as an SVG. A symbol such as ❤ is only drawn as an emoji with U+FE0F after it (❤️), or when it is one by itself, as 🎉 is. When it reports `�` (U+FFFD), an emoji was cut in half, by a `slice` that types text for instance. Cut between characters: `Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment)`.
+- What the old canvas skipped without a word does what it says, such as `perspective` and `rotateY()` (since 0.53), `inset`, `zIndex`, `aspectRatio`, `backgroundPosition`, `borderStyle: "dashed"`, `mixBlendMode` or `backgroundClip: "text"`. If the picture was right without it, take it out.
+- A character that no font has is an empty box, where the old canvas could find it in a font of the machine. `effing render` reports it: add a font that has it to `loadFonts`, with a `unicodeRange` to only fetch it for a text that needs it, or draw it as an SVG. A symbol such as ❤ is only drawn as an emoji with U+FE0F after it (❤️), or when it is one by itself, as 🎉 is. When it reports `�` (U+FFFD), an emoji was cut in half, by a `slice` that types text for instance. Cut between characters: `Array.from(new Intl.Segmenter().segment(text), ({ segment }) => segment)`.
 - `ctx.fillText` has no pictures for emoji, only such a box. Draw text with emoji as JSX: `ctx.measureText` counts those that no font has as large as they are there.
 - An image in a line of text or in a block has some room below it, as a letter has. Add `display: "block"` to it.
 - Text can be a fraction of a pixel wider or narrower, and then a crowded line breaks elsewhere. Add `whiteSpace: "nowrap"` to what has to stay on one line.
@@ -123,7 +124,7 @@ What was skipped or guessed before is now an error that says what is wrong, and 
 | `Can't read the value of the style …`                      | It isn't valid CSS, such as `transform: "10px"`, or something the canvas doesn't have. The old canvas skipped it: correct it or take it out                                                   |
 | `There is no style …`                                      | The same for the name of a style. `willChange`, for instance, did nothing, and can go                                                                                                         |
 | `Can't draw with an object as src: …`                      | The `src` of an `<img>` is bytes. Give it a URL or a path: `` `data:image/png;base64,${buffer.toString("base64")}` ``                                                                         |
-| `Can't get …`                                              | The image didn't load. Where that may happen, leave the image out when it has no URL, or catch the error and draw without it                                                                  |
+| `Can't get …`                                              | The image or the font didn't load. Where that may happen to an image, leave it out when it has no URL, or catch the error and draw without it                                                 |
 
 ## 5. Compare
 

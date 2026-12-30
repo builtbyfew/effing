@@ -17,13 +17,13 @@ It prints how many fixtures pass and what is wrong with the others, which makes 
 
 ## What is compared
 
-- **Places.** Every box and line of text must be within 0.5px of where Chrome puts it, if the canvas can say where it puts them (`measure`).
+- **Places.** Every box and line of text must be within 0.5px of where Chrome puts it, if the canvas can say where it puts them (`measure`). A page in 3D is only compared by its pixels.
 - **Pixels.** Pictures are compared by the mean colour of each square of 4x4 pixels, which passes over the edges of letters but not over a wrong shadow or colour. No square may be off by more than 24 levels (of 255), and at most 2% of them by more than 12.
 
 Two kinds of fixture don't have Chrome as their reference:
 
 - **Motion.** Something that moves by a fraction of a pixel each frame must stay within 0.2px of its path. Chrome moves text down by whole pixels, which jitters in a video.
-- **Errors.** A font that isn't given must be an error that names it, where Chrome uses a font of the system.
+- **Errors.** A font that isn't given must be an error that names it, where Chrome uses a font of the system. So must a style that can't be read, which Chrome leaves out.
 
 A canvas lists what it does differently as its `known` differences, each with the reason and how far off it may be. A difference that is gone fails too, so the list only gets shorter.
 

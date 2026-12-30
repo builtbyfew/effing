@@ -30,7 +30,7 @@ export interface SceneOptions {
   userAgent?: string;
 }
 
-/** Lays JSX out in a box of `width` by `height`, with every picture it needs. */
+/** Lays JSX out in a box of `width` by `height`, with what it needs loaded. */
 export async function layOut(
   element: JSXNode,
   fonts: Fonts,

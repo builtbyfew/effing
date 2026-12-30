@@ -63,6 +63,16 @@ The first is for text that names no font, or only a generic one such as `sans-se
 
 Await it before you go on with `ctx`, unlike the methods of a browser's context. It may have images to load, and only draws when it has them all: what you draw or set on `ctx` in the meantime comes first.
 
+Transforms can be in 3D, as in Chrome: `perspective` and `perspectiveOrigin` on the box around, `transformStyle: "preserve-3d"` for boxes that share a space, where the nearer one is in front and one can go through another, and `backfaceVisibility: "hidden"` for the sides of a card:
+
+```tsx
+<div style={{ perspective: 1200 }}>
+  <div style={{ transform: "rotateY(30deg)" }}>
+    <Card />
+  </div>
+</div>
+```
+
 For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
 
 `findLargestUsableFontSize` tells how large a text can be to fit in a box.
@@ -86,7 +96,7 @@ The elements of React 18 and 19 are drawn as well, so a project that has those c
 
 It is the one of a browser, and in addition:
 
-- **3D.** `ctx.setTransform` and `ctx.transform` take a 4x4 `DOMMatrix`, for all that is drawn after, JSX included:
+- **3D.** `ctx.setTransform` and `ctx.transform` take a 4x4 `DOMMatrix`, for all that is drawn after. It is also for JSX, which has 3D transforms of its own:
 
   ```tsx
   import { DOMMatrix } from "@effing/canvas";
@@ -96,7 +106,7 @@ It is the one of a browser, and in addition:
   ctx.translate(540, 540);
   ctx.transform(matrix.rotate(0, 30));
   ctx.translate(-540, -540);
-  await ctx.renderJsx(<Card />);
+  ctx.drawImage(photo, 240, 240, 600, 600);
   ```
 
 - **Motion.** Text is where it is put, also between two pixels, so it moves smoothly.

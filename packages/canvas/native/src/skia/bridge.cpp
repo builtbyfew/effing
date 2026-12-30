@@ -223,12 +223,22 @@ void clip_path(Canvas& canvas, const Path& path) {
   canvas.clipPath(path.drawn(), SkClipOp::kIntersect, true);
 }
 
+void clip_shader(Canvas& canvas, const Shader& shader, bool inside) {
+  canvas.clipShader(shader.sk, inside ? SkClipOp::kIntersect : SkClipOp::kDifference);
+}
+
 void clip_out_path(Canvas& canvas, const Path& path) {
   canvas.clipPath(path.drawn(), SkClipOp::kDifference, true);
 }
 
 void draw_path(Canvas& canvas, const Path& path, const Paint& paint) {
-  canvas.drawPath(path.drawn(), to_sk(paint));
+  SkPaint how = to_sk(paint);
+  // In perspective a mask filter blurs all of the edge by the same number of pixels.
+  if (paint.blur > 0 && canvas.getTotalMatrix().hasPerspective()) {
+    how.setMaskFilter(nullptr);
+    how.setImageFilter(SkImageFilters::Blur(paint.blur, paint.blur, nullptr));
+  }
+  canvas.drawPath(path.drawn(), how);
 }
 
 void draw_paint(Canvas& canvas, const Paint& paint) { canvas.drawPaint(to_sk(paint)); }

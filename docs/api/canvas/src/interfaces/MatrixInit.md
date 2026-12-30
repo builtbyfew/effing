@@ -6,7 +6,7 @@
 
 # Interface: MatrixInit
 
-Defined in: [canvas/native/index.d.ts:263](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L263)
+Defined in: [canvas/native/index.d.ts:266](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L266)
 
 A matrix by its numbers: a `DOMMatrix`, or an object with some of them. Those of a flat matrix
 also go by one letter, and what is left out is as in a matrix that changes nothing.
@@ -17,7 +17,7 @@ also go by one letter, and what is left out is as in a matrix that changes nothi
 
 > `optional` **a?**: `number`
 
-Defined in: [canvas/native/index.d.ts:264](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L264)
+Defined in: [canvas/native/index.d.ts:267](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L267)
 
 ***
 
@@ -25,7 +25,7 @@ Defined in: [canvas/native/index.d.ts:264](https://github.com/builtbyfew/effing/
 
 > `optional` **b?**: `number`
 
-Defined in: [canvas/native/index.d.ts:265](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L265)
+Defined in: [canvas/native/index.d.ts:268](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L268)
 
 ***
 
@@ -33,7 +33,7 @@ Defined in: [canvas/native/index.d.ts:265](https://github.com/builtbyfew/effing/
 
 > `optional` **c?**: `number`
 
-Defined in: [canvas/native/index.d.ts:266](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L266)
+Defined in: [canvas/native/index.d.ts:269](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L269)
 
 ***
 
@@ -41,7 +41,7 @@ Defined in: [canvas/native/index.d.ts:266](https://github.com/builtbyfew/effing/
 
 > `optional` **d?**: `number`
 
-Defined in: [canvas/native/index.d.ts:267](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L267)
+Defined in: [canvas/native/index.d.ts:270](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L270)
 
 ***
 
@@ -49,7 +49,7 @@ Defined in: [canvas/native/index.d.ts:267](https://github.com/builtbyfew/effing/
 
 > `optional` **e?**: `number`
 
-Defined in: [canvas/native/index.d.ts:268](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L268)
+Defined in: [canvas/native/index.d.ts:271](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L271)
 
 ***
 
@@ -57,7 +57,7 @@ Defined in: [canvas/native/index.d.ts:268](https://github.com/builtbyfew/effing/
 
 > `optional` **f?**: `number`
 
-Defined in: [canvas/native/index.d.ts:269](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L269)
+Defined in: [canvas/native/index.d.ts:272](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L272)
 
 ***
 
@@ -65,7 +65,7 @@ Defined in: [canvas/native/index.d.ts:269](https://github.com/builtbyfew/effing/
 
 > `optional` **m11?**: `number`
 
-Defined in: [canvas/native/index.d.ts:270](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L270)
+Defined in: [canvas/native/index.d.ts:273](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L273)
 
 ***
 
@@ -73,7 +73,7 @@ Defined in: [canvas/native/index.d.ts:270](https://github.com/builtbyfew/effing/
 
 > `optional` **m12?**: `number`
 
-Defined in: [canvas/native/index.d.ts:271](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L271)
+Defined in: [canvas/native/index.d.ts:274](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L274)
 
 ***
 
@@ -81,7 +81,7 @@ Defined in: [canvas/native/index.d.ts:271](https://github.com/builtbyfew/effing/
 
 > `optional` **m13?**: `number`
 
-Defined in: [canvas/native/index.d.ts:272](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L272)
+Defined in: [canvas/native/index.d.ts:275](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L275)
 
 ***
 
@@ -89,7 +89,7 @@ Defined in: [canvas/native/index.d.ts:272](https://github.com/builtbyfew/effing/
 
 > `optional` **m14?**: `number`
 
-Defined in: [canvas/native/index.d.ts:273](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L273)
+Defined in: [canvas/native/index.d.ts:276](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L276)
 
 ***
 
@@ -97,7 +97,7 @@ Defined in: [canvas/native/index.d.ts:273](https://github.com/builtbyfew/effing/
 
 > `optional` **m21?**: `number`
 
-Defined in: [canvas/native/index.d.ts:274](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L274)
+Defined in: [canvas/native/index.d.ts:277](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L277)
 
 ***
 
@@ -105,7 +105,7 @@ Defined in: [canvas/native/index.d.ts:274](https://github.com/builtbyfew/effing/
 
 > `optional` **m22?**: `number`
 
-Defined in: [canvas/native/index.d.ts:275](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L275)
+Defined in: [canvas/native/index.d.ts:278](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L278)
 
 ***
 
@@ -113,7 +113,7 @@ Defined in: [canvas/native/index.d.ts:275](https://github.com/builtbyfew/effing/
 
 > `optional` **m23?**: `number`
 
-Defined in: [canvas/native/index.d.ts:276](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L276)
+Defined in: [canvas/native/index.d.ts:279](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L279)
 
 ***
 
@@ -121,7 +121,7 @@ Defined in: [canvas/native/index.d.ts:276](https://github.com/builtbyfew/effing/
 
 > `optional` **m24?**: `number`
 
-Defined in: [canvas/native/index.d.ts:277](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L277)
+Defined in: [canvas/native/index.d.ts:280](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L280)
 
 ***
 
@@ -129,7 +129,7 @@ Defined in: [canvas/native/index.d.ts:277](https://github.com/builtbyfew/effing/
 
 > `optional` **m31?**: `number`
 
-Defined in: [canvas/native/index.d.ts:278](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L278)
+Defined in: [canvas/native/index.d.ts:281](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L281)
 
 ***
 
@@ -137,7 +137,7 @@ Defined in: [canvas/native/index.d.ts:278](https://github.com/builtbyfew/effing/
 
 > `optional` **m32?**: `number`
 
-Defined in: [canvas/native/index.d.ts:279](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L279)
+Defined in: [canvas/native/index.d.ts:282](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L282)
 
 ***
 
@@ -145,7 +145,7 @@ Defined in: [canvas/native/index.d.ts:279](https://github.com/builtbyfew/effing/
 
 > `optional` **m33?**: `number`
 
-Defined in: [canvas/native/index.d.ts:280](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L280)
+Defined in: [canvas/native/index.d.ts:283](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L283)
 
 ***
 
@@ -153,7 +153,7 @@ Defined in: [canvas/native/index.d.ts:280](https://github.com/builtbyfew/effing/
 
 > `optional` **m34?**: `number`
 
-Defined in: [canvas/native/index.d.ts:281](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L281)
+Defined in: [canvas/native/index.d.ts:284](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L284)
 
 ***
 
@@ -161,7 +161,7 @@ Defined in: [canvas/native/index.d.ts:281](https://github.com/builtbyfew/effing/
 
 > `optional` **m41?**: `number`
 
-Defined in: [canvas/native/index.d.ts:282](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L282)
+Defined in: [canvas/native/index.d.ts:285](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L285)
 
 ***
 
@@ -169,7 +169,7 @@ Defined in: [canvas/native/index.d.ts:282](https://github.com/builtbyfew/effing/
 
 > `optional` **m42?**: `number`
 
-Defined in: [canvas/native/index.d.ts:283](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L283)
+Defined in: [canvas/native/index.d.ts:286](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L286)
 
 ***
 
@@ -177,7 +177,7 @@ Defined in: [canvas/native/index.d.ts:283](https://github.com/builtbyfew/effing/
 
 > `optional` **m43?**: `number`
 
-Defined in: [canvas/native/index.d.ts:284](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L284)
+Defined in: [canvas/native/index.d.ts:287](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L287)
 
 ***
 
@@ -185,4 +185,4 @@ Defined in: [canvas/native/index.d.ts:284](https://github.com/builtbyfew/effing/
 
 > `optional` **m44?**: `number`
 
-Defined in: [canvas/native/index.d.ts:285](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L285)
+Defined in: [canvas/native/index.d.ts:288](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L288)

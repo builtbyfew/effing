@@ -6,7 +6,7 @@
 
 # Interface: CornerRadius
 
-Defined in: [canvas/native/index.d.ts:217](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L217)
+Defined in: [canvas/native/index.d.ts:220](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L220)
 
 How round a corner is: across and down.
 
@@ -16,7 +16,7 @@ How round a corner is: across and down.
 
 > `optional` **x?**: `number`
 
-Defined in: [canvas/native/index.d.ts:218](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L218)
+Defined in: [canvas/native/index.d.ts:221](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L221)
 
 ***
 
@@ -24,4 +24,4 @@ Defined in: [canvas/native/index.d.ts:218](https://github.com/builtbyfew/effing/
 
 > `optional` **y?**: `number`
 
-Defined in: [canvas/native/index.d.ts:219](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L219)
+Defined in: [canvas/native/index.d.ts:222](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L222)

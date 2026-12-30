@@ -1,0 +1,913 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Wed, 30 Dec 2026 10:53:24 +0000
+Subject: [PATCH] Say in the paint tree how boxes are turned in depth
+
+
+diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
+index eb6d72b..2f4cb04 100644
+--- a/takumi-core/src/paint_tree/document.rs
++++ b/takumi-core/src/paint_tree/document.rs
+@@ -578,6 +578,26 @@ pub enum NodeKind {
+   },
+ }
+ 
++/// How a box is turned in depth: <https://drafts.csswg.org/css-transforms-2/>. Its matrices are
++/// column by column, in the space of the box.
++#[derive(Debug, Clone, Default, PartialEq, Serialize)]
++#[serde(rename_all = "camelCase")]
++pub struct Depth {
++  /// The transform of the box, when that has depth.
++  #[serde(skip_serializing_if = "Option::is_none")]
++  pub transform: Option<[f32; 16]>,
++  /// The perspective that its children are seen in.
++  #[serde(skip_serializing_if = "Option::is_none")]
++  pub perspective: Option<[f32; 16]>,
++  /// Whether its children are in the same space as it, rather than flat on it.
++  pub is_shared: bool,
++  /// Whether it can't be seen from behind.
++  pub hides_back: bool,
++  /// Whether it shows its own side in a shared space, not that of the box it is in. As in Chrome,
++  /// `transform` and `preserve-3d` do that, but `translate`, `rotate` and `scale` don't.
++  pub has_own_back: bool,
++}
++
+ /// A node placed on the canvas.
+ #[derive(Debug, Clone, PartialEq, Serialize)]
+ pub struct PaintNode {
+@@ -589,8 +609,11 @@ pub struct PaintNode {
+   /// The element the node belongs to, which an inline element that wraps shares among its boxes.
+   #[serde(skip_serializing_if = "Option::is_none")]
+   pub element: Option<ElementInfo>,
+-  /// Maps local space onto the canvas.
++  /// Maps local space onto the canvas, as if nothing had `depth`.
+   pub transform: Matrix,
++  /// How the box is turned in depth, if it is.
++  #[serde(skip_serializing_if = "Option::is_none")]
++  pub depth: Option<Box<Depth>>,
+   /// The local width.
+   pub width: f32,
+   /// The local height.
+diff --git a/takumi-core/src/paint_tree/mod.rs b/takumi-core/src/paint_tree/mod.rs
+index 6a233c0..aa390bd 100644
+--- a/takumi-core/src/paint_tree/mod.rs
++++ b/takumi-core/src/paint_tree/mod.rs
+@@ -137,6 +137,7 @@ pub fn paint_render_tree(root: RenderNode, viewport: Viewport) -> Result<PaintTr
+   };
+   let mut walker = walk::Walker::new((!has_root).then(|| PaintNode {
+     id: 0,
++    depth: None,
+     parent: None,
+     element: None,
+     transform: Affine::IDENTITY.to_cols_array(),
+diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
+index bdbe848..334b5c7 100644
+--- a/takumi-core/src/paint_tree/walk.rs
++++ b/takumi-core/src/paint_tree/walk.rs
+@@ -168,6 +168,9 @@ impl Walker {
+     self.add(
+       PaintNode {
+         id,
++        depth: (context.style)
++          .depth(size.width, size.height, &context.sizing)
++          .map(Box::new),
+         parent: None,
+         element: ElementInfo::of(node, path.clone()),
+         transform: transform.to_cols_array(),
+@@ -280,6 +283,7 @@ impl Walker {
+     self.add(
+       PaintNode {
+         id,
++        depth: None,
+         parent: Some(parent),
+         element: self.nodes[parent].element.clone(),
+         transform: placed.to_cols_array(),
+@@ -500,6 +504,7 @@ impl Walker {
+     self.add(
+       PaintNode {
+         id,
++        depth: None,
+         parent: Some(parent),
+         element,
+         transform: local.to_cols_array(),
+@@ -558,6 +563,7 @@ impl Walker {
+     self.add(
+       PaintNode {
+         id,
++        depth: None,
+         parent: Some(parent),
+         element: self.nodes[parent].element.clone(),
+         transform: transform.to_cols_array(),
+@@ -663,6 +669,7 @@ impl Walker {
+     self.add(
+       PaintNode {
+         id,
++        depth: None,
+         parent: Some(parent),
+         element: self.nodes[parent].element.clone(),
+         transform: transform.to_cols_array(),
+@@ -702,6 +709,7 @@ impl Walker {
+     self.add(
+       PaintNode {
+         id,
++        depth: None,
+         parent: None,
+         element: None,
+         transform,
+diff --git a/takumi-core/src/style/animation.rs b/takumi-core/src/style/animation.rs
+index 7300404..b468730 100644
+--- a/takumi-core/src/style/animation.rs
++++ b/takumi-core/src/style/animation.rs
+@@ -369,14 +369,14 @@ fn tailwind_animation_keyframes(name: &str) -> Option<KeyframesRule> {
+         keyframe(
+           0.75,
+           [
+-            StyleDeclaration::scale(Some(SpacePair::from_single(PercentageNumber(2.0)))),
++            StyleDeclaration::scale(Some(Transform::Scale(2.0, 2.0))),
+             StyleDeclaration::opacity(PercentageNumber(0.0)),
+           ],
+         ),
+         keyframe(
+           1.0,
+           [
+-            StyleDeclaration::scale(Some(SpacePair::from_single(PercentageNumber(2.0)))),
++            StyleDeclaration::scale(Some(Transform::Scale(2.0, 2.0))),
+             StyleDeclaration::opacity(PercentageNumber(0.0)),
+           ],
+         ),
+@@ -396,21 +396,21 @@ fn tailwind_animation_keyframes(name: &str) -> Option<KeyframesRule> {
+       keyframes: vec![
+         keyframe(
+           0.0,
+-          [StyleDeclaration::translate(Some(SpacePair::from_pair(
++          [StyleDeclaration::translate(Some(Transform::Translate(
+             Length::Px(0.0),
+             Length::Percentage(-25.0),
+           )))],
+         ),
+         keyframe(
+           0.5,
+-          [StyleDeclaration::translate(Some(SpacePair::from_pair(
++          [StyleDeclaration::translate(Some(Transform::Translate(
+             Length::Px(0.0),
+             Length::Percentage(0.0),
+           )))],
+         ),
+         keyframe(
+           1.0,
+-          [StyleDeclaration::translate(Some(SpacePair::from_pair(
++          [StyleDeclaration::translate(Some(Transform::Translate(
+             Length::Px(0.0),
+             Length::Percentage(-25.0),
+           )))],
+diff --git a/takumi-core/src/style/properties/mod.rs b/takumi-core/src/style/properties/mod.rs
+index 87a882f..c9a19e7 100644
+--- a/takumi-core/src/style/properties/mod.rs
++++ b/takumi-core/src/style/properties/mod.rs
+@@ -78,6 +78,7 @@ mod text_overflow;
+ mod text_shadow;
+ mod text_stroke;
+ mod text_wrap;
++mod three_d;
+ mod traits;
+ mod transform;
+ mod unicode_bidi;
+@@ -176,6 +177,7 @@ pub use text_overflow::*;
+ pub use text_shadow::*;
+ pub use text_stroke::*;
+ pub use text_wrap::*;
++pub use three_d::*;
+ pub use traits::*;
+ pub(crate) use traits::{declare_box_alignment_enum_impl, impl_comma_list_from_css, impl_css_enum};
+ pub use transform::*;
+diff --git a/takumi-core/src/style/properties/three_d.rs b/takumi-core/src/style/properties/three_d.rs
+new file mode 100644
+index 0000000..961ea5c
+--- /dev/null
++++ b/takumi-core/src/style/properties/three_d.rs
+@@ -0,0 +1,368 @@
++//! Turning boxes in depth: <https://drafts.csswg.org/css-transforms-2/>.
++
++use std::{fmt, ops::Mul};
++
++use cssparser::{CowRcStr, Parser, Token, match_ignore_ascii_case};
++
++use crate::style::{
++  AbsoluteColor, Affine, Angle, Animatable, FromCss, Length, MakeComputed, NonNegative, ParseMode,
++  ParseResult, PercentageNumber, PositionValue, SizingContext, ToCss, Transform, ValueError,
++  impl_css_enum, parse_nested_block, parse_number_value, property_syntax::is_length,
++  unexpected_token,
++};
++
++/// Whether the children of a box are in the same space as it, or flat on it.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum TransformStyle {
++  /// Flat on it.
++  #[default]
++  Flat,
++  /// In the same space.
++  Preserve3d,
++}
++
++impl_css_enum!(
++  TransformStyle,
++  "flat" => TransformStyle::Flat,
++  "preserve-3d" => TransformStyle::Preserve3d
++);
++
++/// Whether a box can be seen from behind.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
++#[non_exhaustive]
++pub enum BackfaceVisibility {
++  /// It can, mirrored.
++  #[default]
++  Visible,
++  /// It can't.
++  Hidden,
++}
++
++impl_css_enum!(
++  BackfaceVisibility,
++  "visible" => BackfaceVisibility::Visible,
++  "hidden" => BackfaceVisibility::Hidden
++);
++
++/// A 4x4 matrix, column by column, as `matrix3d()` has it.
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub struct Matrix3d(pub [f32; 16]);
++
++impl From<Affine> for Matrix3d {
++  fn from(Affine { a, b, c, d, x, y }: Affine) -> Self {
++    Self([
++      a, b, 0.0, 0.0, c, d, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, 0.0, 1.0,
++    ])
++  }
++}
++
++impl Mul for Matrix3d {
++  type Output = Self;
++
++  fn mul(self, right: Self) -> Self {
++    Self(std::array::from_fn(|i| {
++      (0..4)
++        .map(|k| self.0[4 * k + i % 4] * right.0[i / 4 * 4 + k])
++        .sum()
++    }))
++  }
++}
++
++impl Matrix3d {
++  pub(crate) const IDENTITY: Self = Self([
++    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
++  ]);
++
++  pub(crate) fn translation(x: f32, y: f32, z: f32) -> Self {
++    let mut matrix = Self::IDENTITY;
++    matrix.0[12..15].copy_from_slice(&[x, y, z]);
++    matrix
++  }
++
++  fn scale([x, y, z]: [f32; 3]) -> Self {
++    let mut matrix = Self::IDENTITY;
++    (matrix.0[0], matrix.0[5], matrix.0[10]) = (x, y, z);
++    matrix
++  }
++
++  /// As seen from `distance`, which counts as a pixel when it is less.
++  pub(crate) fn perspective(distance: f32) -> Self {
++    let mut matrix = Self::IDENTITY;
++    matrix.0[11] = -1.0 / distance.max(1.0);
++    matrix
++  }
++
++  fn rotation([x, y, z]: [f32; 3], angle: Angle) -> Self {
++    let length = (x * x + y * y + z * z).sqrt();
++    if length == 0.0 {
++      return Self::IDENTITY;
++    }
++    let [x, y, z] = [x, y, z].map(|it| it / length);
++    let (s, c) = angle.sin_cos_degrees();
++    let t = 1.0 - c;
++
++    Self([
++      t * x * x + c,
++      t * x * y + s * z,
++      t * x * z - s * y,
++      0.0,
++      t * x * y - s * z,
++      t * y * y + c,
++      t * y * z + s * x,
++      0.0,
++      t * x * z + s * y,
++      t * y * z - s * x,
++      t * z * z + c,
++      0.0,
++      0.0,
++      0.0,
++      0.0,
++      1.0,
++    ])
++  }
++}
++
++/// What a transform is about: a point on the box, or one above it.
++#[derive(Debug, Clone, PartialEq)]
++pub struct TransformOrigin {
++  /// Where it is on the box.
++  pub position: PositionValue,
++  /// How far above that.
++  pub depth: Length,
++}
++
++impl From<PositionValue> for TransformOrigin {
++  fn from(position: PositionValue) -> Self {
++    Self {
++      position,
++      depth: Length::zero(),
++    }
++  }
++}
++
++impl<'i> FromCss<'i> for TransformOrigin {
++  const VALID_TOKENS: &'static [&'static str] = PositionValue::VALID_TOKENS;
++
++  fn from_css_in(input: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
++    let position = PositionValue::parse_origin(input, mode)?;
++    let depth = input.try_parse(distance).unwrap_or(Length::zero());
++
++    Ok(Self { position, depth })
++  }
++}
++
++impl MakeComputed for TransformOrigin {
++  fn make_computed(&mut self, sizing: &SizingContext) {
++    self.position.make_computed(sizing);
++    self.depth.make_computed(sizing);
++  }
++}
++
++impl Animatable for TransformOrigin {
++  fn interpolate(
++    &mut self,
++    from: &Self,
++    to: &Self,
++    progress: f32,
++    sizing: &SizingContext,
++    color: AbsoluteColor,
++  ) {
++    (self.position).interpolate(&from.position, &to.position, progress, sizing, color);
++    (self.depth).interpolate(&from.depth, &to.depth, progress, sizing, color);
++  }
++}
++
++impl ToCss for TransformOrigin {
++  fn to_css<W: fmt::Write>(&self, dest: &mut W) -> fmt::Result {
++    self.position.to_css(dest)?;
++    dest.write_char(' ')?;
++    self.depth.to_css(dest)
++  }
++}
++
++impl Transform {
++  /// The functions that CSS has and an SVG attribute hasn't: what is after `function(`.
++  pub(super) fn parse_3d<'i>(
++    function: CowRcStr<'i>,
++    parser: &mut Parser<'i>,
++    mode: ParseMode,
++  ) -> ParseResult<'i, Self> {
++    let turn = |input: &mut Parser<'i>, axis| Ok(Self::turn(axis, Angle::from_css(input)?));
++    let unknown = |function| Err(unexpected_token!(&Token::Function(function)));
++    if mode == ParseMode::SvgAttribute {
++      return unknown(function);
++    }
++
++    parse_nested_block(parser, |input| {
++      match_ignore_ascii_case! { &function,
++        "translatez" => Ok(Self::Translate3d(Length::zero(), Length::zero(), distance(input)?)),
++        "translate3d" => {
++          let x = Length::from_css(input)?;
++          input.expect_comma()?;
++          let y = Length::from_css(input)?;
++          input.expect_comma()?;
++          Ok(Self::Translate3d(x, y, distance(input)?))
++        },
++        "scalez" => Ok(Self::Matrix3d(Matrix3d::scale([1.0, 1.0, factor(input)?]))),
++        "scale3d" => Ok(Self::Matrix3d(Matrix3d::scale(list(input, factor)?))),
++        "rotatex" => turn(input, [1.0, 0.0, 0.0]),
++        "rotatey" => turn(input, [0.0, 1.0, 0.0]),
++        "rotatez" => turn(input, [0.0, 0.0, 1.0]),
++        "rotate3d" => {
++          let axis = list(input, parse_number_value)?;
++          input.expect_comma()?;
++          turn(input, axis)
++        },
++        "matrix3d" => Ok(Self::Matrix3d(Matrix3d(list(input, parse_number_value)?))),
++        "perspective" => Ok(match parse_perspective(input)? {
++          Some(distance) => Self::Perspective(distance),
++          None => Self::Matrix3d(Matrix3d::IDENTITY),
++        }),
++        _ => unknown(function.clone()),
++      }
++    })
++  }
++
++  /// The `translate` property.
++  pub(crate) fn parse_translate<'i>(
++    input: &mut Parser<'i>,
++    _: ParseMode,
++  ) -> ParseResult<'i, Option<Self>> {
++    unless_none(input, |input| {
++      let x = Length::from_css(input)?;
++      let y = input.try_parse(Length::from_css).unwrap_or(Length::zero());
++
++      Ok(match input.try_parse(distance) {
++        Ok(z) => Self::Translate3d(x, y, z),
++        Err(_) => Self::Translate(x, y),
++      })
++    })
++  }
++
++  /// The `rotate` property: an angle, and before or after it the axis to turn about.
++  pub(crate) fn parse_rotate<'i>(
++    input: &mut Parser<'i>,
++    _: ParseMode,
++  ) -> ParseResult<'i, Option<Self>> {
++    fn axis<'i>(input: &mut Parser<'i>) -> ParseResult<'i, [f32; 3]> {
++      if let Ok(x) = input.try_parse(parse_number_value) {
++        return Ok([x, parse_number_value(input)?, parse_number_value(input)?]);
++      }
++      let name = input.expect_ident()?.clone();
++
++      Ok(match_ignore_ascii_case! { &name,
++        "x" => [1.0, 0.0, 0.0],
++        "y" => [0.0, 1.0, 0.0],
++        "z" => [0.0, 0.0, 1.0],
++        _ => return Err(ValueError::invalid("not an axis")),
++      })
++    }
++
++    unless_none(input, |input| {
++      let before = input.try_parse(axis).ok();
++      let angle = Angle::from_css(input)?;
++
++      Ok(match before.or_else(|| input.try_parse(axis).ok()) {
++        Some(axis) => Self::turn(axis, angle),
++        None => Self::Rotate(angle),
++      })
++    })
++  }
++
++  /// The `scale` property.
++  pub(crate) fn parse_scale<'i>(
++    input: &mut Parser<'i>,
++    _: ParseMode,
++  ) -> ParseResult<'i, Option<Self>> {
++    unless_none(input, |input| {
++      let x = factor(input)?;
++      let y = input.try_parse(factor).unwrap_or(x);
++
++      Ok(match input.try_parse(factor) {
++        Ok(z) => Self::Matrix3d(Matrix3d::scale([x, y, z])),
++        Err(_) => Self::Scale(x, y),
++      })
++    })
++  }
++
++  fn turn(axis: [f32; 3], angle: Angle) -> Self {
++    match axis {
++      [0.0, 0.0, 1.0] => Self::Rotate(angle),
++      _ => Self::Matrix3d(Matrix3d::rotation(axis, angle)),
++    }
++  }
++
++  /// Whether it can take a box out of its plane.
++  pub(crate) fn is_3d(&self) -> bool {
++    matches!(
++      self,
++      Self::Translate3d(..) | Self::Matrix3d(_) | Self::Perspective(_)
++    )
++  }
++
++  pub(crate) fn to_matrix3d(&self, sizing: &SizingContext, width: f32, height: f32) -> Matrix3d {
++    match self {
++      Self::Translate3d(x, y, z) => Matrix3d::translation(
++        x.to_px(sizing, width),
++        y.to_px(sizing, height),
++        z.to_px(sizing, 0.0),
++      ),
++      Self::Matrix3d(matrix) => *matrix,
++      Self::Perspective(distance) => Matrix3d::perspective(distance.to_px(sizing, 0.0)),
++      flat => Affine::from_transforms([flat].into_iter(), sizing, width, height).into(),
++    }
++  }
++}
++
++/// The `perspective` property.
++pub(crate) fn parse_perspective_property<'i>(
++  input: &mut Parser<'i>,
++  _: ParseMode,
++) -> ParseResult<'i, Option<Length>> {
++  parse_perspective(input)
++}
++
++/// The distance that something is seen from.
++fn parse_perspective<'i>(input: &mut Parser<'i>) -> ParseResult<'i, Option<Length>> {
++  unless_none(input, |input| {
++    (distance(input)?.non_negative())
++      .ok_or_else(|| ValueError::invalid("a perspective can't be negative"))
++  })
++}
++
++/// A length towards the viewer, of which there is no percentage.
++fn distance<'i>(input: &mut Parser<'i>) -> ParseResult<'i, Length> {
++  Some(Length::from_css(input)?)
++    .filter(|length| is_length(length, false))
++    .ok_or_else(|| ValueError::invalid("not a length"))
++}
++
++fn factor<'i>(input: &mut Parser<'i>) -> ParseResult<'i, f32> {
++  Ok(PercentageNumber::from_css(input)?.0)
++}
++
++/// As many values as are asked for, with commas between them.
++fn list<'i, const N: usize>(
++  input: &mut Parser<'i>,
++  parse: fn(&mut Parser<'i>) -> ParseResult<'i, f32>,
++) -> ParseResult<'i, [f32; N]> {
++  let mut values = [0.0; N];
++  for (i, value) in values.iter_mut().enumerate() {
++    if i > 0 {
++      input.expect_comma()?;
++    }
++    *value = parse(input)?;
++  }
++  Ok(values)
++}
++
++fn unless_none<'i, T>(
++  input: &mut Parser<'i>,
++  parse: impl FnOnce(&mut Parser<'i>) -> ParseResult<'i, T>,
++) -> ParseResult<'i, Option<T>> {
++  if (input.try_parse(|input| input.expect_ident_matching("none"))).is_ok() {
++    return Ok(None);
++  }
++  parse(input).map(Some)
++}
+diff --git a/takumi-core/src/style/properties/transform.rs b/takumi-core/src/style/properties/transform.rs
+index df6e038..2364df3 100644
+--- a/takumi-core/src/style/properties/transform.rs
++++ b/takumi-core/src/style/properties/transform.rs
+@@ -10,8 +10,8 @@ use cssparser::{ParseError as CssParseError, Parser, Token, match_ignore_ascii_c
+ 
+ use crate::style::{
+   AbsoluteColor, Angle, Animatable, FromCss, Length, ListInterpolationStrategy, MakeComputed,
+-  ParseMode, ParseResult, PercentageNumber, SizingContext, SpacePair, ToCss, discrete, lerp,
+-  parse_nested_block, unexpected_token,
++  Matrix3d, ParseMode, ParseResult, PercentageNumber, SizingContext, ToCss, discrete, lerp,
++  parse_nested_block,
+ };
+ 
+ const DEFAULT_SCALE: f32 = 1.0;
+@@ -30,13 +30,28 @@ pub enum Transform {
+   Skew(Angle, Angle),
+   /// Applies raw affine matrix values
+   Matrix(Affine),
++  /// Moves an element, also towards the viewer
++  Translate3d(Length, Length, Length),
++  /// Applies a 4x4 matrix
++  Matrix3d(Matrix3d),
++  /// Shows what is further away smaller, as seen from a distance
++  Perspective(Length),
+ }
+ 
+ impl MakeComputed for Transform {
+   fn make_computed(&mut self, sizing: &SizingContext) {
+-    if let Transform::Translate(x, y) = self {
+-      x.make_computed(sizing);
+-      y.make_computed(sizing);
++    match self {
++      Transform::Translate(x, y) => {
++        x.make_computed(sizing);
++        y.make_computed(sizing);
++      }
++      Transform::Translate3d(x, y, z) => {
++        x.make_computed(sizing);
++        y.make_computed(sizing);
++        z.make_computed(sizing);
++      }
++      Transform::Perspective(distance) => distance.make_computed(sizing),
++      _ => {}
+     }
+   }
+ }
+@@ -53,6 +68,9 @@ impl Animatable for Transform {
+       Transform::Rotate(_) => Transform::Rotate(Angle::zero()),
+       Transform::Skew(_, _) => Transform::Skew(Angle::zero(), Angle::zero()),
+       Transform::Matrix(_) => Transform::Matrix(Affine::IDENTITY),
++      Transform::Translate3d(..) | Transform::Matrix3d(_) | Transform::Perspective(_) => {
++        Transform::Matrix3d(Matrix3d::IDENTITY)
++      }
+     })
+   }
+ 
+@@ -493,6 +511,10 @@ impl Affine {
+         Transform::Rotate(angle) => Affine::rotation(angle),
+         Transform::Skew(x_angle, y_angle) => Affine::skew(x_angle, y_angle),
+         Transform::Matrix(affine) => affine,
++        // They are in the paint tree's `Depth`.
++        Transform::Translate3d(..) | Transform::Matrix3d(_) | Transform::Perspective(_) => {
++          Affine::IDENTITY
++        }
+       };
+     }
+ 
+@@ -672,6 +694,18 @@ impl ToCss for Transform {
+         dest.write_char(')')
+       }
+       Self::Matrix(affine) => affine.to_css(dest),
++      Self::Translate3d(x, y, z) => {
++        let [x, y, z] = [x, y, z].map(ToCss::to_css_string);
++        write!(dest, "translate3d({x}, {y}, {z})")
++      }
++      Self::Matrix3d(Matrix3d(entries)) => {
++        write!(
++          dest,
++          "matrix3d({})",
++          entries.map(|it| it.to_string()).join(", ")
++        )
++      }
++      Self::Perspective(distance) => write!(dest, "perspective({})", distance.to_css_string()),
+     }
+   }
+ }
+@@ -789,33 +823,13 @@ impl Transform {
+         Ok(Self::Rotate(angle))
+       },
+       "matrix" => |input, mode| Ok(Self::Matrix(Affine::parse(input, mode)?)),
+-      _ => return Err(unexpected_token!(&Token::Function(function))),
++      _ => return Self::parse_3d(function, parser, mode),
+     };
+ 
+     parse_nested_block(parser, |input| parse(input, mode))
+   }
+ }
+ 
+-/// The `translate` property: `none`, or an x with an optional y, which is zero when left out.
+-pub(crate) fn parse_translate_property<'i>(
+-  input: &mut Parser<'i>,
+-  mode: ParseMode,
+-) -> ParseResult<'i, Option<SpacePair<Length>>> {
+-  if input
+-    .try_parse(|input| input.expect_ident_matching("none"))
+-    .is_ok()
+-  {
+-    return Ok(None);
+-  }
+-
+-  let x = Length::from_css_in(input, mode)?;
+-  let y = input
+-    .try_parse(|input| Length::from_css_in(input, mode))
+-    .unwrap_or_else(|_| Length::zero());
+-
+-  Ok(Some(SpacePair::from_pair(x, y)))
+-}
+-
+ impl<'i> FromCss<'i> for Transform {
+   fn from_css_in(parser: &mut Parser<'i>, mode: ParseMode) -> ParseResult<'i, Self> {
+     Self::parse(parser, mode)
+diff --git a/takumi-core/src/style/property_syntax.rs b/takumi-core/src/style/property_syntax.rs
+index dfaf498..a75087b 100644
+--- a/takumi-core/src/style/property_syntax.rs
++++ b/takumi-core/src/style/property_syntax.rs
+@@ -523,7 +523,7 @@ fn quoted(text: &str) -> String {
+ }
+ 
+ /// Whether `length` is a length, or a length or a percentage when `percentage` allows one.
+-fn is_length(length: &Length, percentage: bool) -> bool {
++pub(super) fn is_length(length: &Length, percentage: bool) -> bool {
+   match length {
+     Length::Auto => false,
+     Length::Percentage(_) => percentage,
+diff --git a/takumi-core/src/style/stylesheets.rs b/takumi-core/src/style/stylesheets.rs
+index c32ba5f..e715837 100644
+--- a/takumi-core/src/style/stylesheets.rs
++++ b/takumi-core/src/style/stylesheets.rs
+@@ -1911,9 +1911,7 @@ define_style! {
+     svg_data: StyleSvgData {
+       opacity: PercentageNumber,
+       transform: Option<Transforms>,
+-      transform_origin: PositionValue
+-        where parse = PositionValue::parse_origin
+-        = PositionValue::center(),
++      transform_origin: TransformOrigin = PositionValue::center().into(),
+       alignment_baseline: AlignmentBaseline,
+       mask_type: MaskType,
+       vector_effect: VectorEffect,
+@@ -2023,9 +2021,9 @@ define_style! {
+       outline_color: ColorInput,
+       outline_offset: Length,
+       outline_width: LineWidth where non_negative = true,
+-      rotate: Option<Angle>,
++      rotate: Option<Transform> where parse = Transform::parse_rotate,
+       row_gap: Gap,
+-      scale: Option<SpacePair<PercentageNumber>>,
++      scale: Option<Transform> where parse = Transform::parse_scale,
+       text_decoration_color: ColorInput,
+       text_decoration_inset: TextDecorationInset,
+       text_decoration_thickness: TextDecorationThickness,
+@@ -2034,7 +2032,11 @@ define_style! {
+     misc4_data: StyleMisc4Data {
+       text_overflow: TextOverflow where anonymous = true,
+       text_box_trim: TextBoxTrim,
+-      translate: Option<SpacePair<Length>> where parse = parse_translate_property,
++      translate: Option<Transform> where parse = Transform::parse_translate,
++      backface_visibility: BackfaceVisibility,
++      perspective: Option<Length> where parse = parse_perspective_property,
++      perspective_origin: PositionValue = PositionValue::center(),
++      transform_style: TransformStyle,
+     }
+     /// Blink's `inherited` field group, plus the inherited fields Blink keeps on `ComputedStyleBase` itself.
+     inherited_data: StyleInheritedData {
+diff --git a/takumi-core/src/style/stylesheets_query.rs b/takumi-core/src/style/stylesheets_query.rs
+index 94bc005..2dcca2b 100644
+--- a/takumi-core/src/style/stylesheets_query.rs
++++ b/takumi-core/src/style/stylesheets_query.rs
+@@ -1,4 +1,4 @@
+-use std::borrow::Cow;
++use std::{borrow::Cow, ops::Mul};
+ 
+ use super::ComputedStyle;
+ use crate::{
+@@ -7,6 +7,7 @@ use crate::{
+     font_selection_types::{FontSelectionRequest, FontSelectionValue},
+   },
+   geometry::{Point, Size as CoreSize},
++  paint_tree::Depth,
+   style::{Lang, SizingContext, properties::*},
+   text::{
+     capitalize::capitalize,
+@@ -249,6 +250,8 @@ impl ComputedStyle {
+       || self.misc3_data.rotate.is_some()
+       || self.misc4_data.translate.is_some()
+       || self.misc3_data.scale.is_some()
++      || self.misc4_data.perspective.is_some()
++      || self.misc4_data.transform_style == TransformStyle::Preserve3d
+   }
+ 
+   /// Blink's `UpdateForPaintOffsetTranslation`; `local` is the box's transform.
+@@ -327,26 +330,23 @@ impl ComputedStyle {
+       .is_some_and(|images| images.iter().any(BackgroundImage::paints))
+   }
+ 
+-  /// The local transform, in CSS Transforms 2 order around `transform-origin`.
+-  pub fn local_transform(&self, width: f32, height: f32, sizing: &SizingContext) -> Affine {
+-    let (origin_x, origin_y) = self
+-      .svg_data
+-      .transform_origin
+-      .to_point(sizing, width, height);
+-    let mut local = Affine::translation(origin_x, origin_y);
+-
+-    if let Some(translate) = &self.misc4_data.translate {
+-      local *= Affine::translation(
+-        translate.x.to_px(sizing, width),
+-        translate.y.to_px(sizing, height),
+-      );
+-    }
+-    if let Some(rotate) = self.misc3_data.rotate {
+-      local *= Affine::rotation(rotate);
+-    }
+-    if let Some(scale) = self.misc3_data.scale {
+-      local *= Affine::scale(scale.x.0, scale.y.0);
++  /// What moves the box, in CSS Transforms 2 order, around `transform-origin`.
++  fn transforms(&self, width: f32, height: f32, sizing: &SizingContext) -> Vec<Transform> {
++    if !self.has_transform_related_property() {
++      return Vec::new();
+     }
++    let origin = &self.svg_data.transform_origin;
++    let (origin_x, origin_y) = origin.position.to_point(sizing, width, height);
++    let origin_z = origin.depth.to_px(sizing, 0.0);
++    let by = |x, y, z| match z {
++      0.0 => Transform::Matrix(Affine::translation(x, y)),
++      _ => Transform::Matrix3d(Matrix3d::translation(x, y, z)),
++    };
++    let mut transforms = vec![by(origin_x, origin_y, origin_z)];
++
++    transforms.extend(self.misc4_data.translate.clone());
++    transforms.extend(self.misc3_data.rotate.clone());
++    transforms.extend(self.misc3_data.scale.clone());
+     // Approximate: `offset-path` resolves against the query container for Blink's `GetReferenceBox`.
+     let reference_width = sizing
+       .container_size
+@@ -371,19 +371,68 @@ impl ComputedStyle {
+         },
+       )
+     {
+-      local *= Affine::translation(point.x - origin_x, point.y - origin_y);
+-      local *= Affine::rotation(self.misc3_data.offset_rotate.resolve(tangent));
++      transforms.push(Transform::Matrix(Affine::translation(
++        point.x - origin_x,
++        point.y - origin_y,
++      )));
++      transforms.push(Transform::Matrix(Affine::rotation(
++        self.misc3_data.offset_rotate.resolve(tangent),
++      )));
+       if let Some((anchor_x, anchor_y)) =
+         self.misc3_data.offset_anchor.resolve(sizing, width, height)
+       {
+-        local *= Affine::translation(origin_x - anchor_x, origin_y - anchor_y);
++        transforms.push(Transform::Matrix(Affine::translation(
++          origin_x - anchor_x,
++          origin_y - anchor_y,
++        )));
+       }
+     }
+-    if let Some(node_transform) = &self.svg_data.transform {
+-      local *= Affine::from_transforms(node_transform.iter(), sizing, width, height);
++    if let Some(transform) = &self.svg_data.transform {
++      transforms.extend(transform.iter().cloned());
++    }
++    transforms.push(by(-origin_x, -origin_y, -origin_z));
++    transforms
++  }
++
++  /// The local transform. One with depth is no part of it, but is in `depth`.
++  pub fn local_transform(&self, width: f32, height: f32, sizing: &SizingContext) -> Affine {
++    let transforms = self.transforms(width, height, sizing);
++
++    if transforms.iter().any(Transform::is_3d) {
++      return Affine::IDENTITY;
+     }
+-    local *= Affine::translation(-origin_x, -origin_y);
+-    local
++    Affine::from_transforms(transforms.iter(), sizing, width, height)
++  }
++
++  /// How the box is turned in depth. `None` when nothing about it is.
++  pub(crate) fn depth(&self, width: f32, height: f32, sizing: &SizingContext) -> Option<Depth> {
++    let transforms = self.transforms(width, height, sizing);
++    let transform = transforms.iter().any(Transform::is_3d).then(|| {
++      (transforms.iter())
++        .map(|transform| transform.to_matrix3d(sizing, width, height))
++        .fold(Matrix3d::IDENTITY, Matrix3d::mul)
++        .0
++    });
++    let style = &self.misc4_data;
++    let perspective = style.perspective.as_ref().map(|distance| {
++      let (x, y) = style.perspective_origin.to_point(sizing, width, height);
++      let seen = Matrix3d::perspective(distance.to_px(sizing, 0.0));
++
++      (Matrix3d::translation(x, y, 0.0) * seen * Matrix3d::translation(-x, -y, 0.0)).0
++    });
++    let depth = Depth {
++      transform,
++      perspective,
++      // What is drawn as one is flat.
++      is_shared: style.transform_style == TransformStyle::Preserve3d
++        && !self.clips_overflow()
++        && !self.needs_offscreen_compositing(),
++      hides_back: style.backface_visibility == BackfaceVisibility::Hidden,
++      has_own_back: (self.svg_data.transform.as_ref()).is_some_and(|it| !it.0.is_empty())
++        || style.transform_style == TransformStyle::Preserve3d,
++    };
++
++    (depth != Depth::default()).then_some(depth)
+   }
+ 
+   /// The computed [overflow pair](https://drafts.csswg.org/css-overflow-3/#overflow-properties),
+diff --git a/takumi-core/src/style/tw/utility.rs b/takumi-core/src/style/tw/utility.rs
+index 7c6d4b6..f2b0dc1 100644
+--- a/takumi-core/src/style/tw/utility.rs
++++ b/takumi-core/src/style/tw/utility.rs
+@@ -786,7 +786,8 @@ pub(super) static UTILITIES: phf::Map<&str, Utility> = phf_map! {
+   "flex-wrap" => fixed!(flex_wrap(FlexWrap::Wrap)),
+   "flex-wrap-reverse" => fixed!(flex_wrap(FlexWrap::WrapReverse)),
+   "flex-nowrap" => fixed!(flex_wrap(FlexWrap::NoWrap)),
+-  "origin" => Utility::functional(&[value!(PositionValue: transform_origin)]),
++  "origin" => Utility::functional(&[value!(PositionValue, |origin, builder| builder
++    .push(StyleDeclaration::transform_origin(origin.into())))]),
+   "translate" => Utility::functional(&[value!(-Length, |length, builder| builder
+     .push_axes(&["--tw-translate-x", "--tw-translate-y"], &length.to_css_string(), LonghandId::Translate, TRANSLATE_PAIR))]),
+   "translate-x" => Utility::functional(&[value!(-Length, |length, builder| builder
+@@ -794,7 +795,7 @@ pub(super) static UTILITIES: phf::Map<&str, Utility> = phf_map! {
+   "translate-y" => Utility::functional(&[value!(-Length, |length, builder| builder
+     .push_axes(&["--tw-translate-y"], &length.to_css_string(), LonghandId::Translate, TRANSLATE_PAIR))]),
+   "rotate" => Utility::functional(&[value!(-Angle, |angle, builder| builder
+-    .push(StyleDeclaration::rotate(Some(angle))))]),
++    .push(StyleDeclaration::rotate(Some(Transform::Rotate(angle)))))]),
+   "scale" => Utility::functional(&[value!(-PercentageNumber, |scale, builder| builder
+     .push_axes(&["--tw-scale-x", "--tw-scale-y"], &scale.to_css_string(), LonghandId::Scale, SCALE_PAIR))]),
+   "scale-x" => Utility::functional(&[value!(-PercentageNumber, |scale, builder| builder
+diff --git a/takumi-core/src/svg/layout/mod.rs b/takumi-core/src/svg/layout/mod.rs
+index 49e360c..f62af87 100644
+--- a/takumi-core/src/svg/layout/mod.rs
++++ b/takumi-core/src/svg/layout/mod.rs
+@@ -481,7 +481,7 @@ impl<'a> SvgLayout<'a> {
+       .authored_transform(styled, scope)
+       .filter(|transform| transform.is_renderable())
+       .unwrap_or(Affine::IDENTITY);
+-    let (x, y) = styled.style().svg_data.transform_origin.to_point(
++    let (x, y) = styled.style().svg_data.transform_origin.position.to_point(
+       styled.sizing(),
+       scope.view_box.width(),
+       scope.view_box.height(),

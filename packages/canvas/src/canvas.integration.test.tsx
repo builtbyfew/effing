@@ -470,6 +470,55 @@ describe("JSX", () => {
     expect(await draw(far)).toEqual(await draw(new DOMMatrix().scale(0.5)));
   });
 
+  it.each([
+    ["", {}],
+    [
+      " and all is filtered",
+      { transform: "rotate(5deg)", filter: "blur(0.01px)" },
+    ],
+  ])(
+    "leaves no seam in a box that others in its space cut%s",
+    async (_, style) => {
+      const box = { position: "absolute", width: 80, height: 80 } as const;
+      const cutters = [
+        "rotate3d(1, 4, 0, 60deg)",
+        "rotate3d(3, 1, 0, 50deg)",
+        "rotate3d(-2, 1, 0, 40deg)",
+        "rotate3d(1, 1, 0, 70deg)",
+      ];
+      const draw = async (cutters: string[]) => {
+        const ctx = newContext();
+        await ctx.renderJsx(
+          <div style={style}>
+            <div style={{ transformStyle: "preserve-3d", height: 100 }}>
+              {cutters.map((transform) => (
+                <div key={transform} style={{ ...box, transform }}>
+                  <div
+                    style={{ height: 80, background: "rgba(0, 0, 0, 0.002)" }}
+                  />
+                </div>
+              ))}
+              <div
+                style={{
+                  ...box,
+                  background: "rgba(255, 0, 0, 0.5)",
+                  transform: "translateZ(0)",
+                }}
+              />
+            </div>
+          </div>,
+        );
+        return ctx.getImageData(12, 12, 60, 60).data;
+      };
+      const whole = await draw([]);
+      const cut = await draw(cutters);
+      // The others can be seen a little.
+      expect(
+        Math.max(...cut.map((it, i) => Math.abs(it - whole[i]!))),
+      ).toBeLessThan(9);
+    },
+  );
+
   it("draws an empty box for an emoji when it may not be a picture", async () => {
     const fetchEmoji = vi.fn();
     vi.stubGlobal("fetch", fetchEmoji);

@@ -493,9 +493,9 @@ export async function streamRenderVideo(
 
         if (!response.ok) {
           const err = await backendError(response);
-          // A 404 isn't a failed render: the backend deletes the job when it
-          // starts on it, so a second request for the same video ends here.
-          if (err.status !== 404) {
+          // NOT_FOUND isn't a failed render: the backend deletes the job when it
+          // starts on it, so a second request for the same video can end here.
+          if (err.code !== ErrorCode.NOT_FOUND) {
             await notifyRenderError(ctx, err, {
               effie: videoJob.effie,
               metadata: videoJob.metadata,

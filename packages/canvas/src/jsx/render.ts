@@ -24,11 +24,11 @@ export interface RenderOptions extends Omit<SceneOptions, "width" | "height"> {
  * @example
  * ```tsx
  * const canvas = createCanvas(1080, 1080, { fonts });
- * await renderElement(canvas.getContext("2d"), <Card />);
+ * await renderJsx(canvas.getContext("2d"), <Card />);
  * const png = await canvas.encode("png");
  * ```
  */
-export async function renderElement(
+export async function renderJsx(
   ctx: CanvasRenderingContext2D,
   element: JSXNode,
   options: RenderOptions = {},
@@ -43,10 +43,10 @@ export async function renderElement(
 }
 
 /**
- * @deprecated It is called `renderElement` now, as it doesn't need React. This
+ * @deprecated It is called `renderJsx` now, as it doesn't need React. This
  * one takes React's `ReactNode` too, which can be a promise: that is an error.
  */
-export const renderReactElement = renderElement as (
+export const renderReactElement = renderJsx as (
   ctx: CanvasRenderingContext2D,
   element: unknown,
   options?: RenderOptions,

@@ -39,6 +39,7 @@ export interface CSSProperties extends Pick<
 interface HTMLProps {
   key?: Key;
   style?: CSSProperties;
+  dir?: "ltr" | "rtl";
   hidden?: boolean;
   children?: JSXNode;
 }
@@ -110,6 +111,7 @@ type HTMLTag =
   | "abbr"
   | "b"
   | "br"
+  | "button"
   | "cite"
   | "code"
   | "del"
@@ -118,6 +120,7 @@ type HTMLTag =
   | "ins"
   | "kbd"
   | "mark"
+  | "q"
   | "s"
   | "samp"
   | "small"
@@ -140,6 +143,7 @@ type SVGTag =
   | "circle"
   | "clipPath"
   | "defs"
+  | "desc"
   | "ellipse"
   | "feBlend"
   | "feColorMatrix"
@@ -185,6 +189,7 @@ type SVGTag =
   | "symbol"
   | "text"
   | "textPath"
+  | "title"
   | "tspan"
   | "use";
 

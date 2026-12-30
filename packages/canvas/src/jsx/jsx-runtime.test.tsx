@@ -1,7 +1,7 @@
 /** @jsxImportSource . */
 import { describe, expect, it } from "vitest";
 import { flatten } from "./elements.ts";
-import { Fragment } from "./jsx-runtime.ts";
+import { Fragment, createElement, jsx } from "./jsx-runtime.ts";
 import type { JSXNode } from "./types.ts";
 
 describe("our own JSX", () => {
@@ -35,6 +35,17 @@ describe("our own JSX", () => {
       { tag: "b", children: ["b"] },
       { tag: "i", style: { color: "red" }, children: ["c"] },
       { tag: "i", style: { color: "red" }, children: ["d"] },
+    ]);
+  });
+
+  it("has elements with a key after a spread, which the compiler makes otherwise", () => {
+    const card = { key: "a", title: "Hi" };
+    expect(createElement("p", card, "b")).toEqual(
+      jsx("p", { title: "Hi", children: "b" }, "a"),
+    );
+    expect(createElement("br", null)).toEqual(jsx("br", {}));
+    expect(flatten(createElement("p", {}, "a", <b>b</b>))).toEqual([
+      { tag: "p", children: ["a", { tag: "b", children: ["b"] }] },
     ]);
   });
 

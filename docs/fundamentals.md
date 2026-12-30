@@ -204,7 +204,7 @@ Since we're using JSX from here on, rename your file to `video.tsx`. The `.tsx` 
 Add these imports and generate a title card before the composition. A canvas has no fonts but the ones you give it, so that it draws the same on every machine. The first one is for text that doesn't name a `fontFamily`:
 
 ```typescript
-import { createCanvas, loadFonts, renderElement } from "@effing/canvas";
+import { createCanvas, loadFonts, renderJsx } from "@effing/canvas";
 
 const width = 1080;
 const height = 1920;
@@ -226,7 +226,7 @@ const fonts = await loadFonts([
 const titleCanvas = createCanvas(width, height, { fonts });
 const titleCtx = titleCanvas.getContext("2d");
 
-await renderElement(
+await renderJsx(
   titleCtx,
   <div
     style={{
@@ -306,7 +306,7 @@ Each segment can have multiple layers, drawn bottom to top. Let's put that to us
 const badgeCanvas = createCanvas(width, height, { fonts });
 const badgeCtx = badgeCanvas.getContext("2d");
 
-await renderElement(
+await renderJsx(
   badgeCtx,
   <div
     style={{
@@ -399,7 +399,7 @@ async function* generateFrames(width: number, height: number) {
     const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
 
-    await renderElement(
+    await renderJsx(
       ctx,
       <div
         style={{

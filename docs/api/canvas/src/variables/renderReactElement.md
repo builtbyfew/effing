@@ -30,5 +30,5 @@ Defined in: [canvas/src/jsx/render.ts:49](https://github.com/builtbyfew/effing/b
 
 ## Deprecated
 
-It is called `renderElement` now, as it doesn't need React. This
+It is called `renderJsx` now, as it doesn't need React. This
 one takes React's `ReactNode` too, which can be a promise: that is an error.

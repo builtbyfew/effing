@@ -57,7 +57,8 @@
 ## Functions
 
 - [createCanvas](functions/createCanvas.md)
+- [createElement](functions/createElement.md)
 - [findLargestUsableFontSize](functions/findLargestUsableFontSize.md)
 - [loadFonts](functions/loadFonts.md)
 - [loadImage](functions/loadImage.md)
-- [renderElement](functions/renderElement.md)
+- [renderJsx](functions/renderJsx.md)

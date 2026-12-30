@@ -8,4 +8,4 @@ TypeScript then knows what the canvas draws. A style that it doesn't have, such 
 
 `react` is no longer a peer dependency. Projects that have React's JSX can keep it: its elements are drawn as before.
 
-`renderReactElement` is called `renderElement` now. The old name still works, but is deprecated.
+`renderReactElement` is called `renderJsx` now. The old name still works, but is deprecated.

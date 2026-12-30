@@ -33,12 +33,13 @@ const canvas = createCanvas(width, height);
 await renderReactElement(ctx, <Card />, { fonts: [font] });
 
 // After
-import { loadFonts } from "@effing/canvas";
+import { loadFonts, renderJsx } from "@effing/canvas";
 const fonts = await loadFonts([{ family: "Inter", src: url, weight: 700 }]);
 const canvas = createCanvas(width, height, { fonts });
-await renderReactElement(ctx, <Card />);
+await renderJsx(ctx, <Card />);
 ```
 
+- `renderReactElement` is called `renderJsx` since 0.53. The old name still works.
 - `name` is now `family`, and `data` is `src`: a URL, a path or bytes.
 - Leave out `weight` and `style` to go by the file. A variable font then has all of its weights.
 - Load fonts once, outside of the frames of an annie, and give the same ones to every canvas.

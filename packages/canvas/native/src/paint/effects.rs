@@ -9,8 +9,7 @@ use takumi_core::{
 
 use super::{
     Painter,
-    bounds::inside,
-    shapes::{blend_mode, color, matrix},
+    shapes::{blend_mode, color},
 };
 use crate::{
     fonts::Fonts,
@@ -19,14 +18,16 @@ use crate::{
 };
 
 impl<'a> Painter<'a, '_> {
-    /// Starts the layer of a box, whose steps are the first of `steps`.
+    /// Starts the layer of a box, whose steps are the first of `steps`. A layer is a pixel larger
+    /// than what is on it, for smooth edges.
     pub(super) fn begin_group(&mut self, node: usize, steps: &[PaintStep]) {
-        let content = self.bounds(steps);
+        let page = &Matrix::IDENTITY;
         self.canvas.save();
 
         let Some(effects) = self.effects(node) else {
             self.canvas.set_matrix(&self.origin);
-            self.canvas.begin_layer(&Layer { bounds: content, ..Layer::default() });
+            let bounds = self.bounds(&mut steps.iter(), page).outset(1.0);
+            self.canvas.begin_layer(&Layer { bounds, ..Layer::default() });
             return;
         };
         self.enter(node);
@@ -36,18 +37,18 @@ impl<'a> Painter<'a, '_> {
         }
 
         let mut layer = Layer {
-            bounds: content,
             opacity: effects.opacity,
             blend: blend_mode(&effects.blend_mode),
             filter: filter(&effects.filters, SharedPtr::null()),
             ..Layer::default()
         };
         if let Some(clip) = &effects.backdrop_clip {
-            self.begin_backdrop(effects, &clip.into(), &self.group_bounds(node, &content));
+            let bounds = self.group_bounds(node, &mut steps.iter(), page).outset(1.0);
+            self.begin_backdrop(effects, &clip.into(), &bounds);
             layer.opacity = 1.0;
         } else if has_outer_layer(effects) {
             let Layer { opacity, blend, .. } = layer;
-            let bounds = self.group_bounds(node, &content);
+            let bounds = self.group_bounds(node, &mut steps.iter(), page).outset(1.0);
             self.canvas.set_matrix(&self.origin);
             self.canvas.begin_layer(&Layer { bounds, opacity, blend, ..Layer::default() });
             (layer.opacity, layer.blend) = (1.0, BlendMode::SrcOver);
@@ -55,10 +56,12 @@ impl<'a> Painter<'a, '_> {
 
         if effects.filters.is_empty() {
             self.canvas.set_matrix(&self.origin);
+            layer.bounds = self.bounds(&mut steps.iter(), page).outset(1.0);
         } else {
             // A filter goes by the space of the box: it turns and grows along.
             self.enter(node);
-            layer.bounds = inside(&matrix(&self.node(node).transform), &content);
+            let bounds = self.bounds_on(node, &mut steps.iter());
+            layer.bounds = bounds.outset(1.0 / self.canvas.matrix().magnification(bounds.center()));
         }
         self.canvas.begin_layer(&layer);
     }

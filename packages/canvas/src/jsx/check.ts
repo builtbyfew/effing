@@ -5,9 +5,10 @@ import type { CanvasRenderingContext2D } from "../context.ts";
 
 /**
  * Where `effing render` listens to how texts are placed, and to which
- * characters no font has: functions on `globalThis` that give the listener of
- * what is being rendered, if anything is. Only `@effing/dev` knows of them. The
- * symbols are global ones, so that every copy of this package finds them.
+ * characters no font has, or none that is loaded: functions on `globalThis`
+ * that give the listener of what is being rendered, if anything is. Only
+ * `@effing/dev` knows of them. The symbols are global ones, so that every copy
+ * of this package finds them.
  */
 const TEXTS = Symbol.for("effing.canvas.check");
 const MISSING = Symbol.for("effing.canvas.missing");
@@ -15,7 +16,12 @@ const MISSING = Symbol.for("effing.canvas.missing");
 interface Listeners {
   [TEXTS]?: () => ((texts: CheckedText[], canvas: Canvas) => void) | undefined;
   [MISSING]?: () =>
-    ((characters: string[], canvas: Canvas) => void) | undefined;
+    | ((
+        characters: string[],
+        canvas: Pick<Canvas, "fonts">,
+        why?: "unloaded",
+      ) => void)
+    | undefined;
 }
 
 /** Tells who listens, if anyone does, how the texts of a scene will be drawn. */
@@ -30,4 +36,15 @@ export function reportMissing(canvas: Canvas, find: () => string[]): void {
   if (!listen) return;
   const characters = find();
   if (characters.length > 0) listen(characters, canvas);
+}
+
+/** The same for those that a font has which wasn't loaded in time. */
+export function reportUnloaded(
+  canvas: Pick<Canvas, "fonts">,
+  find: () => string[],
+): void {
+  const listen = (globalThis as Listeners)[MISSING]?.();
+  if (!listen) return;
+  const characters = find();
+  if (characters.length > 0) listen(characters, canvas, "unloaded");
 }

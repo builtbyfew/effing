@@ -277,6 +277,9 @@ export default function EffiePreviewPage() {
 
   const handleVideoPlay = () => dispatch({ type: "play" });
 
+  const handleVideoError = (error: string) =>
+    dispatch({ type: "error", error });
+
   const handleFullyBuffered = (blob: Blob) => {
     if (prevDownloadUrlRef.current) {
       URL.revokeObjectURL(prevDownloadUrlRef.current);
@@ -465,6 +468,7 @@ export default function EffiePreviewPage() {
             video={videoUrl}
             onPlay={handleVideoPlay}
             onFullyBuffered={handleFullyBuffered}
+            onError={handleVideoError}
             style={{
               border: "1px solid var(--color-coal-light-5)",
               backgroundColor: "var(--color-coal-light-6)",

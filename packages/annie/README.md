@@ -67,8 +67,10 @@ It compares the frames themselves, so there's no need to work out when a move co
 
 ## Quick Start
 
-```typescript
-import { annieStream, annieBuffer } from "@effing/annie";
+This draws the frames with `@effing/canvas` and `@effing/tween`, so install those too. It has JSX, so it goes in a `.tsx` file, and `tsconfig.json` needs `"jsx": "react-jsx"` and `"jsxImportSource": "@effing/canvas"` in its `compilerOptions`.
+
+```tsx
+import { annieStream } from "@effing/annie";
 import { createCanvas, loadFonts } from "@effing/canvas";
 import { tween, easeOutQuad } from "@effing/tween";
 
@@ -81,27 +83,31 @@ async function* generateFrames() {
     const canvas = createCanvas(1080, 1920, { fonts });
     const ctx = canvas.getContext("2d");
     await ctx.renderJsx(
-      <div style={{
-        width: 1080,
-        height: 1920,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: 72,
-        transform: `scale(${scale})`
-      }}>
+      <div
+        style={{
+          width: 1080,
+          height: 1920,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 72,
+          transform: `scale(${scale})`,
+        }}
+      >
         Hello World!
-      </div>
+      </div>,
     );
     return canvas.encode("png");
   });
 }
 
-// Stream response
-const stream = annieStream(generateFrames(), { signal: request.signal });
-return new Response(stream, {
-  headers: { "Content-Type": "application/x-tar" }
-});
+// Stream it as the response to a request
+export function handleRequest(request: Request) {
+  const stream = annieStream(generateFrames(), { signal: request.signal });
+  return new Response(stream, {
+    headers: { "Content-Type": "application/x-tar" },
+  });
+}
 ```
 
 ## API Overview

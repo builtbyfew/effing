@@ -14,7 +14,9 @@ npm install @effing/tween
 
 ## Quick Start
 
-```typescript
+This draws the frames with `@effing/canvas`, so install that too. It has JSX, so it goes in a `.tsx` file, and `tsconfig.json` needs `"jsx": "react-jsx"` and `"jsxImportSource": "@effing/canvas"` in its `compilerOptions`.
+
+```tsx
 import { tween, easeOutQuad } from "@effing/tween";
 import { createCanvas, loadFonts } from "@effing/canvas";
 
@@ -32,17 +34,19 @@ async function* generateFrames() {
     const canvas = createCanvas(1080, 1920, { fonts });
     const ctx = canvas.getContext("2d");
     await ctx.renderJsx(
-      <div style={{
-        height: 1920,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: 72,
-        transform: `scale(${scale})`,
-        opacity
-      }}>
+      <div
+        style={{
+          height: 1920,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 72,
+          transform: `scale(${scale})`,
+          opacity,
+        }}
+      >
         Animated!
-      </div>
+      </div>,
     );
     return canvas.encode("png");
   });
@@ -72,7 +76,7 @@ Frames are processed concurrently (defaulting to CPU count, up to 8) but yielded
 
 ### Easing Functions
 
-Transform linear progress into curved motion. All easing functions take a value in `[0, 1]` and return a value in `[0, 1]`:
+Transform linear progress into curved motion. All easing functions take a value in `[0, 1]` and return one in `[0, 1]`, except that the Back and Elastic ones go a bit past that on the way:
 
 ```typescript
 import { easeOutQuad, easeInOutCubic } from "@effing/tween";

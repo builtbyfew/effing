@@ -470,6 +470,55 @@ describe("JSX", () => {
     expect(await draw(far)).toEqual(await draw(new DOMMatrix().scale(0.5)));
   });
 
+  it.each([
+    ["", {}],
+    [
+      " and all is filtered",
+      { transform: "rotate(5deg)", filter: "blur(0.01px)" },
+    ],
+  ])(
+    "leaves no seam in a box that others in its space cut%s",
+    async (_, style) => {
+      const box = { position: "absolute", width: 80, height: 80 } as const;
+      const cutters = [
+        "rotate3d(1, 4, 0, 60deg)",
+        "rotate3d(3, 1, 0, 50deg)",
+        "rotate3d(-2, 1, 0, 40deg)",
+        "rotate3d(1, 1, 0, 70deg)",
+      ];
+      const draw = async (cutters: string[]) => {
+        const ctx = newContext();
+        await ctx.renderJsx(
+          <div style={style}>
+            <div style={{ transformStyle: "preserve-3d", height: 100 }}>
+              {cutters.map((transform) => (
+                <div key={transform} style={{ ...box, transform }}>
+                  <div
+                    style={{ height: 80, background: "rgba(0, 0, 0, 0.002)" }}
+                  />
+                </div>
+              ))}
+              <div
+                style={{
+                  ...box,
+                  background: "rgba(255, 0, 0, 0.5)",
+                  transform: "translateZ(0)",
+                }}
+              />
+            </div>
+          </div>,
+        );
+        return ctx.getImageData(12, 12, 60, 60).data;
+      };
+      const whole = await draw([]);
+      const cut = await draw(cutters);
+      // The others can be seen a little.
+      expect(
+        Math.max(...cut.map((it, i) => Math.abs(it - whole[i]!))),
+      ).toBeLessThan(9);
+    },
+  );
+
   it("draws an empty box for an emoji when it may not be a picture", async () => {
     const fetchEmoji = vi.fn();
     vi.stubGlobal("fetch", fetchEmoji);
@@ -845,49 +894,55 @@ describe("encode, given what it can't do", () => {
   });
 });
 
-describe("findLargestUsableFontSize", () => {
-  const box = { text: "A house by the sea", maxWidth: 300, maxHeight: 100 };
+describe("fonts.fitText", () => {
+  const text = "A house by the sea";
+  const box = { maxWidth: 300, maxHeight: 100 };
 
   it("fits text over several lines, or on one", async () => {
-    const wrapped = findLargestUsableFontSize({ ...box, fonts });
+    const wrapped = fonts.fitText(text, box);
     const style = { whiteSpace: "nowrap" };
-    const single = findLargestUsableFontSize({ ...box, fonts, style });
+    const single = fonts.fitText(text, { ...box, style });
     expect(wrapped).toBeGreaterThan(single);
 
     const ctx = newContext();
     ctx.font = `${single}px "${SANS}"`;
-    expect(ctx.measureText(box.text).width).toBeLessThanOrEqual(300);
+    expect(ctx.measureText(text).width).toBeLessThanOrEqual(300);
     ctx.font = `${single + 1}px "${SANS}"`;
-    expect(ctx.measureText(box.text).width).toBeGreaterThan(300);
+    expect(ctx.measureText(text).width).toBeGreaterThan(300);
   });
 
   it("counts an emoji that no font has as the picture it will be", () => {
     const sizeOf = (text: string) => {
       const style = { whiteSpace: "nowrap" };
-      return findLargestUsableFontSize({ ...box, text, fonts, style });
+      return fonts.fitText(text, { ...box, style });
     };
     expect(sizeOf("By the sea 🌊")).toBeLessThan(sizeOf("By the sea"));
   });
 
   it("stays between the sizes it is given", () => {
-    const small = { ...box, fonts, maxWidth: 5, minFontSize: 8 };
-    expect(findLargestUsableFontSize(small)).toBe(8);
-    const none = { ...box, fonts, minFontSize: NaN };
-    expect(() => findLargestUsableFontSize(none)).toThrow("NaN");
-    const between = { ...box, fonts, minFontSize: 8.2, maxFontSize: 8.8 };
-    expect(() => findLargestUsableFontSize(between)).toThrow("8.2 to 8.8");
-    const endless = { ...box, fonts, maxFontSize: Infinity };
-    expect(() => findLargestUsableFontSize(endless)).toThrow("Infinity");
-    const large = { ...box, fonts, maxFontSize: 12.5 };
-    expect(findLargestUsableFontSize(large)).toBe(12);
+    const small = { ...box, maxWidth: 5, minFontSize: 8 };
+    expect(fonts.fitText(text, small)).toBe(8);
+    const none = { ...box, minFontSize: NaN };
+    expect(() => fonts.fitText(text, none)).toThrow("NaN");
+    const between = { ...box, minFontSize: 8.2, maxFontSize: 8.8 };
+    expect(() => fonts.fitText(text, between)).toThrow("8.2 to 8.8");
+    const endless = { ...box, maxFontSize: Infinity };
+    expect(() => fonts.fitText(text, endless)).toThrow("Infinity");
+    const large = { ...box, maxFontSize: 12.5 };
+    expect(fonts.fitText(text, large)).toBe(12);
   });
 
   it("fails on a missing font, also with one size", () => {
-    const one = { ...box, fonts, minFontSize: 24, maxFontSize: 24 };
-    expect(findLargestUsableFontSize(one)).toBe(24);
+    const one = { ...box, minFontSize: 24, maxFontSize: 24 };
+    expect(fonts.fitText(text, one)).toBe(24);
     const style = { fontFamily: "Helvetica" };
-    expect(() => findLargestUsableFontSize({ ...one, style })).toThrow(
-      "Helvetica",
+    expect(() => fonts.fitText(text, { ...one, style })).toThrow("Helvetica");
+  });
+
+  it("is what findLargestUsableFontSize still gives", () => {
+    const options = { ...box, style: { whiteSpace: "nowrap" } };
+    expect(findLargestUsableFontSize({ text, fonts, ...options })).toBe(
+      fonts.fitText(text, options),
     );
   });
 });

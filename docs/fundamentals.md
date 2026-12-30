@@ -17,7 +17,7 @@ npm install @effing/effie @effing/ffs @effing/canvas @effing/annie @effing/tween
 npm install -D tsx @types/node
 ```
 
-We'll use `tsx` to run our TypeScript files. Files that contain JSX use the `.tsx` extension, and need a `tsconfig.json` with the `jsx` setting below. The rest is for your editor (autocomplete, type checking):
+We'll use `tsx` to run our TypeScript files. Files that contain JSX use the `.tsx` extension, and need a `tsconfig.json` with the `jsx` and `jsxImportSource` settings below. The rest is for your editor (autocomplete, type checking):
 
 ```json
 {
@@ -195,7 +195,7 @@ Audio supports `volume`, `fadeIn`, `fadeOut`, and `seek` for fine-grained contro
 
 ## 2. Generating Images with Canvas
 
-So far we've used external image URLs. But what if you want to generate images programmatically — say, a title card with custom text and styling? That's what `@effing/canvas` is for. It provides a server-side canvas that, in addition to the standard canvas API, draws JSX with inline CSS the way Chrome does: flexbox and grid, gradients, shadows, emoji, and more.
+So far we've used external image URLs. But what if you want to generate images programmatically — say, a title card with custom text and styling? That's what `@effing/canvas` is for. It provides a server-side canvas that, in addition to the standard canvas API, draws JSX with inline CSS the way Chrome does: flexbox and grid, gradients, shadows, 3D transforms, emoji, and more.
 
 Since we're using JSX from here on, rename your file to `video.tsx`. The `.tsx` extension tells `tsx` to handle JSX syntax.
 

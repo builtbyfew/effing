@@ -10,7 +10,7 @@ const templateDir = path.resolve(root, "template");
 const workspaceYamlPath = path.resolve(root, "../../pnpm-workspace.yaml");
 
 // Files/folders to completely exclude from template
-const EXCLUDE = new Set(["node_modules", "build", ".react-router", ".env"]);
+const EXCLUDE = new Set(["node_modules", "dist", ".env"]);
 
 /**
  * Parse the catalog section from pnpm-workspace.yaml

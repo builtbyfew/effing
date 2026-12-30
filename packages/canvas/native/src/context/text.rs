@@ -60,7 +60,7 @@ impl Context {
         self.draw_text(&text, [x, y], max_width, paint)
     }
 
-    /// An emoji that no font has counts as the picture that `renderReactElement` draws for it, and
+    /// An emoji that no font has counts as the picture that `ctx.renderJsx` draws for it, and
     /// `fillText` draws a box as wide.
     #[napi]
     pub fn measure_text(&self, text: String) -> Result<TextMetrics> {
@@ -173,6 +173,12 @@ impl Context {
 #[napi]
 pub fn missing_in_text(context: &Context, text: String) -> Result<Vec<String>> {
     Ok(context.fonts.line(&text, &context.state().text)?.missing.clone())
+}
+
+/// The characters of a text whose font isn't loaded.
+#[napi]
+pub fn unloaded_in_text(context: &Context, text: String) -> Result<Vec<String>> {
+    Ok(context.fonts.line(&text, &context.state().text)?.unloaded.clone())
 }
 
 impl Context {

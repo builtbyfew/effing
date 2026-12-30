@@ -156,6 +156,8 @@ pub struct Line {
     pub font: FontHeights,
     /// The characters that no font has.
     pub missing: Vec<String>,
+    /// Those whose font isn't loaded.
+    pub unloaded: Vec<String>,
 }
 
 /// As much of a line as is drawn in one way. The fonts of a text take turns, and what a font has in
@@ -195,12 +197,22 @@ impl Line {
 
         let font = FontHeights::of(&styled);
         let tree = paint_render_tree(styled, viewport).map_err(error)?;
-        Ok(Self::read(&tree, font, needed.missing()))
+        let mut line = Self::read(&tree, font);
+        line.missing = needed.missing();
+        line.unloaded = needed.unloaded();
+        Ok(line)
     }
 
     /// Reads the one text of a document. There is none when it is empty, or its font size is 0.
-    fn read(tree: &PaintTree, font: FontHeights, missing: Vec<String>) -> Self {
-        let mut line = Self { parts: Vec::new(), ink: Rect::NOTHING, width: 0.0, font, missing };
+    fn read(tree: &PaintTree, font: FontHeights) -> Self {
+        let mut line = Self {
+            parts: Vec::new(),
+            ink: Rect::NOTHING,
+            width: 0.0,
+            font,
+            missing: Vec::new(),
+            unloaded: Vec::new(),
+        };
         let nodes = tree.document.nodes.iter().enumerate();
         let text = nodes.into_iter().find_map(|(i, node)| match &node.kind {
             NodeKind::Text { runs, .. } => Some((i, node, runs, runs.first()?)),
@@ -299,5 +311,9 @@ impl Lines {
         }
         lines.insert(key, line.clone());
         Ok(line)
+    }
+
+    pub fn clear(&self) {
+        self.0.borrow_mut().clear();
     }
 }

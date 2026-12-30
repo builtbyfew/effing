@@ -1,0 +1,99 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Wed, 30 Dec 2026 09:30:00 +0000
+Subject: [PATCH] Lay out a text the same whichever fonts were loaded before it
+
+
+diff --git a/takumi-core/src/fonts/font_cache.rs b/takumi-core/src/fonts/font_cache.rs
+index fa53eef..dfaa8c1 100644
+--- a/takumi-core/src/fonts/font_cache.rs
++++ b/takumi-core/src/fonts/font_cache.rs
+@@ -79,8 +79,11 @@ impl FontCache {
+     }
+   }
+ 
+-  /// Blink's `GetLastResortFallbackFont`.
++  /// Blink's `GetLastResortFallbackFont`: the first with a space, as CSS has it of the font that
++  /// metrics come from, so that a face for a part of Unicode isn't it as soon as it is loaded.
+   pub(crate) fn last_resort_fallback_font(&self) -> Option<Rc<SimpleFontData>> {
+-    self.loaded_fonts().next().cloned()
++    self
++      .fallback_font_for_character(' ', FontFallbackPriority::Text)
++      .or_else(|| self.loaded_fonts().next().cloned())
+   }
+ }
+diff --git a/takumi-core/src/fonts/simple_font_data.rs b/takumi-core/src/fonts/simple_font_data.rs
+index 13e118c..fdb5fec 100644
+--- a/takumi-core/src/fonts/simple_font_data.rs
++++ b/takumi-core/src/fonts/simple_font_data.rs
+@@ -245,11 +245,12 @@ impl SimpleFontData {
+   }
+ 
+   /// Whether shaping draws `ch` with the face, for which it also takes a character apart: ṃ is an m
+-  /// and a dot where the face has no ṃ.
++  /// and a dot where the face has no ṃ. A space that the face lacks is made of its ordinary one.
+   pub(crate) fn draws(&self, ch: char) -> bool {
+     let draws = |part| char::from_u32(part).is_some_and(|part| self.draws(part));
+ 
+     self.has_glyph(ch)
++      || (ch.is_whitespace() && self.has_glyph(' '))
+       || decompose(ch.into()).is_some_and(|parts| match parts {
+         Decomposed::Singleton(one) => draws(one),
+         Decomposed::Pair(letter, accent) => draws(letter) && draws(accent),
+diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
+index ac61369..11df7f6 100644
+--- a/takumi-core/src/layout/needs.rs
++++ b/takumi-core/src/layout/needs.rs
+@@ -52,6 +52,8 @@ pub struct RenderNeeds {
+   pub loaded_font_files: BTreeSet<String>,
+   /// The characters no face font fallback reaches draws, the last resort included, each once in document order.
+   pub missing_characters: Vec<char>,
++  /// The characters that wait for one of `faces`, each once in document order.
++  pub pending_characters: Vec<char>,
+   /// The graphemes of inline text that hold a missing character, or that ask for an emoji by U+FE0F
+   /// where no face has one in color, each once in document order, for a host to load a font or, with
+   /// [`grapheme_images`](crate::context::RenderContextInit), an image for.
+@@ -71,6 +73,12 @@ impl Extend<RenderNeeds> for RenderNeeds {
+       self.font_files.extend(read.font_files);
+       self.loaded_font_files.extend(read.loaded_font_files);
+ 
++      for character in read.pending_characters {
++        if !self.pending_characters.contains(&character) {
++          self.pending_characters.push(character);
++        }
++      }
++
+       for character in read.missing_characters {
+         if !self.missing_characters.contains(&character) {
+           self.missing_characters.push(character);
+@@ -463,6 +471,16 @@ impl NeedsCollector {
+     if let Some(id) = list.primary_face() {
+       self.files.insert_loaded(&mut self.needs, id);
+     }
++    // How high a line is goes by the font that has the space, whether the text has one or not.
++    reach(
++      &mut self.needs,
++      &mut self.files,
++      &mut self.missing,
++      walked,
++      list,
++      ' ',
++      FontFallbackPriority::Text,
++    );
+ 
+     while let Some((end, priority)) = symbols.consume() {
+       let mut characters = text[start..end].chars().peekable();
+@@ -532,6 +550,13 @@ fn reach(
+   match list.face_for_character(character, priority) {
+     Some(ReachedFace::Pending(PendingSource::Listed(id))) => {
+       needs.faces.insert(id);
++      // Tabs and line breaks are the same in every face, other spaces aren't.
++      if !matches!(character, '\t' | '\n')
++        && !treat_as_zero_width_space(character)
++        && !needs.pending_characters.contains(&character)
++      {
++        needs.pending_characters.push(character);
++      }
+     }
+     #[cfg(feature = "font-face")]
+     Some(ReachedFace::Pending(PendingSource::Url(url))) => {

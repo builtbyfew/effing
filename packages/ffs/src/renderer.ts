@@ -1,6 +1,7 @@
 import { Readable } from "stream";
 import { createReadStream } from "fs";
 import { processMotion } from "./motion";
+import { RollGroupsTransform } from "./mp4";
 import { processEffects } from "./effect";
 import type { FFmpegInput, FFmpegInputInfo } from "./ffmpeg";
 import { FFmpegCommand, FFmpegRunner } from "./ffmpeg";
@@ -476,8 +477,15 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       "23",
       "-c:a",
       "aac",
+      // Fragmented, as the output is a pipe. delay_moov writes the header
+      // along with the first fragment, once FFmpeg knows when each stream
+      // starts. With empty_moov the header goes out before that, so it can't
+      // say that the AAC stream starts with a priming packet: the audio then
+      // has a gap after that packet, and players that close it (Chrome does)
+      // play the sound that much early (45 ms at 30 fps).
+      // default_base_moof and skip_trailer are for RollGroupsTransform.
       "-movflags",
-      "frag_keyframe+empty_moov+default_base_moof",
+      "frag_keyframe+delay_moov+default_base_moof+skip_trailer",
       "-f",
       "mp4",
       outputFilename,
@@ -1205,7 +1213,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
 
     let ownHttpProxy: HttpProxy | undefined;
     const done = () => {
-      // A consumer may destroy the output while FFmpeg still runs, and then
+      // A consumer may destroy the video while FFmpeg still runs, and then
       // nothing reads its stdout any more, so stop it here too.
       ffmpegRunner.close();
       this.ffmpegRunners.delete(ffmpegRunner);
@@ -1232,9 +1240,14 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         urlTransformer,
       );
       // The output closes once FFmpeg has exited, the render failed or the
-      // consumer destroyed it.
+      // consumer destroyed the video.
       output.once("close", done);
-      return output;
+      // Not pipeline(): it would hide a failure from a consumer that doesn't
+      // listen for errors, whose video would then never end.
+      const video = output.pipe(new RollGroupsTransform());
+      output.once("error", (err) => video.destroy(err));
+      video.once("close", () => output.destroy());
+      return video;
     } catch (err) {
       done();
       throw err;

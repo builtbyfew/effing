@@ -1,5 +1,18 @@
 # @effing/effie-preview
 
+## 0.53.0
+
+### Minor Changes
+
+- cc91619: Show why a render failed in the effie preview, instead of "Rendering..." forever
+
+  `EffieVideoPreview` and `EffieCoverPreview` call the new `onError` with a message when their video can't be loaded or breaks off, and `useVideoStream` returns that message as `error`.
+
+### Patch Changes
+
+- @effing/effie@0.53.0
+- @effing/annie-player@0.53.0
+
 ## 0.52.2
 
 ### Patch Changes

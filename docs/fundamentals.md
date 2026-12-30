@@ -13,8 +13,8 @@ We do everything from scratch here so you can fully understand the fundamentals.
 ```bash
 npm init -y
 npm pkg set type=module
-npm install @effing/effie @effing/ffs @effing/canvas @effing/annie @effing/tween react
-npm install -D tsx @types/node @types/react
+npm install @effing/effie @effing/ffs @effing/canvas @effing/annie @effing/tween
+npm install -D tsx @types/node
 ```
 
 We'll use `tsx` to run our TypeScript files. Files that contain JSX use the `.tsx` extension, and need a `tsconfig.json` with the `jsx` setting below. The rest is for your editor (autocomplete, type checking):
@@ -23,6 +23,7 @@ We'll use `tsx` to run our TypeScript files. Files that contain JSX use the `.ts
 {
   "compilerOptions": {
     "jsx": "react-jsx",
+    "jsxImportSource": "@effing/canvas",
     "module": "nodenext",
     "types": ["node"]
   }
@@ -203,7 +204,7 @@ Since we're using JSX from here on, rename your file to `video.tsx`. The `.tsx` 
 Add these imports and generate a title card before the composition. A canvas has no fonts but the ones you give it, so that it draws the same on every machine. The first one is for text that doesn't name a `fontFamily`:
 
 ```typescript
-import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadFonts } from "@effing/canvas";
 
 const width = 1080;
 const height = 1920;
@@ -225,8 +226,7 @@ const fonts = await loadFonts([
 const titleCanvas = createCanvas(width, height, { fonts });
 const titleCtx = titleCanvas.getContext("2d");
 
-await renderReactElement(
-  titleCtx,
+await titleCtx.renderJsx(
   <div
     style={{
       width,
@@ -305,8 +305,7 @@ Each segment can have multiple layers, drawn bottom to top. Let's put that to us
 const badgeCanvas = createCanvas(width, height, { fonts });
 const badgeCtx = badgeCanvas.getContext("2d");
 
-await renderReactElement(
-  badgeCtx,
+await badgeCtx.renderJsx(
   <div
     style={{
       width,
@@ -398,8 +397,7 @@ async function* generateFrames(width: number, height: number) {
     const canvas = createCanvas(width, height, { fonts });
     const ctx = canvas.getContext("2d");
 
-    await renderReactElement(
-      ctx,
+    await ctx.renderJsx(
       <div
         style={{
           width,

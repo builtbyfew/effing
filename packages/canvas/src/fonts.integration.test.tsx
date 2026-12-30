@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ARABIC,
@@ -15,9 +14,8 @@ import {
   findLargestUsableFontSize,
   loadFonts,
   loadImage,
-  renderReactElement,
 } from "./index.ts";
-import type { FontSource, Fonts } from "./index.ts";
+import type { CSSProperties, FontSource, Fonts } from "./index.ts";
 
 const MISSING = Symbol.for("effing.canvas.missing");
 const listeners = globalThis as Record<symbol, unknown>;
@@ -58,10 +56,8 @@ const japanese = source(JAPANESE, "U+3000-9FFF");
 
 async function draw(fonts: Fonts, text: string, style: CSSProperties = {}) {
   const canvas = createCanvas(300, 100, { fonts });
-  await renderReactElement(
-    canvas.getContext("2d"),
-    <div style={{ fontSize: 30, ...style }}>{text}</div>,
-  );
+  const ctx = canvas.getContext("2d");
+  await ctx.renderJsx(<div style={{ fontSize: 30, ...style }}>{text}</div>);
   return canvas.encode("qoi");
 }
 

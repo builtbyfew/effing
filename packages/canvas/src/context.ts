@@ -9,7 +9,10 @@ import type {
 } from "@effing/canvas-native";
 import { Canvas } from "./canvas.ts";
 import { ImageData, partOf } from "./image-data.ts";
-import { reportMissing, reportUnloaded } from "./jsx/check.ts";
+import { reportMissing, reportTexts, reportUnloaded } from "./jsx/check.ts";
+import type { RenderOptions } from "./jsx/render.ts";
+import { layOut } from "./jsx/scene.ts";
+import type { JSXNode } from "./jsx/types.ts";
 import { DOMMatrix } from "./matrix.ts";
 import { checkSize, wholePixels } from "./size.ts";
 
@@ -117,8 +120,8 @@ export class CanvasRenderingContext2D extends Context {
   }
 
   /**
-   * An emoji that no font has counts as the picture that `renderReactElement`
-   * draws for it, and `fillText` draws a box as wide.
+   * An emoji that no font has counts as the picture that `renderJsx` draws for
+   * it, and `fillText` draws a box as wide.
    */
   override measureText(text: string): TextMetrics {
     reportUnloaded(this.canvas, () => native.unloadedInText(this, text));
@@ -128,6 +131,40 @@ export class CanvasRenderingContext2D extends Context {
   #report(text: string): void {
     reportMissing(this.canvas, () => native.missingInText(this, text));
     reportUnloaded(this.canvas, () => native.unloadedInText(this, text));
+  }
+
+  /**
+   * Draws JSX, laid out and painted as Chrome does.
+   *
+   * Await it before you go on with `ctx`, unlike the other methods: it may have
+   * images to load, and it draws when it has them all. What is drawn or set on
+   * `ctx` in the meantime comes first.
+   *
+   * It starts at the origin of `ctx`, and goes under everything that is set
+   * there: its matrix, which can turn it in 3D, clip, alpha, filter and shadow.
+   * Nothing is drawn when something in it can't be: a style that doesn't exist,
+   * a font that isn't there, an image that doesn't load. A character that no
+   * font has is drawn as an empty box, which `effing render` reports.
+   *
+   * @example
+   * ```tsx
+   * const canvas = createCanvas(1080, 1080, { fonts });
+   * const ctx = canvas.getContext("2d");
+   * await ctx.renderJsx(<Card />);
+   * const png = await canvas.encode("png");
+   * ```
+   */
+  async renderJsx(
+    element: JSXNode,
+    options: RenderOptions = {},
+  ): Promise<void> {
+    const { canvas } = this;
+    const { width = canvas.width, height = canvas.height } = options;
+    const size = { width, height };
+    const scene = await layOut(element, canvas.fonts, { ...options, ...size });
+    reportTexts(this, scene);
+    reportMissing(canvas, () => scene.missingCharacters);
+    native.drawScene(this, scene);
   }
 
   drawImage(image: Image | Canvas, x: number, y: number): void;

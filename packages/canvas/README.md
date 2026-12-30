@@ -20,7 +20,7 @@ Coming from 0.51 or earlier? [MIGRATING.md](./MIGRATING.md) says what to change,
 
 ```tsx
 import { writeFile } from "node:fs/promises";
-import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadFonts } from "@effing/canvas";
 
 const fonts = await loadFonts([
   { family: "Inter", src: "./fonts/Inter.woff2" },
@@ -32,8 +32,7 @@ const ctx = canvas.getContext("2d");
 
 ctx.fillStyle = "#f4efe6";
 ctx.fillRect(0, 0, 1080, 1080);
-await renderReactElement(
-  ctx,
+await ctx.renderJsx(
   <div style={{ padding: 80, fontFamily: "Inter", fontSize: 72 }}>
     A house by the <em style={{ fontFamily: "Lora" }}>sea</em>
   </div>,
@@ -56,7 +55,7 @@ A canvas has the fonts that it is given and no others, so a picture is the same 
 - `src`, a TTF, OTF, WOFF or WOFF2 file: a URL, a path or bytes. Its letters have to be outlines, so an emoji font made of pictures won't do
 - `weight`, `style` and `unicodeRange`, for which the file itself is asked when they are left out
 
-The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `renderReactElement`: `twemoji` unless it says otherwise, and with `"none"` it is an empty box, as any other character. `ctx.measureText` counts it as that picture, but `ctx.fillText` can't draw it and has a box as wide in its place. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. In JSX it is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
+The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `ctx.renderJsx`: `twemoji` unless it says otherwise, and with `"none"` it is an empty box, as any other character. `ctx.measureText` counts it as that picture, but `ctx.fillText` can't draw it and has a box as wide in its place. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. In JSX it is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
 
 A font with a `unicodeRange` is only fetched once a text has a character in it, as in a browser, so fonts for other scripts cost nothing until there is a text for them. The first font is always fetched. The file can't be asked for what it is before it is there, so without a `weight` or `style` it is a normal one of weight 400.
 
@@ -71,15 +70,32 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`renderReactElement` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `findLargestUsableFontSize` and `ctx.drawImage` with an SVG can't wait, so `await fonts.load(text)` first. Without that they measure and draw such a text in other fonts, mostly as empty boxes, and `effing render` says so.
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `findLargestUsableFontSize` and `ctx.drawImage` with an SVG can't wait, so `await fonts.load(text)` first. Without that they measure and draw such a text in other fonts, mostly as empty boxes, and `effing render` says so.
 
 ## JSX
 
-`renderReactElement(ctx, element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. React itself doesn't run, so there are no hooks, no context and no class components. The styles and their values are checked, but not those inside an `<svg>`, nor its attributes. It lays out in the size of the canvas, or in the `width` and `height` of the options.
+`ctx.renderJsx(element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. The styles and their values are checked, but not those inside an `<svg>`, nor its attributes. It lays out in the size of the canvas, or in the `width` and `height` of the options.
+
+Await it before you go on with `ctx`, unlike the methods of a browser's context. It may have images to load, and only draws when it has them all: what you draw or set on `ctx` in the meantime comes first.
 
 For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
 
 `findLargestUsableFontSize` tells how large a text can be to fit in a box.
+
+The elements are the canvas's own. To have them, say so in `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "@effing/canvas"
+  }
+}
+```
+
+TypeScript then knows what the canvas draws: `writingMode`, `onClick` or a `<video>` is an error in the editor already. A component is a function that gives elements, and `JSXNode` and `CSSProperties` are the types of its children and styles. There are no hooks, no context and no class components.
+
+The elements of React 18 and 19 are drawn as well, so a project that has those can keep them. To switch it, add the line above and import `Fragment`, `JSXNode` (for `ReactNode`), `JSXElement` (for `ReactElement`) and `CSSProperties` from `@effing/canvas` instead of `react`. In a project that also has React for its pages, put `/** @jsxImportSource @effing/canvas */` at the top of the files that draw instead.
 
 ## The 2D context
 
@@ -95,7 +111,7 @@ It is the one of a browser, and in addition:
   ctx.translate(540, 540);
   ctx.transform(matrix.rotate(0, 30));
   ctx.translate(-540, -540);
-  await renderReactElement(ctx, <Card />);
+  await ctx.renderJsx(<Card />);
   ```
 
 - **Motion.** Text is where it is put, also between two pixels, so it moves smoothly.

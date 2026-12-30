@@ -48,7 +48,7 @@ export class Fonts extends FontFiles {
 
   /**
    * Fetches the fonts with a `unicodeRange` that has a character of `text`, in
-   * every weight and style. `renderReactElement` does so by itself for what it
+   * every weight and style. `ctx.renderJsx` does so by itself for what it
    * draws. What can't wait has to have it done before: `fillText`,
    * `measureText`, `findLargestUsableFontSize`, and `drawImage` for an SVG.
    *

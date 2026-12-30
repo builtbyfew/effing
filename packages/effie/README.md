@@ -210,7 +210,7 @@ const video = await film.effieData({
 - **`until`** replaces a segment's `duration`. It's when the segment ends, in seconds from the start of the video. If the next segment has a transition, that's when the transition completes: above, the second segment is fully in on beat 8. The timeline works out the durations, including the overlap of the transitions.
 - **`layers`** can be a function, for layers that depend on when the segment plays, like an animation (`zoomUrl` above) that has to last as long as the segment. It gets the segment's `start` in the video, its `duration` and its `frameCount`, all including the segment's transition. Times inside a layer count from the start of the segment, as always, so subtract `start` from a time in the video.
 
-It returns a promise of a normal `EffieData`. If you make segments outside the call, give them the type `EffieTimelineSegment`, or `EffieTimelineSegment<typeof sources>` if their layers use `#refs`.
+It returns a promise of a normal `EffieData`. If you make segments outside the call, give them the type `EffieTimelineSegment<typeof sources>`, or just `EffieTimelineSegment` if the effie has no `sources`.
 
 | Method            | Returns                                                                          |
 | ----------------- | -------------------------------------------------------------------------------- |

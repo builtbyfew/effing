@@ -1,11 +1,11 @@
 /**
- * End an annie at its last change, by leaving out the copies of a frame at the
- * end. FFS holds an annie's last frame until its layer ends, so an effie looks
- * the same without them.
+ * Trim the tail of an annie: the repeated frames at its end, but not those of a
+ * pause halfway. FFS holds an annie's last frame until its layer ends, so an
+ * effie looks the same without them.
  *
  * Frames are compared by their bytes, as an encoder makes the same bytes from
  * the same pixels. Copies are held back, and follow after all once the picture
- * changes again, so a pause halfway keeps its length.
+ * changes again.
  *
  * @param frames Async iterator yielding PNG, JPEG or QOI frame buffers
  * @returns The frames up to and including the last one that differs from the
@@ -13,10 +13,10 @@
  *
  * @example
  * ```ts
- * yield* untilStill(tween(90, async ({ upper }) => renderFrame(upper)));
+ * yield* trimTail(tween(90, async ({ upper }) => renderFrame(upper)));
  * ```
  */
-export async function* untilStill(
+export async function* trimTail(
   frames: AsyncIterable<Buffer>,
 ): AsyncGenerator<Buffer> {
   let last: Buffer | undefined;

@@ -1,0 +1,40 @@
+[**Effing API Reference**](../../../README.md)
+
+***
+
+[Effing API Reference](../../../README.md) / [annie/src](../README.md) / trimTail
+
+# Function: trimTail()
+
+> **trimTail**(`frames`): `AsyncGenerator`\<`Buffer`\<`ArrayBufferLike`\>\>
+
+Defined in: [annie/src/trim-tail.ts:19](https://github.com/builtbyfew/effing/blob/main/packages/annie/src/trim-tail.ts#L19)
+
+Trim the tail of an annie: the repeated frames at its end, but not those of a
+pause halfway. FFS holds an annie's last frame until its layer ends, so an
+effie looks the same without them.
+
+Frames are compared by their bytes, as an encoder makes the same bytes from
+the same pixels. Copies are held back, and follow after all once the picture
+changes again.
+
+## Parameters
+
+### frames
+
+`AsyncIterable`\<`Buffer`\<`ArrayBufferLike`\>\>
+
+Async iterator yielding PNG, JPEG or QOI frame buffers
+
+## Returns
+
+`AsyncGenerator`\<`Buffer`\<`ArrayBufferLike`\>\>
+
+The frames up to and including the last one that differs from the
+one before it
+
+## Example
+
+```ts
+yield* trimTail(tween(90, async ({ upper }) => renderFrame(upper)));
+```

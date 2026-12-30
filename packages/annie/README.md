@@ -51,15 +51,15 @@ const stream = annieStream(frames);
 
 ### Ending When Nothing Moves
 
-A layer often lasts longer than the move in it. [FFS](../ffs) holds an annie's last frame until its layer ends, so copies of that frame only make the annie larger and slower to render. `untilStill()` leaves them out:
+A layer often lasts longer than the move in it. [FFS](../ffs) holds an annie's last frame until its layer ends, so copies of that frame only make the annie larger and slower to render. `trimTail()` leaves out that tail of repeated frames, and keeps a pause halfway:
 
 ```typescript
-import { untilStill } from "@effing/annie";
+import { trimTail } from "@effing/annie";
 import { tween } from "@effing/tween";
 
 async function* generateFrames() {
   // Up to 90 frames, fewer if the picture comes to rest earlier
-  yield* untilStill(tween(90, async ({ upper }) => renderFrame(upper)));
+  yield* trimTail(tween(90, async ({ upper }) => renderFrame(upper)));
 }
 ```
 
@@ -137,12 +137,12 @@ Collect all frames and return a complete TAR buffer.
 function annieBuffer(frames: AsyncIterable<Buffer>): Promise<Buffer>;
 ```
 
-#### `untilStill(frames)`
+#### `trimTail(frames)`
 
-Yield the frames up to the last one that differs from the one before it. Frames are compared by their bytes. Copies halfway are kept: they go out once the picture changes again.
+Trim the tail of an annie: the repeated frames at its end, but not those of a pause halfway. Frames are compared by their bytes. Copies are held back, and go out after all once the picture changes again.
 
 ```typescript
-function untilStill(frames: AsyncIterable<Buffer>): AsyncGenerator<Buffer>;
+function trimTail(frames: AsyncIterable<Buffer>): AsyncGenerator<Buffer>;
 ```
 
 The copies are still drawn before they're left out. When you know when the last move ends, generate no frames after it. And only leave them out for a renderer that holds the last frame, as FFS does: anywhere else, the animation gets shorter.

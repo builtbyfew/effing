@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { untilStill } from "./until-still";
+import { trimTail } from "./trim-tail";
 
 /** An animation with one frame per character, which says what became of it. */
 function animation(characters: string) {
@@ -25,22 +25,22 @@ test.each([
   ["keeps an animation that moves until its end", "abc", "abc"],
   ["leaves one frame of a still", "aaaa", "a"],
   ["takes an animation without frames", "", ""],
-])("untilStill %s", async (_, characters, expected) => {
+])("trimTail %s", async (_, characters, expected) => {
   let left = "";
-  for await (const frame of untilStill(animation(characters).frames)) {
+  for await (const frame of trimTail(animation(characters).frames)) {
     left += frame.toString();
   }
   expect(left).toBe(expected);
 });
 
-test("untilStill hands a frame on before it asks for the next", async () => {
+test("trimTail hands a frame on before it asks for the next", async () => {
   const { frames, state } = animation("abc");
-  await untilStill(frames).next();
+  await trimTail(frames).next();
   expect(state.drawn).toBe(1);
 });
 
-test("untilStill stops the animation when its reader does", async () => {
+test("trimTail stops the animation when its reader does", async () => {
   const { frames, state } = animation("abc");
-  for await (const _ of untilStill(frames)) break;
+  for await (const _ of trimTail(frames)) break;
   expect(state.stopped).toBe(true);
 });

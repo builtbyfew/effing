@@ -20,4 +20,4 @@
 - [annieFrames](functions/annieFrames.md)
 - [annieStream](functions/annieStream.md)
 - [sniffImageContentType](functions/sniffImageContentType.md)
-- [untilStill](functions/untilStill.md)
+- [trimTail](functions/trimTail.md)

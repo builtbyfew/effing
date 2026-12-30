@@ -211,7 +211,7 @@ describe("reportingFnLoader", () => {
     expect(reports[0]!.findings[0]).toEqual({
       severity: "warning",
       message:
-        "the last 2 frames are copies of the one before them, and can go: FFS holds an annie's last frame until its layer ends. Make fewer frames, or have untilStill of @effing/annie leave the copies out",
+        "the last 2 frames are copies of the one before them, and can go: FFS holds an annie's last frame until its layer ends. Make fewer frames, or have trimTail of @effing/annie leave the copies out",
     });
   });
 

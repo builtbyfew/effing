@@ -249,7 +249,7 @@ function frameSameness() {
             : `the last ${repeats} frames are copies of the one before them`;
         return [
           warning(
-            `${copies}, and can go: FFS holds an annie's last frame until its layer ends`,
+            `${copies}, and can go: FFS holds an annie's last frame until its layer ends. Make fewer frames, or have untilStill of @effing/annie leave the copies out`,
           ),
         ];
       }

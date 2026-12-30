@@ -49,6 +49,22 @@ const archive = await annieBuffer(frames);
 const stream = annieStream(frames);
 ```
 
+### Ending When Nothing Moves
+
+A layer often lasts longer than the move in it. [FFS](../ffs) holds an annie's last frame until its layer ends, so copies of that frame only make the annie larger and slower to render. `untilStill()` leaves them out:
+
+```typescript
+import { untilStill } from "@effing/annie";
+import { tween } from "@effing/tween";
+
+async function* generateFrames() {
+  // Up to 90 frames, fewer if the picture comes to rest earlier
+  yield* untilStill(tween(90, async ({ upper }) => renderFrame(upper)));
+}
+```
+
+It compares the frames themselves, so there's no need to work out when a move comes to rest on the pixel. An annie made of several tweens only needs it around the last one that moves.
+
 ## Quick Start
 
 ```typescript
@@ -114,6 +130,16 @@ Collect all frames and return a complete TAR buffer.
 ```typescript
 function annieBuffer(frames: AsyncIterable<Buffer>): Promise<Buffer>;
 ```
+
+#### `untilStill(frames)`
+
+Yield the frames up to the last one that differs from the one before it. Frames are compared by their bytes. Copies halfway are kept: they go out once the picture changes again.
+
+```typescript
+function untilStill(frames: AsyncIterable<Buffer>): AsyncGenerator<Buffer>;
+```
+
+The copies are still drawn before they're left out. When you know when the last move ends, generate no frames after it. And only leave them out for a renderer that holds the last frame, as FFS does: anywhere else, the animation gets shorter.
 
 #### `annieFrames(source)`
 

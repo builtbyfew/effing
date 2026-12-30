@@ -2,4 +2,6 @@
 "@effing/create": minor
 ---
 
-The starter no longer needs React: its JSX has the elements of `@effing/canvas`
+Drop React from the starter
+
+Its `tsconfig.json` has `"jsxImportSource": "@effing/canvas"` now, so its JSX is that of the canvas, and `react` and `@types/react` are no longer installed.

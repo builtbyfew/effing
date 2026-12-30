@@ -2,4 +2,4 @@
 "@effing/dev": minor
 ---
 
-`effing manual` draws with `renderJsx`, the new name of `renderReactElement`, and says which types JSX has
+Draw with `renderJsx`, the new name of `renderReactElement`, in `effing manual`, and say there which types JSX has

@@ -54,16 +54,6 @@ impl Painter<'_, '_> {
         back.map_or(Rect::NOTHING, |_| bounds)
     }
 
-    /// Bounds in the space of a node with one more pixel of the canvas around them, for what is
-    /// smooth at the edges.
-    pub(super) fn with_edges(&self, node: usize, bounds: Rect) -> Rect {
-        if bounds.is_empty() {
-            return bounds;
-        }
-        let place = self.origin * self.places.on_page(node);
-        bounds.outset(1.0 / place.magnification(bounds.center()))
-    }
-
     /// What a group touches that these are the steps in: its filters can reach further than those,
     /// and a filter for what is below the box draws all of the box.
     pub(super) fn group_bounds(

@@ -6,7 +6,7 @@
 
 # Interface: Canvas
 
-Defined in: [canvas/src/canvas.ts:16](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L16)
+Defined in: [canvas/src/canvas.ts:17](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L17)
 
 A picture in memory to draw on.
 
@@ -16,7 +16,7 @@ A picture in memory to draw on.
 
 > `readonly` **fonts**: [`Fonts`](Fonts.md)
 
-Defined in: [canvas/src/canvas.ts:17](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L17)
+Defined in: [canvas/src/canvas.ts:18](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L18)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [canvas/src/canvas.ts:17](https://github.com/builtbyfew/effing/blob/
 
 > `readonly` **height**: `number`
 
-Defined in: [canvas/src/canvas.ts:22](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L22)
+Defined in: [canvas/src/canvas.ts:23](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L23)
 
 ***
 
@@ -32,7 +32,7 @@ Defined in: [canvas/src/canvas.ts:22](https://github.com/builtbyfew/effing/blob/
 
 > `readonly` **width**: `number`
 
-Defined in: [canvas/src/canvas.ts:21](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L21)
+Defined in: [canvas/src/canvas.ts:22](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L22)
 
 ## Methods
 
@@ -40,7 +40,7 @@ Defined in: [canvas/src/canvas.ts:21](https://github.com/builtbyfew/effing/blob/
 
 > **encode**(`format`, `quality?`): `Promise`\<`Buffer`\<`ArrayBufferLike`\>\>
 
-Defined in: [canvas/src/canvas.ts:42](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L42)
+Defined in: [canvas/src/canvas.ts:43](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L43)
 
 The picture as a file, as it is now: later drawing doesn't change it.
 QOI is the fastest to make, and what suits an annie.
@@ -67,7 +67,7 @@ From 0 to 100, for JPEG
 
 > **getContext**(`type`): [`CanvasRenderingContext2D`](CanvasRenderingContext2D.md)
 
-Defined in: [canvas/src/canvas.ts:31](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L31)
+Defined in: [canvas/src/canvas.ts:32](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/canvas.ts#L32)
 
 The context to draw with: the same one every time.
 

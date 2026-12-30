@@ -1,5 +1,13 @@
 # @effing/create
 
+## 0.53.0
+
+### Minor Changes
+
+- 519f77c: Drop React from the starter
+
+  Its `tsconfig.json` has `"jsxImportSource": "@effing/canvas"` now, so its JSX is that of the canvas, and `react` and `@types/react` are no longer in its `package.json`. Its `.dockerignore` leaves out `dist`, which the image builds itself.
+
 ## 0.52.2
 
 ## 0.52.1

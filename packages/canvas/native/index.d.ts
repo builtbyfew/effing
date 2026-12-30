@@ -102,7 +102,7 @@ export declare class Context {
   fillText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
   strokeText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
   /**
-   * An emoji that no font has counts as the picture that `renderReactElement` draws for it, and
+   * An emoji that no font has counts as the picture that `ctx.renderJsx` draws for it, and
    * `fillText` draws a box as wide.
    */
   measureText(text: string): TextMetrics
@@ -150,6 +150,7 @@ export declare class Context {
   clearRect(x: number, y: number, width: number, height: number): void
 }
 
+/** Every copy of it knows the files that are added later. */
 export declare class Fonts {
   constructor(faces: Array<FontFace>)
   /** The names of the fonts, in the order they were given. */
@@ -188,16 +189,30 @@ export declare class Scene {
   constructor(elements: string, width: number, height: number, fonts: Fonts)
   /** The URLs of the pictures it needs, `data:` URLs included. */
   get neededPictures(): Array<string>
+  /**
+   * The fonts that have to be loaded first, by their place in the list. Ask again once they are: one
+   * that turns out to lack a character leaves it to the next. Also after a picture is added, as
+   * there can be text behind an emoji and in an SVG.
+   */
+  neededFonts(): Array<number>
   /** The characters that no font has, for `effing render` to say so, once it is laid out. */
   get missingCharacters(): Array<string>
+  /** Those whose font isn't loaded. */
+  get unloadedCharacters(): Array<string>
   /** The emoji that no font has as one, which are drawn as pictures too. */
   get neededEmoji(): Array<string>
   addPicture(url: string, image: Image): void
   addEmoji(emoji: string, image: Image): void
   layOut(): void
-  /** Every box and piece of text, in the order they are drawn in. */
+  /**
+   * Every box and piece of text, in the order they are drawn in. One that is behind the viewer is
+   * empty.
+   */
   boxes(): Array<LaidOutBox>
 }
+
+/** Adds the file of a font that had none, by its place in the list. */
+export declare function addFontFile(fonts: Fonts, font: number, data: Uint8Array): void
 
 /** How a text is placed. */
 export interface CheckedText {
@@ -234,15 +249,26 @@ export declare function drawScene(context: Context, scene: Scene): void
 /** The canvas as a file. `quality` goes from 0 to 100, and is for JPEG. */
 export declare function encode(context: Context, format: ImageFormat, quality: number): Promise<Buffer>
 
-/** A font file, with the descriptors of an `@font-face` rule. */
+/** What an `@font-face` rule says of a font file. */
 export interface FontFace {
   family: string
-  data: Uint8Array
-  /** A weight, or two for a range. Its file's own when left out, as are the others. */
+  /** The file, or nothing yet for one that is only loaded for a text that needs it. */
+  data?: Uint8Array
+  /**
+   * A weight, or two for a range. When it is left out, the file's own or, without a file, `normal`.
+   * The same goes for the style.
+   */
   weight?: string
   style?: string
   unicodeRange?: string
 }
+
+/**
+ * Which fonts without a file are for a character of `text`, by their place in the list. Also those
+ * for its capitals and small letters, for `text-transform`, and for the space, which says how high a
+ * line is.
+ */
+export declare function fontsNeededFor(fonts: Fonts, text: string): Array<number>
 
 export declare function getMatrix(context: Context): Array<number>
 
@@ -325,6 +351,12 @@ export interface TextProblem {
   /** How far, in the pixels that the elements are laid out in. */
   px: number
 }
+
+/** The characters in an SVG whose font isn't loaded. */
+export declare function unloadedInImage(image: Image, fonts: Fonts): Array<string>
+
+/** The characters of a text whose font isn't loaded. */
+export declare function unloadedInText(context: Context, text: string): Array<string>
 
 /** Replaces what is on the canvas at `x`, `y`. */
 export declare function writePixels(context: Context, data: Uint8ClampedArray, x: number, y: number, width: number, height: number): void

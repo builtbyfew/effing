@@ -171,7 +171,8 @@ export async function openChrome(): Promise<Chrome> {
     close: () => browser.close(),
     async render(fixture) {
       const { width, height } = fixture;
-      const inSpace = fixture.kind === "page" && fixture.matrix;
+      const inSpace =
+        fixture.kind === "page" && (fixture.matrix || fixture.is3d);
       const page = inSpace ? fine : flat;
       await page.setViewportSize({ width, height });
       await page.setContent(
@@ -185,7 +186,7 @@ export async function openChrome(): Promise<Chrome> {
       });
       let layout: Layout | undefined;
       if (fixture.kind === "canvas") await drawOnCanvas(page, fixture);
-      else if (!fixture.matrix) {
+      else if (!inSpace) {
         layout = await page.evaluate(() =>
           (window as unknown as { __measure(): Layout }).__measure(),
         );

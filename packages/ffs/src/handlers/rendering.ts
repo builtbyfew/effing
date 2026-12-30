@@ -16,6 +16,7 @@ import type { EffieData, EffieSources } from "@effing/effie";
 import { sniffImageContentType } from "@effing/annie";
 import type { RenderEventMap, RenderEventSender, WarmupEventMap } from "../sse";
 import type {
+  BackendConfig,
   ServerContext,
   RenderJob,
   ResolvedRenderJob,
@@ -355,12 +356,7 @@ export async function streamRenderProgress(
             ctx.transientStore.ttlMs,
           );
 
-          const backendUrl = `${renderBackend.baseUrl}/render/${jobId}/video`;
-          const response = await ffsFetch(backendUrl, {
-            headers: renderBackend.apiKey
-              ? { Authorization: `Bearer ${renderBackend.apiKey}` }
-              : undefined,
-          });
+          const response = await fetchBackendVideo(renderBackend, jobId);
           if (!response.ok) {
             throw await backendError(response);
           }
@@ -493,12 +489,7 @@ export async function streamRenderVideo(
       );
       if (backend) {
         const renderStart = performance.now();
-        const backendUrl = `${backend.baseUrl}/render/${jobId}/video`;
-        const response = await ffsFetch(backendUrl, {
-          headers: backend.apiKey
-            ? { Authorization: `Bearer ${backend.apiKey}` }
-            : undefined,
-        });
+        const response = await fetchBackendVideo(backend, jobId);
 
         if (!response.ok) {
           const err = await backendError(response);
@@ -535,6 +526,9 @@ export async function streamRenderVideo(
       metadata: videoJob?.metadata,
     });
     if (!res.headersSent) {
+      // streamRenderDirect() may have set these for the video already.
+      res.removeHeader("Content-Type");
+      res.removeHeader("Cache-Control");
       if (error instanceof FetchError || error instanceof SsrfError) {
         sendError(res, 422, ErrorCode.FETCH_FAILED, (error as Error).message);
       } else {
@@ -545,6 +539,21 @@ export async function streamRenderVideo(
       res.destroy();
     }
   }
+}
+
+/**
+ * Fetch a job's video from a render backend, which renders it meanwhile. The
+ * response's headers only come with the first part of the video (up to 250
+ * frames), and each next part takes a while too, so both timeouts are long.
+ */
+function fetchBackendVideo(backend: BackendConfig, jobId: string) {
+  return ffsFetch(`${backend.baseUrl}/render/${jobId}/video`, {
+    headers: backend.apiKey
+      ? { Authorization: `Bearer ${backend.apiKey}` }
+      : undefined,
+    headersTimeout: 20 * 60 * 1000, // 20 minutes
+    bodyTimeout: 20 * 60 * 1000, // 20 minutes
+  });
 }
 
 /**

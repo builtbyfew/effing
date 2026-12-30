@@ -1254,7 +1254,8 @@ describe("EffieRenderer HTTP proxy", () => {
 
   /**
    * Renders with FFmpegRunner.run stubbed out, and returns what the renderer
-   * would have FFmpeg open for audioUrl, with the stubbed output stream.
+   * would have FFmpeg open for audioUrl, with the stubbed output stream and
+   * the video stream made from it.
    */
   async function render(options?: EffieRendererOptions) {
     const output = new PassThrough();
@@ -1262,11 +1263,12 @@ describe("EffieRenderer HTTP proxy", () => {
       .spyOn(FFmpegRunner.prototype, "run")
       .mockResolvedValue(output);
     const renderer = new EffieRenderer(makeEffie({}), options);
-    await renderer.render();
+    const video = await renderer.render();
     const urlTransformer = run.mock.calls[0][2];
     return {
       renderer,
       output,
+      video,
       ffmpegUrl: urlTransformer ? urlTransformer(audioUrl) : audioUrl,
     };
   }
@@ -1360,13 +1362,21 @@ describe("EffieRenderer HTTP proxy", () => {
     }
   });
 
-  test("destroying the output stops FFmpeg", async () => {
+  test("destroying the video stream stops FFmpeg", async () => {
     // As the server does when a client aborts a streamed render: the output
     // closes before the renderer does.
     const closeRunner = vi.spyOn(FFmpegRunner.prototype, "close");
-    const { output } = await render();
-    output.destroy();
+    const { output, video } = await render();
+    video.destroy();
     await new Promise((resolve) => output.once("close", resolve));
     expect(closeRunner).toHaveBeenCalledOnce();
+  });
+
+  test("a failure of FFmpeg's output fails the video stream", async () => {
+    const { output, video } = await render();
+    const failed = new Promise((resolve) => video.once("error", resolve));
+    const error = new Error("ffmpeg exited with code 1");
+    output.destroy(error);
+    expect(await failed).toBe(error);
   });
 });

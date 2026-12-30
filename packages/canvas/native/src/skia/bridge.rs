@@ -247,6 +247,8 @@ pub mod ffi {
         fn set_matrix(canvas: Pin<&mut Canvas>, matrix: &[f32; 16]);
         fn concat(canvas: Pin<&mut Canvas>, matrix: &[f32; 16]);
         fn clip_path(canvas: Pin<&mut Canvas>, path: &Path);
+        /// Clips to what a shader fills, or to everything else.
+        fn clip_shader(canvas: Pin<&mut Canvas>, shader: &Shader, inside: bool);
         /// Clips to everything but the inside of `path`.
         fn clip_out_path(canvas: Pin<&mut Canvas>, path: &Path);
         fn draw_path(canvas: Pin<&mut Canvas>, path: &Path, paint: &Paint);

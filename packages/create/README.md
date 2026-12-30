@@ -34,7 +34,7 @@ Open [http://localhost:3839](http://localhost:3839) to see your project.
 
 The starter template includes:
 
-- **React Router** for routing and nifty preview pages
+- **Preview pages** for every image, annie and effie, served by [`@effing/dev`](../dev/README.md)
 - **Annies** — Frame-based animations streamed as TAR archives
 - **Effies** — Video compositions combining animations, images, and audio
 - **FFS integration** — A “Render it FFS” button that can POST your Effie JSON to an `@effing/ffs` server (which you can run locally or remotely)

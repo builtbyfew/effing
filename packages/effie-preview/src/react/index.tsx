@@ -25,6 +25,8 @@ export type EffieVideoPreviewProps = {
   onPlay?: () => void;
   /** Callback when video is fully buffered (entire video downloaded) */
   onFullyBuffered?: (blob: Blob) => void;
+  /** Callback when the video could not be loaded or broke off (its render failed, say) */
+  onError?: (message: string) => void;
   /** Class name for the video element */
   className?: string;
   /** Style for the video element */
@@ -41,10 +43,11 @@ export function EffieVideoPreview({
   poster,
   onPlay,
   onFullyBuffered,
+  onError,
   className,
   style,
 }: EffieVideoPreviewProps) {
-  const { videoRef, isFullyBuffered, blobRef } = useVideoStream(url);
+  const { videoRef, isFullyBuffered, blobRef, error } = useVideoStream(url);
   const firedRef = useRef(false);
 
   // Reset fired flag when URL changes
@@ -65,6 +68,11 @@ export function EffieVideoPreview({
       onFullyBuffered(blobRef.current);
     }
   }, [isFullyBuffered, onFullyBuffered]);
+
+  // Only when the error changes, not whenever the parent passes a new onError
+  useEffect(() => {
+    if (error !== null) onError?.(error);
+  }, [error]);
 
   return (
     <video
@@ -93,6 +101,8 @@ export type EffieCoverPreviewProps = {
   onPlay?: () => void;
   /** Callback when video is fully buffered (entire video downloaded) */
   onFullyBuffered?: (blob: Blob) => void;
+  /** Callback when the video could not be loaded or broke off (its render failed, say) */
+  onError?: (message: string) => void;
   /** Class name for the img/video element */
   className?: string;
   /** Style for the img/video element */
@@ -111,6 +121,7 @@ export function EffieCoverPreview({
   video,
   onPlay,
   onFullyBuffered,
+  onError,
   className,
   style,
 }: EffieCoverPreviewProps) {
@@ -121,6 +132,7 @@ export function EffieCoverPreview({
         poster={cover}
         onPlay={onPlay}
         onFullyBuffered={onFullyBuffered}
+        onError={onError}
         className={className}
         style={{ ...style, height: resolution.height }}
       />

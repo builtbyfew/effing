@@ -40,11 +40,11 @@ const video = await film.effieData({
   audio: { source: "https://example.com/music.mp3" },
   segments: [
     {
-      until: film.beat(8),
+      until: film.beatAt(8),
       layers: [{ type: "image", source: "https://example.com/1.png" }],
     },
     {
-      until: film.beat(16),
+      until: film.beatAt(16),
       transition: { type: "fade", duration: film.beats(1) },
       layers: [{ type: "image", source: "https://example.com/2.png" }],
     },

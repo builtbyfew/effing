@@ -18,7 +18,7 @@ Defined in: [effie/src/timeline.ts:9](https://github.com/builtbyfew/effing/blob/
 
 Defined in: [effie/src/timeline.ts:13](https://github.com/builtbyfew/effing/blob/main/packages/effie/src/timeline.ts#L13)
 
-Tempo of the music, in beats per minute. Only `beat` and `beats` need it.
+Tempo of the music, in beats per minute. Only `beatAt` and `beats` need it.
 
 ***
 

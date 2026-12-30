@@ -185,18 +185,18 @@ const video = await film.effieData({
   audio: { source: "https://example.com/music.mp3" },
   segments: [
     {
-      until: film.beat(8),
+      until: film.beatAt(8),
       layers: [{ type: "image", source: "https://example.com/one.png" }],
     },
     {
-      until: film.beat(16),
+      until: film.beatAt(16),
       transition: { type: "fade", duration: film.beats(1) },
       layers: async ({ start, frameCount }) => [
         { type: "animation", source: await zoomUrl(frameCount) },
         {
           type: "image",
           source: "https://example.com/price.png",
-          delay: film.beat(12) - start,
+          delay: film.beatAt(12) - start,
         },
       ],
     },
@@ -214,7 +214,7 @@ It returns a promise of a normal `EffieData`. If you make segments outside the c
 
 | Method            | Returns                                                                          |
 | ----------------- | -------------------------------------------------------------------------------- |
-| `beat(n)`         | When beat `n` falls in the video, on the nearest whole frame. Beats count from 0 |
+| `beatAt(n)`       | When beat `n` falls in the video, on the nearest whole frame. Beats count from 0 |
 | `beats(count)`    | How long `count` beats last                                                      |
 | `effieData(data)` | The `EffieData`, as a promise                                                    |
 
@@ -222,7 +222,7 @@ It returns a promise of a normal `EffieData`. If you make segments outside the c
 
 The cuts are rounded to whole frames, not the durations. Durations that are each rounded on their own drift away from the music: at 128 bpm and 30 fps, eight segments of four beats end two frames early.
 
-Only `beat()` and `beats()` need a `bpm`. `until` takes any time in seconds, so it can also follow a list of times you measured. For a video in which each segment lasts as long as its own content, such as a voice-over, `effieData()` with a `duration` per segment is simpler.
+Only `beatAt()` and `beats()` need a `bpm`. `until` takes any time in seconds, so it can also follow a list of times you measured. For a video in which each segment lasts as long as its own content, such as a voice-over, `effieData()` with a `duration` per segment is simpler.
 
 ## Validation
 

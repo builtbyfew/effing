@@ -12,9 +12,9 @@ Defined in: [effie/src/timeline.ts:63](https://github.com/builtbyfew/effing/blob
 
 ## Properties
 
-### beat
+### beatAt
 
-> **beat**: (`n`) => `number`
+> **beatAt**: (`n`) => `number`
 
 Defined in: [effie/src/timeline.ts:68](https://github.com/builtbyfew/effing/blob/main/packages/effie/src/timeline.ts#L68)
 

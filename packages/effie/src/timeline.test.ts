@@ -29,19 +29,19 @@ function cutFrames(
 describe("beat and beats", () => {
   test("beat is on the nearest frame, beats is exact", () => {
     const film = effieTimeline({ fps: 30, bpm: 128, firstBeat: 0.12 });
-    expect(film.beat(0)).toBe(4 / 30);
-    expect(film.beat(4)).toBe(60 / 30); // 0.12 + 1.875 = 1.995s
-    expect(film.beat(0.5)).toBe(11 / 30); // 0.12 + 0.234375 = 0.354375s
+    expect(film.beatAt(0)).toBe(4 / 30);
+    expect(film.beatAt(4)).toBe(60 / 30); // 0.12 + 1.875 = 1.995s
+    expect(film.beatAt(0.5)).toBe(11 / 30); // 0.12 + 0.234375 = 0.354375s
     expect(film.beats(4)).toBe(1.875);
   });
 
   test("beat 0 is at the start by default", () => {
-    expect(effieTimeline({ fps: 30, bpm: 120 }).beat(0)).toBe(0);
+    expect(effieTimeline({ fps: 30, bpm: 120 }).beatAt(0)).toBe(0);
   });
 
   test("both need a bpm", () => {
     const film = effieTimeline({ fps: 30 });
-    expect(() => film.beat(1)).toThrow("needs a bpm");
+    expect(() => film.beatAt(1)).toThrow("needs a bpm");
     expect(() => film.beats(1)).toThrow("needs a bpm");
   });
 
@@ -102,12 +102,12 @@ describe("effieData", () => {
       const data = await film.effieData({
         ...base,
         segments: beats.map((beat) => ({
-          until: film.beat(beat),
+          until: film.beatAt(beat),
           layers: [],
           transition: fade(film.beats(transitionBeats)),
         })),
       });
-      const wanted = beats.map((beat) => Math.round(film.beat(beat) * fps));
+      const wanted = beats.map((beat) => Math.round(film.beatAt(beat) * fps));
       expect(cutFrames(data.segments, fps)).toEqual(wanted);
       // Durations rounded on their own end two frames early.
       expect(8 * Math.round(film.beats(4) * fps)).toBe(wanted.at(-1)! - 2);
@@ -127,9 +127,9 @@ describe("effieData", () => {
     await film.effieData({
       ...base,
       segments: [
-        { until: film.beat(4), layers },
-        { until: film.beat(8), layers, transition: fade(film.beats(1)) },
-        { until: film.beat(12), layers },
+        { until: film.beatAt(4), layers },
+        { until: film.beatAt(8), layers, transition: fade(film.beats(1)) },
+        { until: film.beatAt(12), layers },
       ],
     });
     expect(timings).toEqual([

@@ -9,7 +9,7 @@ import type {
 export type EffieTimelineOptions = {
   /** Frames per second of the video. */
   fps: number;
-  /** Tempo of the music, in beats per minute. Only `beat` and `beats` need it. */
+  /** Tempo of the music, in beats per minute. Only `beatAt` and `beats` need it. */
   bpm?: number;
   /** When beat 0 falls in the video, in seconds (default 0). */
   firstBeat?: number;
@@ -65,7 +65,7 @@ export type EffieTimeline = {
    * When beat `n` falls in the video, in seconds, on the nearest whole frame.
    * Beats count from 0, and `n` can be a fraction.
    */
-  beat: (n: number) => number;
+  beatAt: (n: number) => number;
   /** How long `count` beats last, in seconds. */
   beats: (count: number) => number;
   /**
@@ -97,11 +97,11 @@ export type EffieTimeline = {
  *   audio: { source: "https://example.com/music.mp3" },
  *   segments: [
  *     {
- *       until: film.beat(8),
+ *       until: film.beatAt(8),
  *       layers: [{ type: "image", source: "https://example.com/1.png" }],
  *     },
  *     {
- *       until: film.beat(16),
+ *       until: film.beatAt(16),
  *       transition: { type: "fade", duration: film.beats(1) },
  *       layers: [{ type: "image", source: "https://example.com/2.png" }],
  *     },
@@ -134,7 +134,7 @@ export function effieTimeline({
   };
 
   return {
-    beat: (n) => toFrame(firstBeat + beats(n)) / fps,
+    beatAt: (n) => toFrame(firstBeat + beats(n)) / fps,
     beats,
     async effieData({ segments, ...data }) {
       // The frame at which the segment before ends, and how many it lasts.

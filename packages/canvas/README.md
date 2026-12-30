@@ -20,7 +20,7 @@ Coming from 0.51 or earlier? [MIGRATING.md](./MIGRATING.md) says what to change,
 
 ```tsx
 import { writeFile } from "node:fs/promises";
-import { createCanvas, loadFonts, renderJsx } from "@effing/canvas";
+import { createCanvas, loadFonts } from "@effing/canvas";
 
 const fonts = await loadFonts([
   { family: "Inter", src: "./fonts/Inter.woff2" },
@@ -32,8 +32,7 @@ const ctx = canvas.getContext("2d");
 
 ctx.fillStyle = "#f4efe6";
 ctx.fillRect(0, 0, 1080, 1080);
-await renderJsx(
-  ctx,
+await ctx.renderJsx(
   <div style={{ padding: 80, fontFamily: "Inter", fontSize: 72 }}>
     A house by the <em style={{ fontFamily: "Lora" }}>sea</em>
   </div>,
@@ -56,11 +55,13 @@ A canvas has the fonts that it is given and no others, so a picture is the same 
 - `src`, a TTF, OTF, WOFF or WOFF2 file: a URL, a path or bytes. Its letters have to be outlines, so an emoji font made of pictures won't do
 - `weight`, `style` and `unicodeRange`, for which the file itself is asked when they are left out
 
-The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `renderJsx`: `twemoji` unless it says otherwise, and with `"none"` it is an empty box, as any other character. `ctx.measureText` counts it as that picture, but `ctx.fillText` can't draw it and has a box as wide in its place. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. In JSX it is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
+The first is for text that names no font, or only a generic one such as `sans-serif`. A character that a font lacks is looked for in the others, in order. An emoji that none of them has is drawn as a picture, which is downloaded the first time, from the set that is chosen with the `emoji` option of `ctx.renderJsx`: `twemoji` unless it says otherwise, and with `"none"` it is an empty box, as any other character. `ctx.measureText` counts it as that picture, but `ctx.fillText` can't draw it and has a box as wide in its place. What is a text symbol by itself, such as ❤ or ✔, is only an emoji with U+FE0F after it: ❤️. In JSX it is a picture then, also when a font has the symbol, unless `emoji` is `"none"`.
 
 ## JSX
 
-`renderJsx(ctx, element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. The styles and their values are checked, but not those inside an `<svg>`, nor its attributes. It lays out in the size of the canvas, or in the `width` and `height` of the options.
+`ctx.renderJsx(element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. The styles and their values are checked, but not those inside an `<svg>`, nor its attributes. It lays out in the size of the canvas, or in the `width` and `height` of the options.
+
+Await it before you go on with `ctx`, unlike the methods of a browser's context. It may have images to load, and only draws when it has them all: what you draw or set on `ctx` in the meantime comes first.
 
 For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
 
@@ -95,7 +96,7 @@ It is the one of a browser, and in addition:
   ctx.translate(540, 540);
   ctx.transform(matrix.rotate(0, 30));
   ctx.translate(-540, -540);
-  await renderJsx(ctx, <Card />);
+  await ctx.renderJsx(<Card />);
   ```
 
 - **Motion.** Text is where it is put, also between two pixels, so it moves smoothly.

@@ -4,4 +4,4 @@
 
 Write `effing manual` for JSX without React
 
-Its examples draw with `renderJsx`, the new name of `renderReactElement` in `@effing/canvas`. It also says that this isn't React: there are no hooks, and the types for children and styles are `JSXNode` and `CSSProperties` from `@effing/canvas`.
+Its examples draw with `ctx.renderJsx`, which replaces `renderReactElement` of `@effing/canvas`. It also says that this isn't React: there are no hooks, and the types for children and styles are `JSXNode` and `CSSProperties` from `@effing/canvas`.

@@ -8,4 +8,4 @@ With `"jsxImportSource": "@effing/canvas"` in `tsconfig.json`, TypeScript knows 
 
 `react` is no longer a peer dependency. Projects that have React's JSX can keep it: its elements are drawn as before.
 
-`renderReactElement` is called `renderJsx` now. The old name still works, but is deprecated.
+`renderReactElement(ctx, element, options)` is now a method of the context, `ctx.renderJsx(element, options)`. The old function still works, but is deprecated.

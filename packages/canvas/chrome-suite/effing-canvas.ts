@@ -5,7 +5,6 @@ import {
   createCanvas,
   loadFonts,
   loadImage,
-  renderJsx,
 } from "../src/index.ts";
 import { layOut } from "../src/jsx/scene.ts";
 import type { CanvasUnderTest, Drawing, KnownDifference } from "./canvas.ts";
@@ -81,7 +80,7 @@ const effingCanvas: CanvasUnderTest = {
     return {
       ctx: ctx as unknown as CanvasRenderingContext2D,
       env: env as unknown as Drawing["env"],
-      render: (element) => renderJsx(ctx, element),
+      render: (element) => ctx.renderJsx(element),
       async measure(element: ReactElement) {
         const scene = await layOut(element, fonts, { width, height });
         // The first is the page.

@@ -28,7 +28,7 @@ export interface FitTextOptions {
 /**
  * The largest font size, in whole pixels, at which a text fits in a box. Gives
  * the smallest one allowed when it doesn't fit at that size either. An emoji that
- * no font has counts as the picture that `renderJsx` draws for it.
+ * no font has counts as the picture that `ctx.renderJsx` draws for it.
  */
 export function findLargestUsableFontSize(options: FitTextOptions): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;

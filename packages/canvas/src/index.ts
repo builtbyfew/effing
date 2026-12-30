@@ -11,7 +11,7 @@ export type { FileSource } from "./read.ts";
 export { findLargestUsableFontSize } from "./jsx/fit-text.ts";
 export type { FitTextOptions } from "./jsx/fit-text.ts";
 export { Fragment, createElement } from "./jsx/jsx-runtime.ts";
-export { renderJsx, renderReactElement } from "./jsx/render.ts";
+export { renderReactElement } from "./jsx/render.ts";
 export type { RenderOptions } from "./jsx/render.ts";
 export type { ImageCache } from "./jsx/scene.ts";
 export type { EmojiStyle } from "./jsx/emoji.ts";

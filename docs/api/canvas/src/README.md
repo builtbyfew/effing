@@ -52,7 +52,6 @@
 ## Variables
 
 - [Fragment](variables/Fragment.md)
-- [~~renderReactElement~~](variables/renderReactElement.md)
 
 ## Functions
 
@@ -61,4 +60,4 @@
 - [findLargestUsableFontSize](functions/findLargestUsableFontSize.md)
 - [loadFonts](functions/loadFonts.md)
 - [loadImage](functions/loadImage.md)
-- [renderJsx](functions/renderJsx.md)
+- [~~renderReactElement~~](functions/renderReactElement.md)

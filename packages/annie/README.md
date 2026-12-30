@@ -53,7 +53,7 @@ const stream = annieStream(frames);
 
 ```typescript
 import { annieStream, annieBuffer } from "@effing/annie";
-import { createCanvas, loadFonts, renderJsx } from "@effing/canvas";
+import { createCanvas, loadFonts } from "@effing/canvas";
 import { tween, easeOutQuad } from "@effing/tween";
 
 const fonts = await loadFonts([{ family: "Inter", src: "./fonts/Inter.ttf" }]);
@@ -64,8 +64,7 @@ async function* generateFrames() {
     const scale = 1 + 0.3 * easeOutQuad(progress);
     const canvas = createCanvas(1080, 1920, { fonts });
     const ctx = canvas.getContext("2d");
-    await renderJsx(
-      ctx,
+    await ctx.renderJsx(
       <div style={{
         width: 1080,
         height: 1920,

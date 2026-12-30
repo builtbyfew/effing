@@ -64,7 +64,7 @@ The simplest of the starter's modules is an image fn. Open `app/images/simple-sl
 ```tsx
 import { z } from "zod";
 import type { RunnerArgs, ImageRunnerReturn } from "@effing/fn";
-import { createCanvas, renderJsx } from "@effing/canvas";
+import { createCanvas } from "@effing/canvas";
 import { loadFonts, interSemiBold } from "~/fonts";
 import { TextTypewriterOverlay } from "~/annies/text-typewriter.fn";
 
@@ -90,8 +90,7 @@ export async function runner({
   const fonts = await loadFonts([interSemiBold]);
   const canvas = createCanvas(width, height, { fonts });
   const ctx = canvas.getContext("2d");
-  await renderJsx(
-    ctx,
+  await ctx.renderJsx(
     <div
       style={{
         width,

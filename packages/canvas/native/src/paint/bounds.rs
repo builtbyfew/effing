@@ -8,41 +8,33 @@ use takumi_core::{
     paint_tree::{Drawable, NodeKind, PaintFilter, PaintStep},
 };
 
-use super::{Painter, drawables, fills::stretched, run_matrix, svg};
+use super::{Painter, drawables, fills::stretched, node_of, run_matrix, svg};
 use crate::skia::{Matrix, Path, Point, Rect};
 
 /// Past this many standard deviations there is nothing left of a blur.
 const BLUR_REACH: f32 = 3.0;
 
 impl Painter<'_, '_> {
-    /// What the steps up to the end of their group can touch, in the space of the paint tree.
-    pub(super) fn bounds(&self, steps: &[PaintStep]) -> Rect {
-        self.touched(&mut steps.iter())
-    }
-
-    fn touched(&self, steps: &mut Iter<PaintStep>) -> Rect {
+    /// What the steps up to the end of their group can touch, in the space that `to` goes to from
+    /// that of the paint tree.
+    pub(super) fn bounds(&self, steps: &mut Iter<PaintStep>, to: &Matrix) -> Rect {
         let mut bounds = Rect::NOTHING;
 
         while let Some(step) = steps.next() {
+            let place = *to * self.places.on_page(node_of(step));
             let drawn = match *step {
                 PaintStep::EndGroup { .. } | PaintStep::EndClip { .. } => break,
-                PaintStep::BeginGroup { node } => {
-                    let content = self.touched(steps);
-                    self.group_bounds(node, &content)
-                }
+                PaintStep::BeginGroup { node } => self.group_bounds(node, steps, to),
                 PaintStep::Draw { node, part } => {
                     let drawn = self.all_drawn(node, drawables(self.node(node), part));
-                    // One more pixel, for smooth edges.
-                    self.space.place(self.node(node)).map_rect(&drawn).outset(1.0)
+                    place.map_rect(&drawn)
                 }
                 PaintStep::BeginClip { node } => {
-                    let content = self.touched(steps);
+                    let content = self.bounds(steps, to);
                     match &self.node(node).kind {
                         NodeKind::Box { overflow_clip: Some(clip), .. } => {
                             let clip = Path::from(clip).bounds();
-                            let place = self.space.place(self.node(node));
-                            // One more here too.
-                            content.intersection(place.map_rect(&clip).outset(1.0))
+                            content.intersection(place.map_rect(&clip))
                         }
                         _ => content,
                     }
@@ -53,18 +45,43 @@ impl Painter<'_, '_> {
         bounds
     }
 
-    /// What a group touches whose steps touch `content`: its filters can reach further, and a
-    /// filter for what is below the box draws all of the box.
-    pub(super) fn group_bounds(&self, node: usize, content: &Rect) -> Rect {
-        let Some(effects) = self.effects(node) else { return *content };
-        let place = self.space.place(self.node(node));
-        let mut bounds = *content;
+    /// The same in the space of a node. It isn't found from what they touch on the page: when the
+    /// node is turned in depth, the way back can go past the horizon.
+    pub(super) fn bounds_on(&self, node: usize, steps: &mut Iter<PaintStep>) -> Rect {
+        let back = self.places.on_page(node).inverse();
+        let bounds = self.bounds(steps, &back.unwrap_or(Matrix::IDENTITY));
+        // Nothing can be seen of a box that is so flat that there is no way back.
+        back.map_or(Rect::NOTHING, |_| bounds)
+    }
 
-        if !effects.filters.is_empty() {
-            bounds = place.map_rect(&filtered(&effects.filters, inside(&place, content)));
+    /// Bounds in the space of a node with one more pixel of the canvas around them, for what is
+    /// smooth at the edges.
+    pub(super) fn with_edges(&self, node: usize, bounds: Rect) -> Rect {
+        if bounds.is_empty() {
+            return bounds;
         }
+        let place = self.origin * self.places.on_page(node);
+        bounds.outset(1.0 / place.magnification(bounds.center()))
+    }
+
+    /// What a group touches that these are the steps in: its filters can reach further than those,
+    /// and a filter for what is below the box draws all of the box.
+    pub(super) fn group_bounds(
+        &self,
+        node: usize,
+        steps: &mut Iter<PaintStep>,
+        to: &Matrix,
+    ) -> Rect {
+        let Some(effects) = self.effects(node) else { return self.bounds(steps, to) };
+        let place = *to * self.places.on_page(node);
+
+        let mut bounds = if effects.filters.is_empty() {
+            self.bounds(steps, to)
+        } else {
+            place.map_rect(&filtered(&effects.filters, self.bounds_on(node, steps)))
+        };
         if let Some(clip) = &effects.backdrop_clip {
-            bounds = bounds.union(place.map_rect(&Path::from(clip).bounds()).outset(1.0));
+            bounds = bounds.union(place.map_rect(&Path::from(clip).bounds()));
         }
         bounds
     }
@@ -117,12 +134,6 @@ impl Painter<'_, '_> {
             }
         }
     }
-}
-
-/// `bounds` in the space of a box that is at `place`. Nothing can be seen of a box that is so flat
-/// that there is no way back.
-pub(super) fn inside(place: &Matrix, bounds: &Rect) -> Rect {
-    place.inverse().map_or(Rect::NOTHING, |back| back.map_rect(bounds))
 }
 
 /// What a list of CSS filters can make of something in `bounds`.

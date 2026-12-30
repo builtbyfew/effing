@@ -219,8 +219,8 @@ void set_matrix(Canvas& canvas, const Matrix& matrix) { canvas.setMatrix(to_sk44
 
 void concat(Canvas& canvas, const Matrix& matrix) { canvas.concat(to_sk44(matrix)); }
 
-void clip_path(Canvas& canvas, const Path& path) {
-  canvas.clipPath(path.drawn(), SkClipOp::kIntersect, true);
+void clip_path(Canvas& canvas, const Path& path, bool anti_alias) {
+  canvas.clipPath(path.drawn(), SkClipOp::kIntersect, anti_alias);
 }
 
 void clip_out_path(Canvas& canvas, const Path& path) {

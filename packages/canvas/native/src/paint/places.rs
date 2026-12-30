@@ -1,4 +1,4 @@
-//! Where the nodes of a paint tree are, and which are in one space.
+//! Where the nodes of a paint tree are, and which of them share a space.
 //!
 //! Takumi places a box that has a 3D transform as if it had none, and all that is in it too. This
 //! adds the transforms and the perspective, as <https://drafts.csswg.org/css-transforms-2/> has it.
@@ -10,8 +10,9 @@ use takumi_core::paint_tree::{PaintDocument, PaintNode};
 use super::shapes::matrix;
 use crate::skia::Matrix;
 
-pub struct Space {
-    /// By node. Nothing when there is no depth: all are where Takumi has them then.
+pub struct Places<'a> {
+    nodes: &'a [PaintNode],
+    /// By node. Empty when there is no depth: all are where Takumi has them then.
     places: Vec<Place>,
 }
 
@@ -19,7 +20,7 @@ pub struct Space {
 struct Place {
     /// Where it is in the paint tree, which is flat.
     on_page: Matrix,
-    /// Where it is in the space that it shares with others, or in a space of its own.
+    /// Where it is in the space that it shares, or else only in the box around it.
     in_space: Matrix,
     /// The box that the space is of, when it shares one.
     space: Option<usize>,
@@ -29,27 +30,33 @@ struct Place {
     is_hidden: bool,
 }
 
-impl Space {
-    pub fn of(document: &PaintDocument) -> Self {
-        let nodes = &document.nodes;
-        if nodes.iter().all(|node| node.depth.is_none()) {
-            return Self { places: Vec::new() };
+impl<'a> Places<'a> {
+    pub fn new(PaintDocument { nodes, .. }: &'a PaintDocument) -> Self {
+        let mut places = Vec::new();
+        if nodes.iter().any(|node| node.depth.is_some()) {
+            let mut known = vec![None; nodes.len()];
+            places = nodes.iter().map(|node| Place::of(node, nodes, &mut known)).collect();
         }
-
-        let mut places = vec![None; nodes.len()];
-        Self { places: nodes.iter().map(|node| Place::of(node, nodes, &mut places)).collect() }
+        Self { nodes, places }
     }
 
     /// Where a node is in the paint tree.
-    pub fn place(&self, node: &PaintNode) -> Matrix {
-        self.places
-            .get(node.id)
-            .map_or_else(|| matrix(&node.transform), |place| place.on_page.flat())
+    pub fn on_page(&self, node: usize) -> Matrix {
+        match self.places.get(node) {
+            Some(place) => place.on_page.flat(),
+            None => matrix(&self.nodes[node].transform),
+        }
     }
 
-    /// The same with how near it is, in the space that the node shares.
-    pub fn in_space(&self, node: usize) -> Matrix {
-        self.places[node].in_space
+    /// Where a plane is in its space, with how near it is.
+    pub fn in_space(&self, plane: usize) -> Matrix {
+        self.places[plane].in_space
+    }
+
+    /// Where the space of a box is in the paint tree.
+    pub fn of_space(&self, space: usize) -> Matrix {
+        box_around(&self.nodes[space], self.nodes)
+            .map_or(Matrix::IDENTITY, |around| self.on_page(around.id))
     }
 
     /// The box whose space a node is in, unless it shares none.
@@ -69,13 +76,13 @@ impl Space {
 }
 
 impl Place {
-    /// `places` has those that are known already: a node can come before the box that it is in.
-    fn of(node: &PaintNode, nodes: &[PaintNode], places: &mut [Option<Self>]) -> Self {
-        if let Some(place) = places[node.id] {
+    /// `known` has those that were asked for already: a node can come before the box that it is in.
+    fn of(node: &PaintNode, nodes: &[PaintNode], known: &mut [Option<Self>]) -> Self {
+        if let Some(place) = known[node.id] {
             return place;
         }
         let place = match box_around(node, nodes) {
-            Some(parent) => Self::of(parent, nodes, places).inside(node, parent),
+            Some(parent) => Self::of(parent, nodes, known).inside(node, parent),
             None => {
                 let page = Self {
                     on_page: Matrix::IDENTITY,
@@ -87,7 +94,7 @@ impl Place {
                 page.with(node, matrix(&node.transform), false)
             }
         };
-        places[node.id] = Some(place);
+        known[node.id] = Some(place);
         place
     }
 

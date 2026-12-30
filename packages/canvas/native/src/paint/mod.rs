@@ -3,16 +3,16 @@
 //! Takumi's paint tree is a list of nodes, each with what it draws in its own space, and of steps
 //! that say in which order to draw them and what to put on a layer of its own. This follows the
 //! steps; `drawables` draws what a node holds, `fills` what that is filled with, and `svg` the
-//! pictures that are drawings themselves. `space` and `planes` are for what is turned in depth.
+//! pictures that are drawings themselves. `places` and `planes` are for what is turned in depth.
 
 mod bounds;
 mod drawables;
 mod effects;
 mod fills;
 mod glyph;
+mod places;
 mod planes;
 mod shapes;
-mod space;
 mod svg;
 mod svg_filters;
 
@@ -23,8 +23,8 @@ use takumi_core::paint_tree::{DrawPart, Drawable, NodeKind, PaintNode, PaintStep
 pub use self::{
     effects::{css_filter, unknown_filter},
     glyph::Glyph,
+    places::Places,
     shapes::{color, run_matrix, run_start},
-    space::Space,
     svg::draw as draw_svg,
 };
 use crate::{
@@ -35,8 +35,8 @@ use crate::{
 /// Draws a paint tree, its top left corner where the canvas has its origin.
 pub fn paint(canvas: &mut Canvas, tree: &PaintTree, pictures: &Pictures) {
     let origin = canvas.matrix();
-    let space = Space::of(&tree.document);
-    let mut painter = Painter { canvas, tree, pictures, origin, space: &space, within: None };
+    let places = Places::new(&tree.document);
+    let mut painter = Painter { canvas, tree, pictures, origin, places: &places, within: None };
 
     painter.canvas.save();
     painter.follow_steps(&tree.document.steps);
@@ -49,7 +49,7 @@ struct Painter<'a, 'c> {
     pictures: &'a Pictures,
     /// Where the paint tree is on the canvas.
     origin: Matrix,
-    space: &'a Space,
+    places: &'a Places<'a>,
     /// The box of the space whose planes are being drawn.
     within: Option<usize>,
 }
@@ -57,8 +57,10 @@ struct Painter<'a, 'c> {
 impl<'a> Painter<'a, '_> {
     fn follow_steps(&mut self, mut steps: &[PaintStep]) {
         while let Some((step, rest)) = steps.split_first() {
-            let space = self.space.space(node_of(step));
-            if let Some(space) = space.filter(|_| space != self.within) {
+            let space = self.places.space(node_of(step));
+            if let Some(space) = space
+                && self.within != Some(space)
+            {
                 let (inside, after) = steps.split_at(self.count_in(space, steps));
                 self.draw_space(space, inside);
                 steps = after;
@@ -67,9 +69,9 @@ impl<'a> Painter<'a, '_> {
             steps = rest;
 
             match *step {
-                PaintStep::Draw { node, .. } if self.space.is_hidden(node) => {}
+                PaintStep::Draw { node, .. } if self.places.is_hidden(node) => {}
                 // All in a group is flat on it.
-                PaintStep::BeginGroup { node } if self.space.is_hidden(node) => {
+                PaintStep::BeginGroup { node } if self.places.is_hidden(node) => {
                     steps = &rest[self.count_in(node, rest)..];
                 }
                 PaintStep::Draw { node, part } => {
@@ -92,7 +94,8 @@ impl<'a> Painter<'a, '_> {
         }
     }
 
-    /// How many of the steps, from the first on, are for a box or what is in it.
+    /// How many of the steps, from the first on, are for a box or what is in it. That is all of
+    /// them for a box that is a group or has a space: nothing else is drawn in between.
     fn count_in(&self, container: usize, steps: &[PaintStep]) -> usize {
         let is_inside = |step: &&PaintStep| {
             let mut around = successors(Some(node_of(step)), |node| self.node(*node).parent);
@@ -107,7 +110,7 @@ impl<'a> Painter<'a, '_> {
 
     /// Makes the canvas's space that of a node.
     fn enter(&mut self, node: usize) {
-        let place = self.space.place(self.node(node));
+        let place = self.places.on_page(node);
         self.canvas.set_matrix(&(self.origin * place));
     }
 }

@@ -2,8 +2,8 @@ use std::ops::Mul;
 
 use super::{Point, Rect, bridge::ffi};
 
-/// Nothing is seen of what is nearer to the eye than this, as a part of the distance it is seen
-/// from, or is behind it.
+/// What is at the eye or behind it can't be seen. This is how close to it things can come, where 1
+/// is as far as the page is.
 const NEAREST: f32 = 1e-4;
 
 /// A 4x4 matrix, column by column: `DOMMatrix`'s m11, m12 … m44.

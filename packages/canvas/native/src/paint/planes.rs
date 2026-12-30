@@ -3,8 +3,8 @@
 
 use takumi_core::paint_tree::PaintStep;
 
-use super::{Painter, bounds::inside, node_of};
-use crate::skia::{Matrix, Path, Point, keep_positive};
+use super::{Painter, node_of};
+use crate::skia::{Path, Point, keep_positive};
 
 /// What is no more pixels than this off a plane is on it.
 const TOLERANCE: f32 = 0.05;
@@ -14,16 +14,18 @@ type Corner = [f32; 3];
 
 /// A part of a plane.
 struct Part {
-    /// Which plane.
+    /// Which plane, by its index in the list of them.
     plane: usize,
+    /// The corners of what is drawn on it.
     corners: Vec<Corner>,
-    /// Whether this isn't all of it.
+    /// The same with its smooth edges, for when it is cut: not all of the plane is in this part then.
+    outline: Vec<Corner>,
     is_cut: bool,
 }
 
 /// Which way a plane faces, and how far it is that way.
 struct Side {
-    normal: Corner,
+    normal: [f32; 3],
     at: f32,
 }
 
@@ -39,23 +41,24 @@ impl Painter<'_, '_> {
             }
         }
         let parts = planes.iter().enumerate().map(|(i, (plane, steps))| {
-            let place = self.space.place(self.node(*plane));
-            // One more pixel, for what is smooth at an edge that is cut.
-            let bounds = inside(&place, &self.bounds(steps)).outset(1.0);
-            let corners = self.space.in_space(*plane).map_corners(&bounds);
-            Part { plane: i, corners, is_cut: false }
+            let bounds = self.bounds_on(*plane, &mut steps.iter());
+            let place = self.places.in_space(*plane);
+            Part {
+                plane: i,
+                corners: place.map_corners(&bounds),
+                outline: place.map_corners(&self.with_edges(*plane, bounds)),
+                is_cut: false,
+            }
         });
         let parts = back_to_front(parts.collect());
 
-        // From the space to the page: the way back through the box that the space is of.
-        let own = self.space.in_space(space).flat().inverse().unwrap_or(Matrix::IDENTITY);
-        let on_page = self.space.place(self.node(space)) * own;
+        let on_page = self.places.of_space(space);
         let outer = self.within.replace(space);
         for part in parts {
             self.canvas.save();
             if part.is_cut {
                 self.canvas.set_matrix(&(self.origin * on_page));
-                self.canvas.clip(&part.outline());
+                self.canvas.clip_sharply(&part.path());
             }
             self.follow_steps(&planes[part.plane].1);
             self.canvas.restore();
@@ -66,22 +69,22 @@ impl Painter<'_, '_> {
     /// The plane of `space` that a node is on. It can be in another space in between, which is flat
     /// on that plane.
     fn plane_of(&self, mut node: usize, space: usize) -> usize {
-        while self.space.space(node) != Some(space) {
+        while self.places.space(node) != Some(space) {
             node = self.node(node).parent.expect("the box of the space is around it");
         }
-        self.space.plane(node)
+        self.places.plane(node)
     }
 }
 
 impl Part {
-    fn outline(&self) -> Path {
-        let mut outline = Path::new();
-        for (i, [x, y, _]) in self.corners.iter().enumerate() {
+    fn path(&self) -> Path {
+        let mut path = Path::new();
+        for (i, [x, y, _]) in self.outline.iter().enumerate() {
             let corner = Point::new(*x, *y);
-            if i == 0 { outline.move_to(corner) } else { outline.line_to(corner) }
+            if i == 0 { path.move_to(corner) } else { path.line_to(corner) }
         }
-        outline.close();
-        outline
+        path.close();
+        path
     }
 
     /// The side that is to the front. `None` when it is seen as a line, or not at all.
@@ -124,8 +127,9 @@ fn back_to_front(parts: Vec<Part>) -> Vec<Part> {
             (false, true) => before.push(part),
             (true, true) => {
                 let cut = |distance: &dyn Fn(&Corner) -> f32| {
-                    let corners = keep_positive(&part.corners, distance);
-                    Part { plane: part.plane, corners, is_cut: true }
+                    let [corners, outline] = [&part.corners, &part.outline]
+                        .map(|corners| keep_positive(corners, distance));
+                    Part { plane: part.plane, corners, outline, is_cut: true }
                 };
                 behind.push(cut(&|corner| -distance(corner)));
                 before.push(cut(&distance));
@@ -138,6 +142,6 @@ fn back_to_front(parts: Vec<Part>) -> Vec<Part> {
     sorted
 }
 
-fn dot(a: Corner, b: Corner) -> f32 {
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
     a.iter().zip(b).map(|(a, b)| a * b).sum()
 }

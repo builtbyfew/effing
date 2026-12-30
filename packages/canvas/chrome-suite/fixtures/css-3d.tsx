@@ -324,9 +324,9 @@ const css3d: FixtureGroup = {
           {},
           face(
             "translateZ(60px) rotateY(20deg)",
-            "#fff",
+            GREEN,
             { ...together, width: 40, height: 40 },
-            face("rotateY(60deg)", "#000", { width: 40, height: 40 }),
+            face("rotateY(60deg)", BLUE, { width: 40, height: 40 }),
           ),
         ),
       ),
@@ -451,6 +451,59 @@ const css3d: FixtureGroup = {
           )}
           <div style={{ position: "absolute", left: 20, top: 20 }}>Shown</div>
         </>,
+      ),
+    ),
+    css(
+      "through each other in a box that is seen from the side",
+      stage(
+        box(
+          "rotateY(90deg)",
+          "#000",
+          together,
+          <>
+            {box("rotateY(-60deg)", RED, { left: 0, top: 0 })}
+            {box("rotateY(-120deg)", BLUE, { left: 0, top: 10 })}
+          </>,
+        ),
+      ),
+    ),
+    css(
+      "cards that are turned by more and more",
+      stage(
+        <div
+          style={{
+            ...together,
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 10,
+            padding: 20,
+          }}
+        >
+          {[RED, BLUE, GREEN, "#ffb703", "#8338ec", "#333"].map((color, i) => (
+            <div
+              key={color}
+              style={{
+                width: 64,
+                height: 70,
+                background: color,
+                transform: `rotateX(${i * 25}deg) rotateY(${i * 15}deg)`,
+              }}
+            />
+          ))}
+        </div>,
+      ),
+    ),
+    css(
+      "a blurred floor that goes on behind the viewer",
+      stage(
+        box("rotateX(70deg)", RED, {
+          left: 30,
+          top: -100,
+          width: 200,
+          height: 400,
+          filter: "blur(2px)",
+        }),
+        { perspective: 150 },
       ),
     ),
     css(

@@ -10,8 +10,6 @@ const BLANK = Image.decode(
 );
 
 export interface FitTextOptions {
-  text: string;
-  fonts: Fonts;
   /**
    * What the text looks like, but for its size: `fontFamily`, `fontWeight`,
    * `lineHeight`, `letterSpacing` and so on. With a `whiteSpace` of `nowrap`
@@ -26,12 +24,12 @@ export interface FitTextOptions {
   maxFontSize?: number;
 }
 
-/**
- * The largest font size, in whole pixels, at which a text fits in a box. Gives
- * the smallest one allowed when it doesn't fit at that size either. An emoji that
- * no font has counts as the picture that `ctx.renderJsx` draws for it.
- */
-export function findLargestUsableFontSize(options: FitTextOptions): number {
+/** What `fonts.fitText` does. */
+export function fitText(
+  fonts: Fonts,
+  text: string,
+  options: FitTextOptions,
+): number {
   const { minFontSize = 1, maxFontSize = 1000 } = options;
   let fits = Math.ceil(minFontSize);
   let tooLarge = Math.floor(maxFontSize) + 1;
@@ -42,19 +40,34 @@ export function findLargestUsableFontSize(options: FitTextOptions): number {
   }
 
   // Also when there is nothing to pick from: it fails on a missing font.
-  if (!fitsAt(fits, options)) return fits;
+  if (!fitsAt(fits, fonts, text, options)) return fits;
 
   while (tooLarge - fits > 1) {
     const size = Math.floor((fits + tooLarge) / 2);
-    if (fitsAt(size, options)) fits = size;
+    if (fitsAt(size, fonts, text, options)) fits = size;
     else tooLarge = size;
   }
   return fits;
 }
 
+/**
+ * The same as `fonts.fitText(text, options)`.
+ *
+ * @deprecated Use `fonts.fitText`.
+ */
+export function findLargestUsableFontSize({
+  text,
+  fonts,
+  ...options
+}: FitTextOptions & { text: string; fonts: Fonts }): number {
+  return fonts.fitText(text, options);
+}
+
 function fitsAt(
   fontSize: number,
-  { text, fonts, style, maxWidth, maxHeight }: FitTextOptions,
+  fonts: Fonts,
+  text: string,
+  { style, maxWidth, maxHeight }: FitTextOptions,
 ): boolean {
   const size = { fontSize, width: maxWidth };
   const [element] = flatten(

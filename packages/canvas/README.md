@@ -70,7 +70,7 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `findLargestUsableFontSize` and `ctx.drawImage` with an SVG can't wait, so `await fonts.load(text)` first. Without that they measure and draw such a text in other fonts, mostly as empty boxes, and `effing render` says so.
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so `await fonts.load(text)` first. Without that they measure and draw such a text in other fonts, mostly as empty boxes, and `effing render` says so.
 
 ## JSX
 
@@ -90,7 +90,16 @@ Transforms can be in 3D, as in Chrome: `perspective` and `perspectiveOrigin` on 
 
 For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
 
-`findLargestUsableFontSize` tells how large a text can be to fit in a box.
+`fonts.fitText` tells how large a text can be to fit in a box:
+
+```tsx
+await fonts.load(title);
+const style = { fontFamily: "Inter", fontWeight: 700 };
+const fontSize = fonts.fitText(title, { style, maxWidth: 900, maxHeight: 300 });
+await ctx.renderJsx(
+  <div style={{ ...style, fontSize, width: 900 }}>{title}</div>,
+);
+```
 
 The elements are the canvas's own. To have them, say so in `tsconfig.json`:
 

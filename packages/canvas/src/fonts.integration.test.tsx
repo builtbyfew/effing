@@ -9,12 +9,7 @@ import {
   fontData,
 } from "../chrome-suite/fonts.ts";
 import type { FontFace } from "../chrome-suite/fonts.ts";
-import {
-  createCanvas,
-  findLargestUsableFontSize,
-  loadFonts,
-  loadImage,
-} from "./index.ts";
+import { createCanvas, loadFonts, loadImage } from "./index.ts";
 import type { CSSProperties, FontSource, Fonts } from "./index.ts";
 
 const MISSING = Symbol.for("effing.canvas.missing");
@@ -217,7 +212,7 @@ describe("fonts.load", () => {
       ctx.measureText("ש");
       ctx.drawImage(svg, 0, 0);
       const size = { maxWidth: 99, maxHeight: 9, maxFontSize: 1 };
-      findLargestUsableFontSize({ text: "ש", fonts, ...size });
+      fonts.fitText("ש", size);
     };
     useAll();
     expect(heard).toEqual(Array(4).fill(["ש", "unloaded"]));

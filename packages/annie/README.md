@@ -63,7 +63,7 @@ async function* generateFrames() {
 }
 ```
 
-It compares the frames themselves, so there's no need to work out when a move comes to rest on the pixel. An annie made of several tweens only needs it around the last one that moves.
+It compares the frames themselves, so there's no need to work out when a move comes to rest on the pixel. With several tweens, put it around the last one only, or around the generator that yields them all: around an earlier one, it would cut the pause before the next one short.
 
 ## Quick Start
 

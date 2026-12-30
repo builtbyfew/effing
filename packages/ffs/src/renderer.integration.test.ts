@@ -3736,8 +3736,14 @@ describe("output timing", () => {
       const stream = await renderer.render();
       const outChunks: Buffer[] = [];
       for await (const c of stream) outChunks.push(c);
-      await fs.writeFile(outPath, Buffer.concat(outChunks));
+      const out = Buffer.concat(outChunks);
+      await fs.writeFile(outPath, out);
       renderer.close();
+
+      // Apple's players only believe the start of the sound with these boxes
+      // (see RollGroupsTransform).
+      expect(out.includes("sgpd")).toBe(true);
+      expect(out.includes("sbgp")).toBe(true);
 
       // One line per packet: stream, dts, pts, duration, size, checksum. The
       // time base of the audio is one sample.

@@ -56,6 +56,9 @@ function mockResponse(options: { autoFinish?: boolean } = {}): Response & {
       res.headers[key] = value;
       return res;
     },
+    removeHeader(key: string) {
+      delete res.headers[key];
+    },
     write: vi.fn(),
     end: vi.fn(() => {
       res.ended = true;
@@ -1261,15 +1264,11 @@ describe("streamRenderVideo failing mid-stream", () => {
     scale: 1,
   };
 
-  /**
-   * Serve streamRenderVideo over a real socket and fetch the video, calling
-   * `fail` once the client has the headers and the first bytes: the client
-   * must then see the response fail, not end cleanly as a short video.
-   */
-  async function fetchVideo(
+  /** Serve streamRenderVideo over a real socket and check a fetch of it. */
+  async function withVideo(
     ctx: ServerContext,
     jobId: string,
-    fail: () => void,
+    check: (response: globalThis.Response) => Promise<void>,
   ) {
     const http = await import("http");
     const { default: express } = await import("express");
@@ -1285,18 +1284,9 @@ describe("streamRenderVideo failing mid-stream", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const { port } = server.address() as { port: number };
-      const response = await fetch(
-        `http://127.0.0.1:${port}/render/${jobId}/video`,
+      await check(
+        await fetch(`http://127.0.0.1:${port}/render/${jobId}/video`),
       );
-      expect(response.status).toBe(200);
-      const reader = response.body!.getReader();
-      expect((await reader.read()).done).toBe(false);
-      fail();
-      await expect(
-        (async () => {
-          while (!(await reader.read()).done);
-        })(),
-      ).rejects.toThrow();
       expect(error).toHaveBeenCalledWith(
         "Error streaming video:",
         expect.any(Error),
@@ -1307,6 +1297,62 @@ describe("streamRenderVideo failing mid-stream", () => {
       server.close();
     }
   }
+
+  /**
+   * Fetch the video, calling `fail` once the client has the headers and the
+   * first bytes: the client must then see the response fail, not end cleanly
+   * as a short video.
+   */
+  async function fetchVideo(
+    ctx: ServerContext,
+    jobId: string,
+    fail: () => void,
+  ) {
+    await withVideo(ctx, jobId, async (response) => {
+      expect(response.status).toBe(200);
+      const reader = response.body!.getReader();
+      expect((await reader.read()).done).toBe(false);
+      fail();
+      await expect(
+        (async () => {
+          while (!(await reader.read()).done);
+        })(),
+      ).rejects.toThrow();
+    });
+  }
+
+  test("answers with an uncached error when ffmpeg fails before its first output", async () => {
+    const { PassThrough } = await import("stream");
+    const jobId = "early-failure-id";
+
+    const videoStream = new PassThrough();
+    const mockRenderer = {
+      render: vi.fn(async () => {
+        setImmediate(() =>
+          videoStream.destroy(new Error("ffmpeg exited with code 1")),
+        );
+        return videoStream;
+      }),
+      close: vi.fn(),
+    };
+    const { EffieRenderer } = await import("../renderer");
+    vi.mocked(EffieRenderer).mockImplementation(function () {
+      return mockRenderer as unknown as InstanceType<typeof EffieRenderer>;
+    });
+
+    await withVideo(
+      mockContext({ [storeKeys.videoJob(jobId)]: videoJob }),
+      jobId,
+      async (response) => {
+        expect(response.status).toBe(500);
+        expect(response.headers.get("Cache-Control")).toBeNull();
+        expect(response.headers.get("Content-Type")).toMatch(
+          /^application\/json/,
+        );
+        expect(await response.json()).toMatchObject({ code: "INTERNAL_ERROR" });
+      },
+    );
+  });
 
   test("aborts the response when ffmpeg fails partway", async () => {
     const { PassThrough } = await import("stream");

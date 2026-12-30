@@ -535,6 +535,9 @@ export async function streamRenderVideo(
       metadata: videoJob?.metadata,
     });
     if (!res.headersSent) {
+      // streamRenderDirect() may have set these for the video already.
+      res.removeHeader("Content-Type");
+      res.removeHeader("Cache-Control");
       if (error instanceof FetchError || error instanceof SsrfError) {
         sendError(res, 422, ErrorCode.FETCH_FAILED, (error as Error).message);
       } else {

@@ -481,9 +481,10 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       // starts. With empty_moov the header goes out before that, so it can't
       // say that the AAC stream starts with a priming packet: the audio then
       // has a gap after that packet, and players that close it (Chrome does)
-      // play the sound about 45 ms early.
+      // play the sound that much early (45 ms at 30 fps).
+      // default_base_moof and skip_trailer are for RollGroupsTransform.
       "-movflags",
-      "frag_keyframe+delay_moov+default_base_moof",
+      "frag_keyframe+delay_moov+default_base_moof+skip_trailer",
       "-f",
       "mp4",
       outputFilename,

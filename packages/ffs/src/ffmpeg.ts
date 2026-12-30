@@ -1,7 +1,7 @@
 import type { ChildProcess } from "child_process";
 import { execFile, spawn } from "child_process";
 import type { Writable } from "stream";
-import { PassThrough, Readable, pipeline } from "stream";
+import { Readable, pipeline } from "stream";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
@@ -16,6 +16,7 @@ import {
   readImageInfo,
   readPngChunks,
 } from "./image-info";
+import { RollGroupsTransform } from "./mp4";
 
 const pump = promisify(pipeline);
 
@@ -672,11 +673,12 @@ export class FFmpegRunner {
         extraction.feed(feedPipes[i], { tracks, fps }),
       );
 
-      // Forward ffmpeg's stdout through a PassThrough so we can hold back
+      // Forward ffmpeg's stdout through a transform, which completes the
+      // MP4's header (see RollGroupsTransform) and lets us hold back
       // the end-of-stream signal until ffmpeg has actually exited. That way
       // consumers piping the returned stream see an `error` event on non-zero
       // exits instead of a silently-truncated "successful" render.
-      const output = new PassThrough();
+      const output = new RollGroupsTransform();
       ffmpegProc.stdout!.pipe(output, { end: false });
       ffmpegProc.stdout!.on("error", (err) => output.destroy(err));
       // Once the output is destroyed (the render failed, or the consumer

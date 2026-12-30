@@ -2,8 +2,10 @@
 "@effing/ffs": patch
 ---
 
-Keep the sound in sync with the picture in Chrome
+Keep the sound in sync with the picture in Chrome and Safari
 
-The MP4s had a gap of about 45 ms in the audio, right after its first packet. Chrome doesn't play such a gap, so it played all sound that much too early, until the viewer seeked. The audio no longer has the gap, and the picture now starts at 0 instead of two frames later.
+Both played the sound of an FFS video about 45 ms too early. Chrome closed a gap that the MP4s had after the first bit of audio, and Safari and other Apple players skipped a bit too much of it. The MP4s now have no gap and say how much to skip in the way that Apple's players need. The picture starts at 0 instead of two frames later.
 
-If you shifted your sound or picture by hand to make up for this, undo that. When a render is streamed over HTTP, the response now starts with the first piece of video rather than with an empty header before it.
+If you shifted your sound or picture by hand to make up for this, undo that.
+
+When a render is streamed over HTTP, the response's headers now come once the first few seconds are rendered, not right away. A render that fails before that is answered with an error status, instead of with a video that breaks off.

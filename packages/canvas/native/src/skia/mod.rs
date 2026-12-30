@@ -93,7 +93,7 @@ impl Canvas<'_> {
     /// side of that line, so there is no seam between the two.
     pub fn clip_side(&mut self, [a, b, c]: [f32; 3], is_more: bool) {
         let square = a * a + b * b;
-        let at = |c: f32| Point::new(a * c / square, b * c / square);
+        let at = |distance: f32| Point::new(a * distance / square, b * distance / square);
         let step = [Color::TRANSPARENT, Color::BLACK].map(|color| ColorStop { offset: 0.5, color });
         let shader = ffi::linear_gradient(
             at(c - square.sqrt()),

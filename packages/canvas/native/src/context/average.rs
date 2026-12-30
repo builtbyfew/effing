@@ -28,6 +28,9 @@ pub struct Average {
 /// take twice as long.
 const FULL: u32 = u16::MAX as u32 / 255;
 
+/// With more, the sums could be too large for 32 bits. `renderAverage` refuses them beforehand.
+const MOST: u32 = 1 << 24;
+
 #[napi]
 impl Average {
     #[napi(constructor)]
@@ -59,6 +62,9 @@ impl Average {
 /// Draws an average on all of the canvas, whatever its matrix is: the drawings had that already.
 #[napi]
 pub fn draw_average(context: &mut Context, average: &Average) -> Result<()> {
+    if !(1..=MOST).contains(&average.count) {
+        return Err(error(format!("Can't draw the average of {} canvases", average.count)));
+    }
     let [width, height] = average.size;
     let picture = Image::from_premultiplied(width as i32, height as i32, average.pixels())
         .map(Picture::Bitmap)

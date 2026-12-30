@@ -23,6 +23,9 @@ import { checkSize, wholePixels } from "./size.ts";
 
 type FillRule = "nonzero" | "evenodd";
 
+/** What the addon can add up. */
+const MOST_SAMPLES = 2 ** 24;
+
 /**
  * What a browser's `CanvasRenderingContext2D` is, with matrices that can turn
  * the canvas in 3D, and with errors where a browser draws something else than
@@ -209,9 +212,9 @@ export class CanvasRenderingContext2D extends Context {
     samples: number,
     draw: (ctx: CanvasRenderingContext2D, index: number) => unknown,
   ): Promise<void> {
-    if (!Number.isInteger(samples) || samples < 1) {
+    if (!Number.isInteger(samples) || samples < 1 || samples > MOST_SAMPLES) {
       throw new Error(
-        `The number of samples has to be a whole number above 0: ${inspect(samples)}`,
+        `The number of samples has to be a whole number from 1 to ${MOST_SAMPLES}: ${inspect(samples)}`,
       );
     }
     const { width, height, fonts } = this.canvas;

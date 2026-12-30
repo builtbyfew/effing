@@ -6,7 +6,7 @@
 
 # Interface: CanvasRenderingContext2D
 
-Defined in: [canvas/src/context.ts:32](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L32)
+Defined in: [canvas/src/context.ts:35](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L35)
 
 What a browser's `CanvasRenderingContext2D` is, with matrices that can turn
 the canvas in 3D, and with errors where a browser draws something else than
@@ -23,7 +23,7 @@ isn't one.
 
 > `readonly` **canvas**: [`Canvas`](Canvas.md)
 
-Defined in: [canvas/src/context.ts:33](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L33)
+Defined in: [canvas/src/context.ts:36](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L36)
 
 ## Accessors
 
@@ -1055,7 +1055,7 @@ Defined in: [canvas/native/index.d.ts:157](https://github.com/builtbyfew/effing/
 
 > **clip**(`rule?`): `void`
 
-Defined in: [canvas/src/context.ts:78](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L78)
+Defined in: [canvas/src/context.ts:81](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L81)
 
 ##### Parameters
 
@@ -1075,7 +1075,7 @@ Defined in: [canvas/src/context.ts:78](https://github.com/builtbyfew/effing/blob
 
 > **clip**(`path`, `rule?`): `void`
 
-Defined in: [canvas/src/context.ts:79](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L79)
+Defined in: [canvas/src/context.ts:82](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L82)
 
 ##### Parameters
 
@@ -1149,7 +1149,7 @@ Defined in: [canvas/native/index.d.ts:108](https://github.com/builtbyfew/effing/
 
 > **createImageData**(`width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:280](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L280)
+Defined in: [canvas/src/context.ts:283](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L283)
 
 ##### Parameters
 
@@ -1169,7 +1169,7 @@ Defined in: [canvas/src/context.ts:280](https://github.com/builtbyfew/effing/blo
 
 > **createImageData**(`like`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:281](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L281)
+Defined in: [canvas/src/context.ts:284](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L284)
 
 ##### Parameters
 
@@ -1221,7 +1221,7 @@ Defined in: [canvas/native/index.d.ts:106](https://github.com/builtbyfew/effing/
 
 > **createPattern**(`image`, `repetition?`): [`CanvasPattern`](CanvasPattern.md)
 
-Defined in: [canvas/src/context.ts:256](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L256)
+Defined in: [canvas/src/context.ts:259](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L259)
 
 #### Parameters
 
@@ -1287,7 +1287,7 @@ Defined in: [canvas/native/index.d.ts:107](https://github.com/builtbyfew/effing/
 
 > **drawImage**(`image`, `x`, `y`): `void`
 
-Defined in: [canvas/src/context.ts:232](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L232)
+Defined in: [canvas/src/context.ts:235](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L235)
 
 ##### Parameters
 
@@ -1311,7 +1311,7 @@ Defined in: [canvas/src/context.ts:232](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:233](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L233)
+Defined in: [canvas/src/context.ts:236](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L236)
 
 ##### Parameters
 
@@ -1343,7 +1343,7 @@ Defined in: [canvas/src/context.ts:233](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `fromX`, `fromY`, `fromWidth`, `fromHeight`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:241](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L241)
+Defined in: [canvas/src/context.ts:244](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L244)
 
 Draws a part of the image.
 
@@ -1447,7 +1447,7 @@ Defined in: [canvas/native/index.d.ts:139](https://github.com/builtbyfew/effing/
 
 > **fill**(`rule?`): `void`
 
-Defined in: [canvas/src/context.ts:72](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L72)
+Defined in: [canvas/src/context.ts:75](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L75)
 
 Without a path these are about the current one.
 
@@ -1469,7 +1469,7 @@ Without a path these are about the current one.
 
 > **fill**(`path`, `rule?`): `void`
 
-Defined in: [canvas/src/context.ts:73](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L73)
+Defined in: [canvas/src/context.ts:76](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L76)
 
 ##### Parameters
 
@@ -1529,7 +1529,7 @@ Defined in: [canvas/native/index.d.ts:155](https://github.com/builtbyfew/effing/
 
 > **fillText**(`text`, `x`, `y`, `width?`): `void`
 
-Defined in: [canvas/src/context.ts:109](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L109)
+Defined in: [canvas/src/context.ts:112](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L112)
 
 Draws an empty box for a character that no font has, an emoji included. It
 can't wait for a font with a `unicodeRange`: see `fonts.load`.
@@ -1566,7 +1566,7 @@ can't wait for a font with a `unicodeRange`: see `fonts.load`.
 
 > **getImageData**(`x`, `y`, `width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:291](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L291)
+Defined in: [canvas/src/context.ts:294](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L294)
 
 With a negative size the rectangle goes to the left, or up.
 
@@ -1614,7 +1614,7 @@ Defined in: [canvas/native/index.d.ts:86](https://github.com/builtbyfew/effing/b
 
 > **getTransform**(): [`DOMMatrix`](../classes/DOMMatrix.md)
 
-Defined in: [canvas/src/context.ts:37](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L37)
+Defined in: [canvas/src/context.ts:40](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L40)
 
 #### Returns
 
@@ -1628,7 +1628,7 @@ Defined in: [canvas/src/context.ts:37](https://github.com/builtbyfew/effing/blob
 
 > **isPointInPath**(`x`, `y`, `rule?`): `boolean`
 
-Defined in: [canvas/src/context.ts:84](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L84)
+Defined in: [canvas/src/context.ts:87](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L87)
 
 ##### Parameters
 
@@ -1656,7 +1656,7 @@ Defined in: [canvas/src/context.ts:84](https://github.com/builtbyfew/effing/blob
 
 > **isPointInPath**(`path`, `x`, `y`, `rule?`): `boolean`
 
-Defined in: [canvas/src/context.ts:85](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L85)
+Defined in: [canvas/src/context.ts:88](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L88)
 
 ##### Parameters
 
@@ -1692,7 +1692,7 @@ Defined in: [canvas/src/context.ts:85](https://github.com/builtbyfew/effing/blob
 
 > **isPointInStroke**(`x`, `y`): `boolean`
 
-Defined in: [canvas/src/context.ts:97](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L97)
+Defined in: [canvas/src/context.ts:100](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L100)
 
 ##### Parameters
 
@@ -1716,7 +1716,7 @@ Defined in: [canvas/src/context.ts:97](https://github.com/builtbyfew/effing/blob
 
 > **isPointInStroke**(`path`, `x`, `y`): `boolean`
 
-Defined in: [canvas/src/context.ts:98](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L98)
+Defined in: [canvas/src/context.ts:101](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L101)
 
 ##### Parameters
 
@@ -1772,7 +1772,7 @@ Defined in: [canvas/native/index.d.ts:134](https://github.com/builtbyfew/effing/
 
 > **measureText**(`text`): [`TextMetrics`](TextMetrics.md)
 
-Defined in: [canvas/src/context.ts:135](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L135)
+Defined in: [canvas/src/context.ts:138](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L138)
 
 An emoji that no font has counts as the picture that `renderJsx` draws for
 it, and `fillText` draws a box as wide. It can't wait for a font with a
@@ -1824,7 +1824,7 @@ Defined in: [canvas/native/index.d.ts:133](https://github.com/builtbyfew/effing/
 
 > **putImageData**(`image`, `x`, `y`, `partX?`, `partY?`, `partWidth?`, `partHeight?`): `void`
 
-Defined in: [canvas/src/context.ts:302](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L302)
+Defined in: [canvas/src/context.ts:305](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L305)
 
 Puts pixels in place of what is there, or only those in a part of `image`.
 
@@ -1936,7 +1936,7 @@ Defined in: [canvas/native/index.d.ts:140](https://github.com/builtbyfew/effing/
 
 > **renderAverage**(`samples`, `draw`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/context.ts:208](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L208)
+Defined in: [canvas/src/context.ts:211](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L211)
 
 Draws the average of many drawings, each a little different: for motion
 blur, depth of field, soft shadows and blurry reflections. In OpenGL this
@@ -1987,7 +1987,7 @@ await ctx.renderAverage(32, (ctx, i) => {
 
 > **renderJsx**(`element`, `options?`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/context.ts:166](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L166)
+Defined in: [canvas/src/context.ts:169](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L169)
 
 Draws JSX, laid out and painted as Chrome does.
 
@@ -2048,7 +2048,7 @@ Makes the canvas as it was when it was new.
 
 > **resetTransform**(): `void`
 
-Defined in: [canvas/src/context.ts:68](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L68)
+Defined in: [canvas/src/context.ts:71](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L71)
 
 #### Returns
 
@@ -2202,7 +2202,7 @@ Defined in: [canvas/native/index.d.ts:87](https://github.com/builtbyfew/effing/b
 
 > **setTransform**(`matrix?`): `void`
 
-Defined in: [canvas/src/context.ts:41](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L41)
+Defined in: [canvas/src/context.ts:44](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L44)
 
 ##### Parameters
 
@@ -2218,7 +2218,7 @@ Defined in: [canvas/src/context.ts:41](https://github.com/builtbyfew/effing/blob
 
 > **setTransform**(`a`, `b`, `c`, `d`, `e`, `f`): `void`
 
-Defined in: [canvas/src/context.ts:42](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L42)
+Defined in: [canvas/src/context.ts:45](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L45)
 
 ##### Parameters
 
@@ -2312,7 +2312,7 @@ Defined in: [canvas/native/index.d.ts:156](https://github.com/builtbyfew/effing/
 
 > **strokeText**(`text`, `x`, `y`, `width?`): `void`
 
-Defined in: [canvas/src/context.ts:120](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L120)
+Defined in: [canvas/src/context.ts:123](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L123)
 
 The same with only the outlines of the letters.
 
@@ -2350,7 +2350,7 @@ The same with only the outlines of the letters.
 
 > **transform**(`matrix`): `void`
 
-Defined in: [canvas/src/context.ts:55](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L55)
+Defined in: [canvas/src/context.ts:58](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L58)
 
 Unlike a browser's, this also takes a matrix, which can be a 3D one.
 
@@ -2368,7 +2368,7 @@ Unlike a browser's, this also takes a matrix, which can be a 3D one.
 
 > **transform**(`a`, `b`, `c`, `d`, `e`, `f`): `void`
 
-Defined in: [canvas/src/context.ts:56](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L56)
+Defined in: [canvas/src/context.ts:59](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L59)
 
 Unlike a browser's, this also takes a matrix, which can be a 3D one.
 

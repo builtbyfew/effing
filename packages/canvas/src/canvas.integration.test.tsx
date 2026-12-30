@@ -1,3 +1,4 @@
+import { Average, drawAverage } from "@effing/canvas-native";
 import { PNG } from "pngjs";
 import type { ReactElement, ReactNode, SVGProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -733,6 +734,11 @@ describe("renderAverage", () => {
     expect(alphas[5]).toBe(0);
   });
 
+  it("fails on an average of nothing, also in the addon itself", () => {
+    const average = new Average(100, 100);
+    expect(() => drawAverage(newContext(), average)).toThrow("0 canvases");
+  });
+
   it("draws nothing when a drawing fails", async () => {
     const ctx = newContext();
     const failing = ctx.renderAverage(3, async (ctx, i) => {
@@ -743,7 +749,7 @@ describe("renderAverage", () => {
     expect(isBlank(ctx)).toBe(true);
   });
 
-  it.each([0, -1, 2.5, NaN, Infinity, "8", undefined])(
+  it.each([0, -1, 2.5, 2 ** 24 + 1, NaN, Infinity, "8", undefined])(
     "fails on %o samples",
     async (samples) => {
       const rendering = newContext().renderAverage(samples as number, () => {});

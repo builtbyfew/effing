@@ -137,18 +137,13 @@ impl<'a> Painter<'a, '_> {
         {
             return Some(shader);
         }
-        let Self { tree, pictures, .. } = *self;
+        let Self { tree, pictures, space, .. } = *self;
         let whole = Rect::sized(0.0, 0.0, tile.width(), tile.height());
 
         Picture::record(&whole, |canvas| {
-            let mut painter = Painter {
-                canvas,
-                tree,
-                pictures,
-                origin: Matrix::IDENTITY,
-                space: super::Space::default(),
-                within: None,
-            };
+            // Not where any node is, but in a space of its own.
+            let origin = Matrix::IDENTITY;
+            let mut painter = Painter { canvas, tree, pictures, origin, space, within: None };
             painter.fill_with_tile(&Path::rect(&whole), paint, &whole);
         })
         .shader(&whole, &Matrix::translation(tile.left, tile.top))

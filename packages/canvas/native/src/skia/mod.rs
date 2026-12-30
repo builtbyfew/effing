@@ -14,7 +14,7 @@ pub use self::{
         Lighting, LineCap, LineJoin, Paint, Picture, Pixels, Point, Rect, Sampling, Shader, Spread,
         Stroke, init,
     },
-    matrix::Matrix,
+    matrix::{Matrix, keep_positive},
 };
 
 // SAFETY: an image never changes after it is made, and Skia counts its owners atomically.

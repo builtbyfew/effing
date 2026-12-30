@@ -102,8 +102,8 @@ export declare class Context {
   fillText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
   strokeText(text: string, x: number, y: number, maxWidth?: number | undefined | null): void
   /**
-   * An emoji that no font has counts as the picture that `renderReactElement` draws for it, and
-   * `fillText` draws a box as wide.
+   * An emoji that no font has counts as the picture that JSX draws for it, and `fillText`
+   * draws a box as wide.
    */
   measureText(text: string): TextMetrics
   get font(): string

@@ -2,6 +2,10 @@ use std::ops::Mul;
 
 use super::{Point, Rect, bridge::ffi};
 
+/// Nothing is seen of what is nearer to the eye than this, as a part of the distance it is seen
+/// from, or is behind it.
+const NEAREST: f32 = 1e-4;
+
 /// A 4x4 matrix, column by column: `DOMMatrix`'s m11, m12 … m44.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Matrix(pub [f32; 16]);
@@ -37,6 +41,19 @@ impl Matrix {
         Self([a, b, 0.0, g, c, d, 0.0, h, 0.0, 0.0, 1.0, 0.0, e, f, 0.0, i])
     }
 
+    /// The same, but all of it ends up at depth 0, as on a page that is flat.
+    pub fn onto_page(mut self) -> Self {
+        for column in 0..4 {
+            self.0[4 * column + 2] = 0.0;
+        }
+        self
+    }
+
+    /// Whether the canvas is seen from behind.
+    pub fn shows_back(&self) -> bool {
+        self.inverse().is_some_and(|back| back.0[10] < 0.0)
+    }
+
     /// Whether it draws all parts of the canvas from as near.
     pub fn is_affine(&self) -> bool {
         (self.0[3], self.0[7], self.0[15]) == (0.0, 0.0, 1.0)
@@ -64,15 +81,21 @@ impl Matrix {
         if [Rect::NOTHING, Rect::EVERYTHING].contains(rect) {
             return *rect;
         }
-        let Rect { left, top, right, bottom } = *rect;
-        let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
-        let row = |i: usize, x: f32, y: f32| self.0[i] * x + self.0[4 + i] * y + self.0[12 + i];
-        if corners.iter().any(|(x, y)| row(3, *x, *y) < 1e-4) {
-            // Some of it is behind the viewer.
-            return Rect::EVERYTHING;
-        }
+        let corners = self.map_corners(rect).into_iter();
+        corners.map(|[x, y, _]| Point::new(x, y)).fold(Rect::NOTHING, Rect::with)
+    }
 
-        corners.map(|(x, y)| self.map(Point::new(x, y))).into_iter().fold(Rect::NOTHING, Rect::with)
+    /// The corners of where it puts `rect`, each with how near it is, without what is behind the
+    /// eye.
+    pub fn map_corners(&self, rect: &Rect) -> Vec<[f32; 3]> {
+        let Rect { left, top, right, bottom } = *rect;
+        let corners = [(left, top), (right, top), (right, bottom), (left, bottom)].map(|(x, y)| {
+            let row = |i: usize| self.0[i] * x + self.0[4 + i] * y + self.0[12 + i];
+            [row(0), row(1), row(2), row(3)]
+        });
+        let seen = keep_positive(&corners, |[.., w]| w - NEAREST);
+
+        seen.into_iter().map(|[x, y, z, w]| [x / w, y / w, z / w]).collect()
     }
 
     /// How much larger it makes things around a point, roughly: the root of what it does to an area.
@@ -82,6 +105,26 @@ impl Matrix {
         let distance = g * at.x + h * at.y + i;
         (area / distance.powi(3)).abs().sqrt()
     }
+}
+
+/// Cuts off a shape, given by its corners, where `distance` is less than 0.
+pub fn keep_positive<const N: usize>(
+    corners: &[[f32; N]],
+    distance: impl Fn(&[f32; N]) -> f32,
+) -> Vec<[f32; N]> {
+    let mut kept = Vec::with_capacity(corners.len() + 1);
+
+    for (corner, next) in corners.iter().zip(corners.iter().cycle().skip(1)) {
+        let (here, there) = (distance(corner), distance(next));
+        if here >= 0.0 {
+            kept.push(*corner);
+        }
+        if here * there < 0.0 {
+            let way = here / (here - there);
+            kept.push(std::array::from_fn(|i| corner[i] + way * (next[i] - corner[i])));
+        }
+    }
+    kept
 }
 
 /// Does the right one first.

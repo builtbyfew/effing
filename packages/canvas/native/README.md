@@ -99,5 +99,6 @@ They are in `patches/`, applied in order when Takumi is fetched. Each is as smal
 | `26-svg-images`         | Tells which images are in an SVG, to make one that can't be read an error                                                  |
 | `27-missing-characters` | A character that no font has is an empty box, where fonts have anything from nothing to words for it                       |
 | `28-letters-in-parts`   | A font without ṃ can still draw it, as an m and a dot, so it isn't missing                                                 |
+| `29-depth`              | 3D transforms, `perspective`, `transform-style` and `backface-visibility`, which the painter puts together                 |
 
 To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

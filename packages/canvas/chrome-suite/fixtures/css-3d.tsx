@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactElement, ReactNode } from "react";
-import { IMAGES, page } from "../fixture.ts";
+import { IMAGES, failing, page } from "../fixture.ts";
 import type { FixtureGroup } from "../fixture.ts";
 
 const css = (name: string, element: ReactElement) => ({
@@ -56,7 +56,12 @@ const together: CSSProperties = { transformStyle: "preserve-3d" };
 const RED = "#e63946";
 const BLUE = "#457b9d";
 const GREEN = "#2a9d8f";
-const face = (transform: string, background: string) => (
+const face = (
+  transform: string,
+  background: string,
+  style: CSSProperties = {},
+  children: ReactNode = "Aa",
+) => (
   <div
     style={{
       position: "absolute",
@@ -66,12 +71,13 @@ const face = (transform: string, background: string) => (
       transform,
       color: "#fff",
       fontSize: 30,
+      ...style,
     }}
   >
-    Aa
+    {children}
   </div>
 );
-const cube = (style: CSSProperties = {}) => (
+const cube = (style: CSSProperties = {}, inside?: ReactNode) => (
   <div
     style={{
       ...together,
@@ -90,6 +96,7 @@ const cube = (style: CSSProperties = {}) => (
     {face("rotateY(-90deg) translateZ(40px)", "#ffb703")}
     {face("rotateX(90deg) translateZ(40px)", "#8338ec")}
     {face("rotateX(-90deg) translateZ(40px)", "#333")}
+    {inside}
   </div>
 );
 const flip = (degrees: number) =>
@@ -264,6 +271,292 @@ const css3d: FixtureGroup = {
       stage(box("rotateX(80deg)", RED, { top: -150, height: 500 }), {
         perspective: 200,
       }),
+    ),
+    css(
+      "the rotate, translate and scale properties",
+      stage(
+        card({
+          rotate: "y 40deg",
+          translate: "10px 0 40px",
+          scale: "0.8 0.8 2",
+          transform: "rotateX(20deg)",
+        }),
+      ),
+    ),
+    css(
+      "rotate about an axis between others",
+      stage(card({ rotate: "1 1 0 40deg" })),
+    ),
+    css(
+      "a transform origin above the box",
+      stage(
+        card({
+          transform: "rotateY(40deg)",
+          transformOrigin: "50% 50% -100px",
+        }),
+      ),
+    ),
+    css(
+      "a backdrop filter on a turned box",
+      stage(
+        <>
+          {box("none", `url(${IMAGES.photo})`)}
+          {box("rotateY(50deg)", "rgba(255, 255, 255, 0.3)", {
+            left: 80,
+            top: 60,
+            backdropFilter: "blur(5px)",
+          })}
+        </>,
+      ),
+    ),
+    css(
+      "overflow makes it flat",
+      stage(cube({ overflow: "hidden", background: "#ddd" })),
+    ),
+    css(
+      "overflow: clip makes it flat too",
+      stage(cube({ overflow: "clip", background: "#ddd" })),
+    ),
+    css(
+      "a cube in a cube",
+      stage(
+        cube(
+          {},
+          face(
+            "translateZ(60px) rotateY(20deg)",
+            "#fff",
+            { ...together, width: 40, height: 40 },
+            face("rotateY(60deg)", "#000", { width: 40, height: 40 }),
+          ),
+        ),
+      ),
+    ),
+    css(
+      "a space in a flat box in a space",
+      stage(
+        <div style={together}>
+          {box("rotateY(40deg)", "#ffe3a3", {}, cube({ left: 20, top: 20 }))}
+          {box("rotateY(-40deg)", BLUE)}
+        </div>,
+      ),
+    ),
+    css(
+      "boxes in between that are not turned",
+      stage(
+        <div style={together}>
+          <div style={{ ...together, margin: 10, background: "#eee" }}>
+            {box("rotateY(40deg)", RED)}
+          </div>
+          <div style={{ margin: 10, background: "#ddd" }}>
+            {box("rotateY(-40deg)", BLUE)}
+          </div>
+        </div>,
+      ),
+    ),
+    css(
+      "moved in a plane with 2D transforms",
+      stage(
+        box(
+          "rotateY(40deg)",
+          "#ffe3a3",
+          together,
+          <>
+            Below
+            {box(
+              "translate(-20px, 10px) rotate(10deg)",
+              RED,
+              { left: 40, width: 80, height: 60 },
+              "Moved",
+            )}
+            {box("translateZ(-20px)", BLUE, {
+              left: 0,
+              top: 60,
+              width: 80,
+              height: 60,
+            })}
+          </>,
+        ),
+      ),
+    ),
+    css(
+      "depth goes before z-index",
+      stage(
+        <div style={together}>
+          {box("translateZ(-20px)", RED, { zIndex: 5 })}
+          {box("translate(20px, 20px)", BLUE, { zIndex: 1 })}
+          {box("translate(-20px, -20px)", GREEN, { zIndex: -1 })}
+        </div>,
+      ),
+    ),
+    css(
+      "opacity, shadows and filters on planes that are cut",
+      stage(
+        <div style={together}>
+          {box("rotateY(40deg)", RED, { opacity: 0.6 })}
+          {box("rotateY(-40deg)", BLUE, { boxShadow: "0 0 20px #000" })}
+          {box("rotateX(50deg)", GREEN, { filter: "blur(3px)" })}
+        </div>,
+      ),
+    ),
+    css(
+      "only its own back is hidden",
+      stage(
+        <>
+          {box(
+            "rotateY(160deg)",
+            "#ffe3a3",
+            { ...together, backfaceVisibility: "hidden", width: 90 },
+            <>
+              Hidden
+              {box("translateZ(30px)", RED, {
+                left: 20,
+                top: 20,
+                width: 60,
+                height: 60,
+              })}
+            </>,
+          )}
+          {box(
+            "rotateY(160deg)",
+            "#ffe3a3",
+            { left: 150, width: 90 },
+            box("none", BLUE, {
+              left: 20,
+              top: 20,
+              width: 60,
+              height: 60,
+              backfaceVisibility: "hidden",
+            }),
+          )}
+        </>,
+      ),
+    ),
+    css(
+      "the hidden back of a glass box",
+      stage(
+        <>
+          {box("none", `url(${IMAGES.photo})`)}
+          {box(
+            "rotateY(160deg)",
+            "rgba(255, 255, 255, 0.5)",
+            {
+              left: 90,
+              top: 60,
+              width: 80,
+              height: 80,
+              backdropFilter: "blur(5px)",
+              backfaceVisibility: "hidden",
+            },
+            "Hidden",
+          )}
+          <div style={{ position: "absolute", left: 20, top: 20 }}>Shown</div>
+        </>,
+      ),
+    ),
+    css(
+      "flipped by scale isn't from behind",
+      stage(
+        box("scaleX(-1)", RED, { backfaceVisibility: "hidden" }, "Mirrored"),
+      ),
+    ),
+    css(
+      "in a line of text",
+      stage(
+        <div style={{ fontSize: 24, padding: 20, background: "#eee" }}>
+          A{" "}
+          <span
+            style={{
+              display: "inline-block",
+              background: RED,
+              color: "#fff",
+              padding: 8,
+              transform: "rotateY(50deg)",
+            }}
+          >
+            turned
+          </span>{" "}
+          word
+        </div>,
+      ),
+    ),
+    css(
+      "perspective holds what is placed in it",
+      <div style={{ padding: 30, background: "#eee" }}>
+        <div style={{ perspective: 300, height: 100, background: "#ccc" }}>
+          {box("rotateX(40deg)", RED, {
+            left: 10,
+            top: 10,
+            width: 60,
+            height: 60,
+          })}
+        </div>
+        <div style={{ ...together, height: 30, background: "#bbb" }}>
+          {box("none", BLUE, { left: 100, top: 5, width: 60, height: 20 })}
+        </div>
+      </div>,
+    ),
+    css(
+      "overflow and preserve-3d hold nothing",
+      <div style={{ padding: 30, background: "#eee" }}>
+        <div
+          style={{
+            ...together,
+            overflow: "hidden",
+            height: 60,
+            background: "#ccc",
+          }}
+        >
+          {box("none", RED, { left: 5, top: 5, width: 60, height: 60 })}
+        </div>
+      </div>,
+    ),
+    css(
+      "perspective in perspective",
+      stage(
+        <div
+          style={{
+            ...together,
+            perspective: 200,
+            width: 260,
+            height: 200,
+            transform: "rotateY(20deg)",
+          }}
+        >
+          {box("rotateY(30deg)", RED)}
+          {box("translateZ(-100px)", BLUE)}
+        </div>,
+      ),
+    ),
+    css(
+      "an outline and a list on a turned box",
+      stage(
+        <ul
+          style={{
+            margin: 40,
+            background: "#eee",
+            outline: `4px solid ${RED}`,
+            transform: "rotateY(-40deg)",
+          }}
+        >
+          <li>One</li>
+          <li>Two</li>
+        </ul>,
+      ),
+    ),
+    failing(
+      "a percentage towards the viewer",
+      <div style={{ transform: "translateZ(10%)" }} />,
+      /transform: "translateZ\(10%\)"/,
+    ),
+    failing(
+      "a perspective from behind",
+      <div style={{ perspective: "-10px" }} />,
+      /perspective: "-10px"/,
+    ),
+    failing(
+      "a rotation without an axis",
+      <div style={{ transform: "rotate3d(1, 2, 30deg)" }} />,
+      /rotate3d/,
     ),
   ],
 };

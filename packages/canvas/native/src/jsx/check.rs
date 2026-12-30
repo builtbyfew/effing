@@ -15,7 +15,7 @@ use takumi_core::{
 
 use super::{Scene, bounds, elements::DECLARED_TEXT_OVERFLOW};
 use crate::{
-    paint::{matrix, run_matrix, run_start},
+    paint::{Space, run_matrix, run_start},
     skia::{Matrix, Path, Point, Rect},
 };
 
@@ -53,6 +53,7 @@ pub struct TextProblem {
 
 struct Check<'a> {
     document: &'a PaintDocument,
+    space: Space,
     styled: &'a RenderNode,
     /// Where the scene is on the canvas, and how much larger that makes it.
     place: Matrix,
@@ -76,7 +77,8 @@ impl Scene {
         let scene = Rect::sized(0.0, 0.0, document.width, document.height);
         let scale = place.magnification(scene.center());
 
-        Ok(Check { document, styled: &styled, place, scale, canvas }.texts())
+        let space = Space::of(document);
+        Ok(Check { document, space, styled: &styled, place, scale, canvas }.texts())
     }
 }
 
@@ -110,6 +112,7 @@ impl Check<'_> {
                     let index = count.entry(element).and_modify(|count| *count += 1).or_insert(0);
 
                     if opacities[opacities.len() - 1] >= INVISIBLE
+                        && !self.space.is_hidden(node.id)
                         && let Some((status, problem)) =
                             self.placed(node, runs, clips[clips.len() - 1])
                     {
@@ -224,7 +227,7 @@ impl Check<'_> {
             letters = letters.union(longest);
             laid_out = laid_out.union(shortest);
         }
-        let place = self.place * matrix(&node.transform);
+        let place = self.place * self.space.place(node);
         (!letters.is_empty()).then(|| Extent {
             letters: place.map_rect(&letters),
             laid_out: place.map_rect(&laid_out),
@@ -320,7 +323,7 @@ impl Check<'_> {
     }
 
     fn on_canvas(&self, node: &PaintNode, rect: &Rect) -> Rect {
-        (self.place * matrix(&node.transform)).map_rect(rect)
+        (self.place * self.space.place(node)).map_rect(rect)
     }
 
     /// A distance on the canvas in whole pixels of layout.

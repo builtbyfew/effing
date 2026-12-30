@@ -3,30 +3,28 @@
 //! Takumi's paint tree is a list of nodes, each with what it draws in its own space, and of steps
 //! that say in which order to draw them and what to put on a layer of its own. This follows the
 //! steps; `drawables` draws what a node holds, `fills` what that is filled with, and `svg` the
-//! pictures that are drawings themselves.
+//! pictures that are drawings themselves. `space` and `planes` are for what is turned in depth.
 
 mod bounds;
-mod depth;
 mod drawables;
 mod effects;
 mod fills;
 mod glyph;
+mod planes;
 mod shapes;
 mod space;
 mod svg;
 mod svg_filters;
 
+use std::iter::successors;
+
 use takumi_core::paint_tree::{DrawPart, Drawable, NodeKind, PaintNode, PaintStep, PaintTree};
 
-use self::space::Space;
-use self::{
-    bounds::inside,
-    depth::{Part, sorted},
-};
 pub use self::{
     effects::{css_filter, unknown_filter},
     glyph::Glyph,
-    shapes::{color, matrix, run_matrix, run_start},
+    shapes::{color, run_matrix, run_start},
+    space::Space,
     svg::draw as draw_svg,
 };
 use crate::{
@@ -37,11 +35,11 @@ use crate::{
 /// Draws a paint tree, its top left corner where the canvas has its origin.
 pub fn paint(canvas: &mut Canvas, tree: &PaintTree, pictures: &Pictures) {
     let origin = canvas.matrix();
-    let mut painter =
-        Painter { canvas, tree, pictures, origin, space: Space::of(&tree.document), within: None };
+    let space = Space::of(&tree.document);
+    let mut painter = Painter { canvas, tree, pictures, origin, space: &space, within: None };
 
     painter.canvas.save();
-    painter.follow(&tree.document.steps);
+    painter.follow_steps(&tree.document.steps);
     painter.canvas.restore();
 }
 
@@ -51,35 +49,36 @@ struct Painter<'a, 'c> {
     pictures: &'a Pictures,
     /// Where the paint tree is on the canvas.
     origin: Matrix,
-    space: Space,
-    /// The space whose planes are being drawn.
+    space: &'a Space,
+    /// The box of the space whose planes are being drawn.
     within: Option<usize>,
 }
 
 impl<'a> Painter<'a, '_> {
-    fn follow(&mut self, steps: &[PaintStep]) {
-        let mut next = 0;
-
-        while let Some(step) = steps.get(next) {
-            let i = next;
-            if let Some(space) = self.space_entered(step) {
-                let length =
-                    steps[i..].iter().take_while(|step| self.is_inside(step, space)).count();
-                next += length;
-                self.draw_space(space, &steps[i..next]);
+    fn follow_steps(&mut self, mut steps: &[PaintStep]) {
+        while let Some((step, rest)) = steps.split_first() {
+            let space = self.space.space(node_of(step));
+            if let Some(space) = space.filter(|_| space != self.within) {
+                let (inside, after) = steps.split_at(self.count_in(space, steps));
+                self.draw_space(space, inside);
+                steps = after;
                 continue;
             }
-            next += 1;
+            steps = rest;
 
             match *step {
                 PaintStep::Draw { node, .. } if self.space.is_hidden(node) => {}
+                // All in a group is flat on it.
+                PaintStep::BeginGroup { node } if self.space.is_hidden(node) => {
+                    steps = &rest[self.count_in(node, rest)..];
+                }
                 PaintStep::Draw { node, part } => {
                     self.enter(node);
                     for drawable in drawables(self.node(node), part) {
                         self.draw(node, drawable);
                     }
                 }
-                PaintStep::BeginGroup { node } => self.begin_group(node, &steps[i + 1..]),
+                PaintStep::BeginGroup { node } => self.begin_group(node, rest),
                 PaintStep::EndGroup { node } => self.end_group(node),
                 PaintStep::BeginClip { node } => {
                     self.canvas.save();
@@ -93,55 +92,13 @@ impl<'a> Painter<'a, '_> {
         }
     }
 
-    /// The space that a step is in, unless its planes are what is being drawn.
-    fn space_entered(&self, step: &PaintStep) -> Option<usize> {
-        self.space.space(owner(step)).filter(|space| self.within != Some(*space))
-    }
-
-    fn is_inside(&self, step: &PaintStep, space: usize) -> bool {
-        std::iter::successors(Some(owner(step)), |node| self.node(*node).parent)
-            .any(|node| node == space)
-    }
-
-    /// Draws the planes of a space from the back to the front.
-    fn draw_space(&mut self, space: usize, steps: &[PaintStep]) {
-        let mut planes: Vec<(usize, Vec<PaintStep>)> = Vec::new();
-        for step in steps {
-            let plane = self.plane_of(owner(step), space);
-            match planes.iter_mut().find(|(it, _)| *it == plane) {
-                Some((_, steps)) => steps.push(step.clone()),
-                None => planes.push((plane, vec![step.clone()])),
-            }
-        }
-        let parts = planes.iter().enumerate().map(|(i, (plane, steps))| {
-            let place = self.space.place(self.node(*plane));
-            let bounds = inside(&place, &self.bounds(steps)).outset(1.0);
-            Part::new(i, &bounds, &self.space.in_space(*plane))
-        });
-        let parts = sorted(parts.collect());
-        // Where the space itself is on the page.
-        let root = self.space.place(self.node(space));
-        let back = self.space.in_space(space).flat().inverse().unwrap_or(Matrix::IDENTITY);
-        let outer = self.within.replace(space);
-
-        for part in parts {
-            self.canvas.save();
-            if part.is_cut {
-                self.canvas.set_matrix(&(self.origin * root * back));
-                self.canvas.clip(&part.outline());
-            }
-            self.follow(&planes[part.plane].1);
-            self.canvas.restore();
-        }
-        self.within = outer;
-    }
-
-    /// The plane of a space that a node is on, which can have spaces of its own.
-    fn plane_of(&self, mut node: usize, space: usize) -> usize {
-        while self.space.space(node) != Some(space) {
-            node = self.node(node).parent.expect("a space is around what is in it");
-        }
-        self.space.plane(node)
+    /// How many of the steps, from the first on, are for a box or what is in it.
+    fn count_in(&self, container: usize, steps: &[PaintStep]) -> usize {
+        let is_inside = |step: &&PaintStep| {
+            let mut around = successors(Some(node_of(step)), |node| self.node(*node).parent);
+            around.any(|node| node == container)
+        };
+        steps.iter().take_while(is_inside).count()
     }
 
     fn node(&self, node: usize) -> &'a PaintNode {
@@ -155,7 +112,8 @@ impl<'a> Painter<'a, '_> {
     }
 }
 
-fn owner(step: &PaintStep) -> usize {
+/// The node that a step is about.
+fn node_of(step: &PaintStep) -> usize {
     match *step {
         PaintStep::Draw { node, .. }
         | PaintStep::BeginGroup { node }

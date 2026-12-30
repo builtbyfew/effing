@@ -62,6 +62,16 @@ The first is for text that names no font, or only a generic one such as `sans-se
 
 `renderReactElement(ctx, element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. React itself doesn't run, so there are no hooks, no context and no class components. The styles and their values are checked, but not those inside an `<svg>`, nor its attributes. It lays out in the size of the canvas, or in the `width` and `height` of the options.
 
+Transforms can be in 3D, as in Chrome: `perspective` and `perspectiveOrigin` on the box around, `transformStyle: "preserve-3d"` for boxes that share a space, where the nearer one is in front and one can go through another, and `backfaceVisibility: "hidden"` for the sides of a card:
+
+```tsx
+<div style={{ perspective: 1200 }}>
+  <div style={{ transform: "rotateY(30deg)" }}>
+    <Card />
+  </div>
+</div>
+```
+
 For an animation, give all frames the same `imageCache: new Map()`, and they load each image once.
 
 `findLargestUsableFontSize` tells how large a text can be to fit in a box.

@@ -199,6 +199,14 @@ describe("a text that is where it should be", () => {
       </div>,
     ],
     [
+      "is far enough away to be in it",
+      <div key="" style={{ perspective: 200, perspectiveOrigin: "0 0" }}>
+        <div style={{ transform: "translateZ(-200px)" }}>
+          <div style={{ position: "absolute", left: 280, ...NOWRAP }}>Far</div>
+        </div>
+      </div>,
+    ],
+    [
       "is in a box that is translated",
       <div key="" style={{ width: 60 }}>
         <div style={{ translate: "40px" }}>Moved</div>
@@ -330,6 +338,15 @@ describe("a text that sticks out", () => {
       "of the canvas after a transform",
       <div key="" style={{ transform: "translateX(270px)" }}>
         Moved
+      </div>,
+    ],
+    [
+      "problem off-frame right",
+      "of the canvas because it comes nearer",
+      <div key="" style={{ perspective: 200, perspectiveOrigin: "0 0" }}>
+        <div style={{ paddingLeft: 70, transform: "translateZ(150px)" }}>
+          Near
+        </div>
       </div>,
     ],
     [
@@ -481,6 +498,10 @@ describe("a text that isn't there", () => {
     ["faded to nothing", { opacity: Math.cos(Math.PI / 2) }],
     ["not displayed", { display: "none" }],
     ["not visible", { visibility: "hidden" }],
+    [
+      "seen from behind",
+      { transform: "rotateY(180deg)", backfaceVisibility: "hidden" },
+    ],
   ])("isn't checked when it is %s", async (_, style) => {
     const past = { position: "absolute", left: 280, ...NOWRAP } as const;
     const text = (style?: CSSProperties) =>

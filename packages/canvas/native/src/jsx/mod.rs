@@ -19,7 +19,7 @@ use crate::{
     error,
     fonts::{Fonts, whole_pixels},
     image::{Image, Pictures},
-    paint::{matrix, run_matrix, run_start, unknown_filter},
+    paint::{Space, run_matrix, run_start, unknown_filter},
     skia::{Point, Rect},
     styled::{Needed, Supplies},
 };
@@ -128,7 +128,9 @@ impl Scene {
     /// Every box and piece of text, in the order they are drawn in.
     #[napi]
     pub fn boxes(&self) -> Result<Vec<LaidOutBox>> {
-        Ok(self.document()?.0.document.nodes.iter().flat_map(LaidOutBox::of).collect())
+        let document = &self.document()?.0.document;
+        let space = Space::of(document);
+        Ok(document.nodes.iter().flat_map(|node| LaidOutBox::of(node, &space)).collect())
     }
 }
 
@@ -147,9 +149,10 @@ impl Scene {
 
 impl LaidOutBox {
     /// The box of an element, or the lines of a text.
-    fn of(node: &PaintNode) -> Vec<Self> {
+    fn of(node: &PaintNode, space: &Space) -> Vec<Self> {
+        let place = space.place(node);
         let at = |bounds: Rect, text: Option<String>| {
-            let bounds = matrix(&node.transform).map_rect(&bounds);
+            let bounds = place.map_rect(&bounds);
             Self {
                 x: bounds.left.into(),
                 y: bounds.top.into(),

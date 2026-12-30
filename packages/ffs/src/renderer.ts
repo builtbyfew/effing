@@ -1,6 +1,7 @@
-import { Readable } from "stream";
+import { Readable, pipeline } from "stream";
 import { createReadStream } from "fs";
 import { processMotion } from "./motion";
+import { RollGroupsTransform } from "./mp4";
 import { processEffects } from "./effect";
 import type { FFmpegInput, FFmpegInputInfo } from "./ffmpeg";
 import { FFmpegCommand, FFmpegRunner } from "./ffmpeg";
@@ -1241,7 +1242,8 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
       // The output closes once FFmpeg has exited, the render failed or the
       // consumer destroyed it.
       output.once("close", done);
-      return output;
+      // A failure reaches the consumer through the returned stream.
+      return pipeline(output, new RollGroupsTransform(), () => {});
     } catch (err) {
       done();
       throw err;

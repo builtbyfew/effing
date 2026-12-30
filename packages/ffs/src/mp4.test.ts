@@ -69,6 +69,10 @@ describe("RollGroupsTransform", () => {
       "a header that is cut off",
       Buffer.concat([ftyp, box("moov").subarray(4)]),
     ],
+    [
+      "a header it can't read",
+      Buffer.concat([ftyp, box("moov", Buffer.alloc(12)), fragments]),
+    ],
     ["a few bytes", Buffer.from("abc")],
     ["nothing", Buffer.alloc(0)],
     [

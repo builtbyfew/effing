@@ -155,7 +155,10 @@ export declare class Fonts {
   constructor(faces: Array<FontFace>)
   /** The names of the fonts, in the order they were given. */
   get families(): Array<string>
-  /** Which fonts without a file are for a character of `text`, by their place in the list. */
+  /**
+   * Which fonts without a file are for a character of `text`, by their place in the list, or for
+   * the space, which says how high a line is.
+   */
   neededFor(text: string): Array<number>
   /** Adds the file of a font that had none. */
   addFile(font: number, data: Uint8Array): void

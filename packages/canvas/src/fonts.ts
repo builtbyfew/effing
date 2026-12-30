@@ -17,15 +17,16 @@ export interface FontSource {
   style?: string;
   /**
    * The characters to use it for, as `U+0-FF, U+131`. All when left out. As in
-   * a browser, a font with a range is only fetched once a text needs it. The
-   * first one is always fetched.
+   * a browser, a font with a range is only fetched once a text needs it, and
+   * is a normal one of weight 400 unless it says otherwise. The first font is
+   * always fetched, and bytes are there already.
    */
   unicodeRange?: string;
 }
 
 /** Fonts to draw with, from `loadFonts`. */
 export class Fonts extends FontFiles {
-  readonly #sources: FontSource[];
+  readonly #places: (FileSource | undefined)[];
   readonly #loading = new Map<number, Promise<void>>();
 
   /** `files` has nothing for the fonts that are only fetched when needed. */
@@ -42,7 +43,7 @@ export class Fonts extends FontFiles {
         data: files[i],
       })),
     );
-    this.#sources = sources;
+    this.#places = sources.map(({ src }, i) => (files[i] ? undefined : src));
   }
 
   /**
@@ -70,7 +71,7 @@ export class Fonts extends FontFiles {
     const known = this.#loading.get(font);
     if (known) return known;
 
-    const loading = read(this.#sources[font]!.src).then((file) =>
+    const loading = read(this.#places[font]!).then((file) =>
       this.addFile(font, file),
     );
     this.#loading.set(font, loading);

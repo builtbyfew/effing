@@ -190,6 +190,21 @@ describe("fonts.load", () => {
     );
   });
 
+  it("measures the same whichever fonts were there", async () => {
+    const heights = async (...texts: string[]) => {
+      const fonts = await loadFonts([
+        { ...hebrew, unicodeRange: "U+590-5FF" },
+        { ...latin, unicodeRange: "U+0-FF" },
+      ]);
+      for (const text of texts) await fonts.load(text);
+      const ctx = createCanvas(300, 100, { fonts }).getContext("2d");
+      const { fontBoundingBoxAscent, fontBoundingBoxDescent } =
+        ctx.measureText(text);
+      return [fontBoundingBoxAscent, fontBoundingBoxDescent];
+    };
+    expect(await heights(text)).toEqual(await heights("Hi", text));
+  });
+
   it("is what is missing where the font isn't there yet", async () => {
     const fonts = await loadFonts([latin, hebrew]);
     const svg = await loadImage(

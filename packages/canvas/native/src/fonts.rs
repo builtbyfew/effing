@@ -84,10 +84,11 @@ impl Fonts {
         self.families.iter().map(|family| &**family).collect()
     }
 
-    /// Which fonts without a file are for a character of `text`, by their place in the list.
+    /// Which fonts without a file are for a character of `text`, by their place in the list, or for
+    /// the space, which says how high a line is.
     #[napi]
     pub fn needed_for(&self, text: String) -> Vec<u32> {
-        let text = compose(&text);
+        let text = compose(&text) + " ";
         let needed = |face: &Face| {
             face.font.is_none() && text.chars().any(|it| face.range.contains(it.into()))
         };

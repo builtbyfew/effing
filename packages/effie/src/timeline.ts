@@ -120,6 +120,9 @@ export function effieTimeline({
   if (bpm !== undefined && (!(bpm > 0) || !Number.isFinite(bpm))) {
     throw new Error(`bpm must be a positive number, got ${bpm}`);
   }
+  if (!Number.isFinite(firstBeat)) {
+    throw new Error(`firstBeat must be a number, got ${firstBeat}`);
+  }
 
   const toFrame = (seconds: number) => Math.round(seconds * fps);
 
@@ -134,14 +137,19 @@ export function effieTimeline({
     beat: (n) => toFrame(firstBeat + beats(n)) / fps,
     beats,
     async effieData({ segments, ...data }) {
-      let cut = 0; // the frame at which the segment before ends
+      // The frame at which the segment before ends, and how many it lasts.
+      let cut = 0;
+      let previousFrameCount = 0;
       const timed = segments.map(({ until, layers, ...segment }, i) => {
+        if (!Number.isFinite(until)) {
+          throw new Error(`Segment ${i} needs a number as until, got ${until}`);
+        }
         const end = toFrame(until);
-        if (!Number.isFinite(end) || end <= cut) {
+        if (end <= cut) {
           throw new Error(
-            `Segment ${i} must end at least one frame after ${
-              i === 0 ? "the video starts" : `segment ${i - 1}`
-            }, but its until is ${until}s and that is at ${cut / fps}s`,
+            i === 0
+              ? `Segment 0 must last at least one frame, but its until is ${until}s`
+              : `Segment ${i} must end after segment ${i - 1}, but its until (${until}s) is frame ${end} and segment ${i - 1} ends at frame ${cut}`,
           );
         }
         // Renderers ignore a transition into the first segment, and one that
@@ -151,9 +159,15 @@ export function effieTimeline({
             ? toFrame(segment.transition.duration)
             : 0;
         const overlap = transition >= 1 ? transition : 0;
+        if (overlap > previousFrameCount) {
+          throw new Error(
+            `The transition into segment ${i} (${overlap} frames) is longer than segment ${i - 1} (${previousFrameCount} frames)`,
+          );
+        }
         const start = cut - overlap;
         const frameCount = end - start;
         cut = end;
+        previousFrameCount = frameCount;
         const timing: EffieSegmentTiming = {
           start: start / fps,
           duration: frameCount / fps,

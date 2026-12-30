@@ -2,7 +2,7 @@ import { describe, test, expect, expectTypeOf } from "vitest";
 import { snapEffieDataToFrames } from "./frames";
 import { effieDataSchema } from "./schema";
 import { effieTimeline } from "./timeline";
-import type { EffieSegmentTiming, EffieTimelineSegment } from "./timeline";
+import type { EffieSegmentTiming } from "./timeline";
 
 const base = {
   width: 100,
@@ -49,6 +49,12 @@ describe("beat and beats", () => {
     expect(() => effieTimeline({ fps: value })).toThrow("fps must be");
     expect(() => effieTimeline({ fps: 30, bpm: value })).toThrow("bpm must be");
   });
+
+  test("rejects a firstBeat that isn't a number", () => {
+    expect(() => effieTimeline({ fps: 30, bpm: 120, firstBeat: NaN })).toThrow(
+      "firstBeat must be",
+    );
+  });
 });
 
 describe("effieData", () => {
@@ -87,7 +93,7 @@ describe("effieData", () => {
     expect(effieDataSchema.safeParse(data).error).toBeUndefined();
   });
 
-  test.each([undefined, 1])(
+  test.each([0, 1])(
     "keeps every cut on its beat (transitions of %s beats)",
     async (transitionBeats) => {
       const fps = 30;
@@ -98,7 +104,7 @@ describe("effieData", () => {
         segments: beats.map((beat) => ({
           until: film.beat(beat),
           layers: [],
-          ...(transitionBeats && { transition: fade(film.beats(1)) }),
+          transition: fade(film.beats(transitionBeats)),
         })),
       });
       const wanted = beats.map((beat) => Math.round(film.beat(beat) * fps));
@@ -182,14 +188,30 @@ describe("effieData", () => {
         ...base,
         segments: untils.map((until) => ({ until, layers: [] })),
       });
-    await expect(run(2, 2.01)).rejects.toThrow(
-      "Segment 1 must end at least one frame after segment 0",
+    await expect(run(0.7, 0.71)).rejects.toThrow(
+      "Segment 1 must end after segment 0, but its until (0.71s) is frame 21 and segment 0 ends at frame 21",
     );
     await expect(run(0)).rejects.toThrow(
-      "Segment 0 must end at least one frame after the video starts",
+      "Segment 0 must last at least one frame, but its until is 0s",
     );
-    await expect(run(NaN)).rejects.toThrow("Segment 0");
-    await expect(run(1, Infinity)).rejects.toThrow("Segment 1");
+    await expect(run(1, NaN)).rejects.toThrow("Segment 1 needs a number");
+    await expect(run(Infinity)).rejects.toThrow("Segment 0 needs a number");
+  });
+
+  test("rejects a transition longer than the segment before it", async () => {
+    const film = effieTimeline({ fps: 30 });
+    const run = (duration: number) =>
+      film.effieData({
+        ...base,
+        segments: [
+          { until: 1, layers: [] },
+          { until: 4, layers: [], transition: fade(duration) },
+        ],
+      });
+    expect((await run(1)).segments[1]!.duration).toBe(4);
+    await expect(run(2)).rejects.toThrow(
+      "The transition into segment 1 (60 frames) is longer than segment 0 (30 frames)",
+    );
   });
 
   test("checks #refs against the sources, in arrays and functions", () => {
@@ -212,13 +234,20 @@ describe("effieData", () => {
           },
         ],
       });
-    const _bad: EffieTimelineSegment<typeof sources>[] = [
-      // @ts-expect-error -- not one of the sources
-      { until: 1, layers: [{ type: "image", source: "#lgo" }] },
-      // @ts-expect-error -- not one of the sources
-      { until: 2, layers: () => [{ type: "image", source: "#lgo" }] },
-      // @ts-expect-error -- a segment of a timeline has no duration
-      { until: 3, duration: 1, layers: [] },
-    ];
+    const _bad = () =>
+      film.effieData({
+        ...base,
+        sources,
+        segments: [
+          // @ts-expect-error -- not one of the sources
+          { until: 1, layers: [{ type: "image", source: "#lgo" }] },
+          // @ts-expect-error -- not one of the sources
+          { until: 2, layers: () => [{ type: "image", source: "#lgo" }] },
+          // @ts-expect-error -- not one of the sources
+          { until: 3, layers: async () => [{ type: "image", source: "#lgo" }] },
+          // @ts-expect-error -- a segment of a timeline has no duration
+          { until: 4, duration: 1, layers: [] },
+        ],
+      });
   });
 });

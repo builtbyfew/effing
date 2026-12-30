@@ -1,5 +1,21 @@
 # @effing/canvas
 
+## 0.52.2
+
+### Patch Changes
+
+- 57dbdae: Draw the first part of an emoji that is cut after its joiner
+
+  `"👨‍👩‍👧".slice(0, 3)` draws 👨, where it failed on a picture that doesn't exist. For text that is typed letter by letter, `Intl.Segmenter` keeps emoji whole.
+
+- 57dbdae: Draw groups as fast on a large canvas as on a small one
+
+  Opacity, blend modes and masks in an SVG, `backdrop-filter`, a mask or an opacity around a filter, `background-blend-mode` and `background-clip: text` all took time for the whole canvas, however small the element. A frame of 1080x1920 with 200 short half-transparent lines now takes 5 ms rather than 490.
+
+- 57dbdae: Don't report a letter as missing that a font draws in two parts
+
+  Such as ṃ, with a font that only has the m and the dot. `effing render` said that no font has it and exited with code 1, although it was drawn right.
+
 ## 0.52.1
 
 ### Patch Changes

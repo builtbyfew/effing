@@ -181,6 +181,22 @@ describe("fonts.load", () => {
     );
   });
 
+  it("fetches what the text needs in the other case too", async () => {
+    const capitals = source(ROUND, "U+41-5A");
+    const fonts = await loadFonts([source(REGULAR), capitals]);
+    const sizeOf = (fonts: Fonts) => {
+      const style: CSSProperties = {
+        fontFamily: capitals.family,
+        textTransform: "uppercase",
+      };
+      return fonts.fitText("hello", { style, maxWidth: 200, maxHeight: 99 });
+    };
+    await fonts.load("hello");
+    expect(sizeOf(fonts)).toBe(
+      sizeOf(await loadFonts([source(REGULAR), source(ROUND)])),
+    );
+  });
+
   it("measures the same whichever fonts were there", async () => {
     const heights = async (...texts: string[]) => {
       const fonts = await loadFonts([
@@ -233,5 +249,23 @@ describe("fonts.load", () => {
     listeners[MISSING] = () => heard;
     createCanvas(100, 100, { fonts }).getContext("2d").measureText("ש");
     expect(heard).toHaveBeenCalledWith([" "], expect.anything(), "unloaded");
+  });
+
+  it("says so of a space as wide as its font has it, not of a tab", async () => {
+    const fonts = await loadFonts([
+      latin,
+      source(JAPANESE, "U+9-D, U+3000-9FFF"),
+    ]);
+    const heard = vi.fn();
+    listeners[MISSING] = () => heard;
+    const ctx = createCanvas(100, 100, { fonts }).getContext("2d");
+    ctx.measureText("a\tb\nc");
+    expect(heard).not.toHaveBeenCalled();
+    ctx.measureText("a\u3000b");
+    expect(heard).toHaveBeenCalledWith(
+      ["\u3000"],
+      expect.anything(),
+      "unloaded",
+    );
   });
 });

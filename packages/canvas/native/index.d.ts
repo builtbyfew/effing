@@ -264,8 +264,9 @@ export interface FontFace {
 }
 
 /**
- * Which fonts without a file are for a character of `text`, by their place in the list, or for the
- * space, which says how high a line is.
+ * Which fonts without a file are for a character of `text`, by their place in the list. Also those
+ * for its capitals and small letters, for `text-transform`, and for the space, which says how high a
+ * line is.
  */
 export declare function fontsNeededFor(fonts: Fonts, text: string): Array<number>
 

@@ -85,11 +85,13 @@ impl Fonts {
     }
 }
 
-/// Which fonts without a file are for a character of `text`, by their place in the list, or for the
-/// space, which says how high a line is.
+/// Which fonts without a file are for a character of `text`, by their place in the list. Also those
+/// for its capitals and small letters, for `text-transform`, and for the space, which says how high a
+/// line is.
 #[napi]
 pub fn fonts_needed_for(fonts: &Fonts, text: String) -> Vec<u32> {
-    let text = compose(&text) + " ";
+    let text = compose(&text);
+    let text = [&text, &text.to_uppercase(), &text.to_lowercase(), " "].concat();
     let needed =
         |face: &Face| face.font.is_none() && text.chars().any(|it| face.range.contains(it.into()));
     let faces = fonts.faces.borrow();

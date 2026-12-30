@@ -51,7 +51,7 @@ TAR over ZIP because TAR streams: the headers sit before the contents, so frames
 
 ### Streaming by default
 
-Frames stream out as they're generated. Renders stream as they run — either the MP4 bytes directly, from the first part of the video on, or SSE progress events. Nothing waits for the whole thing to finish, so memory stays bounded, CDN timeouts (Cloudflare's 100s limit, for instance) are avoided, and you can cancel mid-stream.
+Frames stream out as they're generated. Renders stream as they run — either the MP4 bytes directly, from the first part of the video on, or SSE progress events. Nothing waits for the whole thing to finish, so memory stays bounded and you can cancel mid-stream. Progress events keep coming, so that a CDN doesn't end the connection (as Cloudflare does after 100s without any data, for instance).
 
 ### Built-in partitioning
 

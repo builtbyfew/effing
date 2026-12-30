@@ -50,7 +50,7 @@ type EffieBackground =
   | { type: "color"; color: string };
 ```
 
-`color` accepts a CSS color name or a hex string (`#RRGGBB` or `0xRRGGBB`, optionally with `AA` alpha), and either can end in an alpha from 0 to 1, as in `black@0.5`. The schema rejects other formats, such as `#fff` or `rgb(0, 0, 0)`, but doesn't check that a name exists.
+`color` accepts a color name that FFmpeg knows (most of those of CSS, but not `grey` or `rebeccapurple`) or a hex string (`#RRGGBB` or `0xRRGGBB`, optionally with `AA` alpha), and either can end in an alpha from 0 to 1, as in `black@0.5`. The schema rejects other formats, such as `#fff` or `rgb(0, 0, 0)`, but doesn't check that a name exists.
 
 An `image` background, like an image layer, can be a PNG, JPEG or QOI image. A segment-level `background` overrides the top-level background for that segment only.
 
@@ -340,7 +340,7 @@ The format does not currently validate these. Producers should ensure them thems
 - **Effect timing inside the content window** — `effect.start` is measured from when the layer's source content begins playing (segment time `delay`), so `effect.start` and `effect.start + effect.duration` should fit within `[0, segment.duration - delay]`.
 - **Motion timing** — `motion.start` is measured the same way as `effect.start`; same fit constraint.
 - **Transition duration on segment 0** — accepted by the schema but ignored at render time.
-- **Color names** — any word is accepted as a color name; it's the renderer's job to know it.
+- **Color names** — any word is accepted as a color name; a render fails if FFmpeg doesn't know it.
 
 If something is uncertain, assert it in your producer or extend the schema — the format does not catch these for you.
 

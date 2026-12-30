@@ -18,6 +18,8 @@ Coming from 0.51 or earlier? [MIGRATING.md](./MIGRATING.md) says what to change,
 
 ## Quick Start
 
+This has JSX, so it goes in a `.tsx` file, and `tsconfig.json` needs [two lines](#jsx) for it.
+
 ```tsx
 import { writeFile } from "node:fs/promises";
 import { createCanvas, loadFonts } from "@effing/canvas";
@@ -70,7 +72,7 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font, and all weights and styles of one that it does need. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font, and all weights and styles of one that it does need. A font whose range has the space (U+20) counts as needed for any text, so leave the space out for another script. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
 
 A character whose font isn't loaded yet is measured and drawn in another font, mostly as an empty box, and `effing render` reports it.
 
@@ -78,7 +80,7 @@ A character whose font isn't loaded yet is measured and drawn in another font, m
 
 `ctx.renderJsx(element, options)` draws elements and function components with inline styles, under everything that is set on `ctx`: its matrix, clip, alpha, filter and shadow. The styles and their values are checked, but not those inside an `<svg>`, nor its attributes. It lays out in the size of the canvas, or in the `width` and `height` of the options.
 
-Await it before you go on with `ctx`, unlike the methods of a browser's context. It may have images to load, and only draws when it has them all: what you draw or set on `ctx` in the meantime comes first.
+Await it before you go on with `ctx`, unlike the methods of a browser's context. It may have fonts and images to load, and only draws when it has them all: what you draw or set on `ctx` in the meantime comes first.
 
 Transforms can be in 3D, as in Chrome: `perspective` and `perspectiveOrigin` on the box around, `transformStyle: "preserve-3d"` for boxes that share a space, where the nearer one is in front and one can go through another, and `backfaceVisibility: "hidden"` for the sides of a card:
 
@@ -116,7 +118,7 @@ The elements are the canvas's own. To have them, say so in `tsconfig.json`:
 
 TypeScript then knows what the canvas draws: `writingMode`, `onClick` or a `<video>` is an error in the editor already. A component is a function that gives elements, and `JSXNode` and `CSSProperties` are the types of its children and styles. There are no hooks, no context and no class components.
 
-The elements of React 18 and 19 are drawn as well, so a project that has those can keep them. To switch it, add the line above and import `Fragment`, `JSXNode` (for `ReactNode`), `JSXElement` (for `ReactElement`) and `CSSProperties` from `@effing/canvas` instead of `react`. In a project that also has React for its pages, put `/** @jsxImportSource @effing/canvas */` at the top of the files that draw instead. A component from elsewhere that is used there has to give a `ReactElement`: React 19's `ReactNode` can be a promise, which can't be drawn.
+The elements of React 18 and 19 are drawn as well, so a project that has those can keep them. To switch it, add the line above and import `Fragment`, `JSXNode` (for `ReactNode`), `JSXElement` (for `ReactElement`) and `CSSProperties` from `@effing/canvas` instead of `react`. In a project that also has React for its pages, put `/** @jsxImportSource @effing/canvas */` at the top of the files that draw instead. A component from elsewhere that is used there can give a `ReactElement` or `null`, but not a `ReactNode`: in React 19 that can be a promise, which can't be drawn.
 
 ## The 2D context
 

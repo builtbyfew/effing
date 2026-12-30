@@ -182,13 +182,13 @@ export class CanvasRenderingContext2D extends Context {
    * is what the accumulation buffer is for.
    *
    * `draw` is called `samples` times, one after the other, and awaited. Each
-   * time it gets a `ctx` to draw on in place of this one, transparent and with
-   * nothing set but the matrix that this one has, and which drawing it is, from
-   * 0. What differs is up to you: the moment, the place of the camera or that of
-   * the lamp. The more samples, the smoother the blur and the longer it takes:
+   * time it gets a clean `ctx` to draw on in place of this one: transparent, with
+   * nothing set but the matrix that this one has. It also gets the number of the
+   * drawing, from 0. What differs is up to you: the moment, the place of the
+   * camera or that of the lamp. The more samples, the smoother the blur and the longer it takes:
    * 16 is enough for something that moves a little, 64 for a wide blur.
    *
-   * Await it before you go on with `ctx`, as `renderJsx`. The average goes on the
+   * Await it before you go on with `ctx`, as with `renderJsx`. The average goes on the
    * canvas as `drawImage` would put it there: once, under the clip, alpha,
    * blending, filter and shadow that are set. Nothing is drawn when `draw` fails.
    *

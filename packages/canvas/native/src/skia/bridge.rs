@@ -391,7 +391,7 @@ pub mod ffi {
         /// A null pointer when `data` isn't a picture that Skia can read. Stands the way its EXIF
         /// orientation says, in sRGB.
         fn decode(data: &[u8]) -> SharedPtr<Image>;
-        /// `premultiplied` says whether the colours are multiplied by their alpha after all.
+        /// `premultiplied` says whether the colours are multiplied by their alpha already.
         fn image_from_pixels(pixels: &Pixels, premultiplied: bool) -> SharedPtr<Image>;
         fn width(self: &Image) -> i32;
         fn height(self: &Image) -> i32;

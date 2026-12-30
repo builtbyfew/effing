@@ -144,7 +144,7 @@ It is the one of a browser, and in addition:
 
 ## Motion blur, depth of field and soft shadows
 
-`ctx.renderAverage(samples, draw)` calls `draw(ctx, index)` as many times as there are samples, and draws the average of what it drew: the accumulation buffer of OpenGL, for a canvas. What differs a little between the drawings is blurred. With the moment that is motion blur, with the place of the camera depth of field, with that of a lamp its soft shadows.
+`ctx.renderAverage(samples, draw)` calls `draw(ctx, index)` as many times as there are samples, and draws the average of what it drew: the accumulation buffer of OpenGL, for a canvas. What differs a little between the drawings is blurred: with another moment in each that is motion blur, with another place of the camera it is depth of field, and with another place of a lamp it gives soft shadows.
 
 ```ts
 // A ball that moves by 120 pixels while the shutter is open.
@@ -156,13 +156,13 @@ await ctx.renderAverage(32, (ctx, i) => {
 });
 ```
 
-Each drawing gets a `ctx` of its own to draw on in place of the outer one. It is transparent and has nothing set but the matrix of the outer one. `draw` can be async, to use `ctx.renderJsx`, and the drawings are made one after the other.
+Each drawing gets a clean `ctx` to draw on in place of the outer one: transparent, with nothing set but the matrix of the outer one. `draw` can be async, to use `ctx.renderJsx`, and the drawings are made one after the other.
 
 The average goes on the canvas once, as `ctx.drawImage` would put it there: under the clip, alpha, blend mode, filter and shadow that are set. So one thing that moves can be blurred over a background that stays sharp. As with `ctx.renderJsx`, await it before you go on with `ctx`.
 
 It is made in more than 8 bits, and rounded up in some pixels and down in others where it falls between two levels, so a soft gradient has no bands. That pattern is the same in every frame, and what all drawings have in common stays exactly as it is.
 
-It takes as long as the drawings, and a few milliseconds more for each at 1080x1920. A box in 3D (see [JSX](#jsx)) gets depth of field when its `perspectiveOrigin` goes round in a small circle: what has no depth then stays sharp. `effing manual` has an example.
+It takes as long as the drawings, and at 1080x1920 some 3 ms more for each and 40 ms once. A box in 3D (see [JSX](#jsx)) gets depth of field when its `perspectiveOrigin` moves within a small circle: what has no depth then stays sharp. `effing manual` has an example.
 
 ## Files
 

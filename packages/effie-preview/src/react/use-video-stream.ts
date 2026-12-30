@@ -4,7 +4,7 @@ export type UseVideoStreamResult = {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   isFullyBuffered: boolean;
   blobRef: React.RefObject<Blob | null>;
-  /** Why the video could not be loaded, null while it can */
+  /** Why the video could not be loaded or broke off, null if neither */
   error: string | null;
 };
 

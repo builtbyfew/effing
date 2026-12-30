@@ -5,6 +5,9 @@ export { steps } from "./steps";
 export type { TweenInterval } from "./tween";
 export { tween, tweenToArray } from "./tween";
 
+// Timing
+export { clamp, phase } from "./phase";
+
 // Easing functions
 export {
   // Linear

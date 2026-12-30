@@ -341,8 +341,8 @@ Each \`@effing/*\` package ships a README at \`node_modules/@effing/<name>/READM
 - \`@effing/effie\` — full Effie format spec (layer types, transitions, effects, source \`#refs\`, backgrounds, motion, validation).
 - \`@effing/canvas\` — what \`ctx.renderJsx\` and the 2D context can do, fonts, emoji and 3D; its \`MIGRATING.md\` is for fns written for 0.51 or earlier.
 - \`@effing/fn\` — runner contract and \`fnUrl\` semantics.
-- \`@effing/tween\` — easing functions and \`tween\` interval shape.
-- \`@effing/annie\` — TAR frame format, if you need to consume an annie stream directly.
+- \`@effing/tween\` — easing functions, \`phase\` and \`tween\` interval shape.
+- \`@effing/annie\` — \`trimTail\`, and the TAR frame format, if you need to consume an annie stream directly.
 - \`@effing/dev\` — every command and option, and the full list of what \`effing render\` reports.`);
 
   return sections.join("\n\n") + "\n";
@@ -475,6 +475,10 @@ export async function* runner({
 \`\`\`
 
 The runner is an async generator that yields one encoded frame at a time. \`tween(count, callback)\` calls the callback \`count\` times — once per frame — and yields whatever buffer it returns. The callback receives \`{ lower, upper }\` — the start and end positions of the frame in the \`[0, 1]\` timeline. For the first frame \`lower\` is \`0\`; for the last \`upper\` is \`1\`. Pass \`lower: p\` to sample at the frame's start, or \`upper: p\` to sample at its end. FFS holds the last frame until the layer ends, and \`lower\` never reaches \`1\`: sample \`upper\` when a move must finish, such as text that slides out of view. Texts are told apart by their place in the element tree: hide an element with \`visibility: hidden\` rather than unmount it (\`{show && …}\`) when text after it moves out of view. \`@effing/tween\` exports the standard Penner easing functions (\`easeOutQuad\`, \`easeInOutCubic\`, …) for non-linear motion.
+
+To time several moves within one tween, use \`phase(t, start, duration)\` from \`@effing/tween\`. It gives the progress of one move: \`0\` until it starts, \`1\` once it's over. All three arguments are in the same unit, such as seconds (\`const t = p * seconds\`, where \`seconds\` is \`frameCount\` divided by the effie's \`fps\`) or frames (\`const t = p * frameCount\`). Ease the result: \`easeOutCubic(phase(t, 0.2 + i * 0.1, 0.5))\` starts each item 0.1 s after the one before it. For a move that ends together with the tween, take \`t\` from \`upper\` instead of \`lower\`, or it stops just short of \`1\`. \`clamp(x, min = 0, max = 1)\` keeps any other value within bounds, as in \`opacity: clamp(3 * phase(t, 0.6, 0.4))\`. Import these rather than writing your own.
+
+End an annie when nothing moves any more: FFS holds its last frame until the layer ends, so copies of that frame are drawn, sent and decoded for nothing. Give a tween no more frames than its last move needs. When that is hard to tell, as an easing can come to rest on the pixel before it ends, use \`yield* trimTail(tween(...))\`, with \`trimTail\` from \`@effing/annie\`. It leaves out the copies at the end, though they are still drawn, and keeps a pause halfway. With several tweens, wrap only the last one, or the generator that yields them all: around an earlier one it would cut the pause before the next one short.
 
 Multi-phase animations chain \`yield* tween(...)\` blocks back-to-back — one tween per phase, e.g. a typing phase followed by a blinking-cursor phase in a typewriter animation. To type a text, cut it with \`Intl.Segmenter\`, as \`slice\` can cut an emoji in half.
 

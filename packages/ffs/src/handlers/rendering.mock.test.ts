@@ -369,6 +369,61 @@ describe("streamRenderVideo", () => {
     expect(arg.wallClockTime).toBeGreaterThan(0);
   });
 
+  test.each([
+    { status: 500, code: "INTERNAL_ERROR", reported: true },
+    // A second request for a video whose render already started.
+    { status: 404, code: "NOT_FOUND", reported: false },
+  ])(
+    "backend answering $status is passed on, reported: $reported",
+    async ({ status, code, reported }) => {
+      const videoJob: VideoJob = {
+        effie: {
+          width: 1080,
+          height: 1080,
+          fps: 30,
+          cover: "https://example.com/cover.png",
+          background: { type: "color", color: "#000000" },
+          segments: [],
+          sources: {},
+        },
+        scale: 1,
+        metadata: { tenantId: "tenant" },
+      };
+      const jobId = "backend-error-status-id";
+
+      const { ffsFetch } = await import("../fetch");
+      vi.mocked(ffsFetch).mockResolvedValue({
+        ok: false,
+        status,
+        json: async () => ({ error: "No video", code }),
+      } as unknown as Awaited<ReturnType<typeof ffsFetch>>);
+
+      const { streamRenderVideo } = await import("./rendering");
+
+      const res = mockResponse();
+      const ctx = mockContext({ [storeKeys.videoJob(jobId)]: videoJob });
+      ctx.renderBackendResolver = () => ({ baseUrl: "http://backend:3000" });
+      ctx.onRenderComplete = vi.fn();
+      ctx.onRenderError = vi.fn();
+
+      await streamRenderVideo(mockRequest({ id: jobId }), res, ctx);
+
+      expect(res.statusCode).toBe(status);
+      expect(res.body).toEqual({ error: "No video", code });
+      expect(ctx.onRenderComplete).not.toHaveBeenCalled();
+      if (reported) {
+        expect(ctx.onRenderError).toHaveBeenCalledExactlyOnceWith({
+          error: expect.objectContaining({ message: "No video" }),
+          code,
+          effie: videoJob.effie,
+          metadata: videoJob.metadata,
+        });
+      } else {
+        expect(ctx.onRenderError).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   test("onRenderComplete error is caught and does not crash the handler", async () => {
     const { Readable } = await import("stream");
 

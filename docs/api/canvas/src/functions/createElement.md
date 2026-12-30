@@ -8,7 +8,7 @@
 
 > **createElement**(`type`, `props`, ...`children`): [`JSXElement`](../interfaces/JSXElement.md)
 
-Defined in: [canvas/src/jsx/jsx-runtime.ts:27](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/jsx-runtime.ts#L27)
+Defined in: [canvas/src/jsx/jsx-runtime.ts:29](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/jsx-runtime.ts#L29)
 
 What the compiler has to use for an element with a `key` after a spread, as
 `<Card {...card} key={card.id} />`. It imports this from the package itself.

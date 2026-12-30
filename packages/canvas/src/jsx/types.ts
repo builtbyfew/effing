@@ -44,7 +44,12 @@ interface HTMLProps {
   children?: JSXNode;
 }
 
-interface ImgProps extends HTMLProps {
+/** Of an element that can have nothing in it. */
+interface EmptyProps extends HTMLProps {
+  children?: never;
+}
+
+interface ImgProps extends EmptyProps {
   src: string;
   srcSet?: string;
   alt?: string;
@@ -67,7 +72,9 @@ interface CellProps extends HTMLProps {
   rowSpan?: number;
 }
 
-type SVGProps = SvgProperties<string | number> & {
+type SVGStyles = SvgProperties<string | number>;
+
+type SVGProps = Pick<SVGStyles, Extract<keyof SVGStyles, Style>> & {
   [Name in SVGAttribute]?: string | number;
 } & {
   key?: Key;
@@ -100,7 +107,6 @@ type HTMLTag =
   | "h5"
   | "h6"
   | "header"
-  | "hr"
   | "main"
   | "nav"
   | "p"
@@ -110,7 +116,6 @@ type HTMLTag =
   // Text
   | "abbr"
   | "b"
-  | "br"
   | "button"
   | "cite"
   | "code"
@@ -298,6 +303,8 @@ type SVGAttribute =
 
 type Elements = Record<HTMLTag, HTMLProps> &
   Record<SVGTag, SVGProps> & {
+    br: EmptyProps;
+    hr: EmptyProps;
     img: ImgProps;
     li: LiProps;
     ol: OlProps;

@@ -162,6 +162,7 @@ Standalone video player that streams a video via MSE (with blob fallback) so the
   poster={string}             // Optional poster image URL
   onPlay={() => void}         // Callback when video starts playing
   onFullyBuffered={() => void} // Callback when video is fully buffered
+  onError={(message) => void} // Callback when the video could not be loaded
   className={string}          // Class name for the video element
   style={CSSProperties}       // Style for the video element
 />
@@ -178,6 +179,7 @@ Display the cover image, or a video player if a rendered video is available. Use
   video={string | null}       // Optional rendered video URL
   onPlay={() => void}         // Callback when video starts playing
   onFullyBuffered={() => void} // Callback when video is fully buffered
+  onError={(message) => void} // Callback when the video could not be loaded
   className={string}          // Class name for img/video element
   style={CSSProperties}       // Style for img/video element
 />

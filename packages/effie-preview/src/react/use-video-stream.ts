@@ -4,6 +4,8 @@ export type UseVideoStreamResult = {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   isFullyBuffered: boolean;
   blobRef: React.RefObject<Blob | null>;
+  /** Why the video could not be loaded, null while it can */
+  error: string | null;
 };
 
 /**
@@ -17,12 +19,14 @@ export function useVideoStream(url: string | null): UseVideoStreamResult {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const blobRef = useRef<Blob | null>(null);
   const [isFullyBuffered, setIsFullyBuffered] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const lastUrlRef = useRef<string | null>(null);
 
   // Reset buffered state when URL changes
   if (url !== lastUrlRef.current) {
     lastUrlRef.current = url;
     if (isFullyBuffered) setIsFullyBuffered(false);
+    if (error !== null) setError(null);
     blobRef.current = null;
   }
 
@@ -64,10 +68,16 @@ export function useVideoStream(url: string | null): UseVideoStreamResult {
       let response: Response;
       try {
         response = await fetch(url, { signal: controller.signal });
-      } catch {
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        setError(e instanceof Error ? e.message : "Failed to load the video");
         return;
       }
-      if (!response.ok || !response.body) return;
+      if (!response.ok || !response.body) {
+        const message = await errorMessage(response);
+        if (!controller.signal.aborted) setError(message);
+        return;
+      }
 
       const reader = response.body.getReader();
       try {
@@ -144,5 +154,16 @@ export function useVideoStream(url: string | null): UseVideoStreamResult {
     };
   }, [url]);
 
-  return { videoRef, isFullyBuffered, blobRef };
+  return { videoRef, isFullyBuffered, blobRef, error };
+}
+
+/** The message in FFS's JSON error, or else the response's status. */
+async function errorMessage(response: Response): Promise<string> {
+  try {
+    const body = await response.json();
+    if (typeof body.error === "string") return body.error;
+  } catch {
+    // not JSON
+  }
+  return `Failed to load the video (status ${response.status})`;
 }

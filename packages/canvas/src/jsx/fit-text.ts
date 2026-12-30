@@ -51,16 +51,14 @@ export function fitText(
 }
 
 /**
- * The same as `fonts.fitText(text, options)`.
+ * The same as `options.fonts.fitText(options.text, options)`.
  *
  * @deprecated Use `fonts.fitText`.
  */
-export function findLargestUsableFontSize({
-  text,
-  fonts,
-  ...options
-}: FitTextOptions & { text: string; fonts: Fonts }): number {
-  return fonts.fitText(text, options);
+export function findLargestUsableFontSize(
+  options: FitTextOptions & { text: string; fonts: Fonts },
+): number {
+  return fitText(options.fonts, options.text, options);
 }
 
 function fitsAt(

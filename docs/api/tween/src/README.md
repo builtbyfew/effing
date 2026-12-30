@@ -12,6 +12,7 @@
 
 ## Functions
 
+- [clamp](functions/clamp.md)
 - [easeInBack](functions/easeInBack.md)
 - [easeInBounce](functions/easeInBounce.md)
 - [easeInCirc](functions/easeInCirc.md)
@@ -43,6 +44,7 @@
 - [easeOutQuint](functions/easeOutQuint.md)
 - [easeOutSine](functions/easeOutSine.md)
 - [linear](functions/linear.md)
+- [phase](functions/phase.md)
 - [steps](functions/steps.md)
 - [tween](functions/tween.md)
 - [tweenToArray](functions/tweenToArray.md)

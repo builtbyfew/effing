@@ -49,6 +49,22 @@ const archive = await annieBuffer(frames);
 const stream = annieStream(frames);
 ```
 
+### Ending When Nothing Moves
+
+A layer often lasts longer than the move in it. [FFS](../ffs) holds an annie's last frame until its layer ends, so copies of that frame only make the annie larger and slower to render. `trimTail()` leaves out that tail of repeated frames, and keeps a pause halfway:
+
+```typescript
+import { trimTail } from "@effing/annie";
+import { tween } from "@effing/tween";
+
+async function* generateFrames() {
+  // Up to 90 frames, fewer if the picture comes to rest earlier
+  yield* trimTail(tween(90, async ({ upper }) => renderFrame(upper)));
+}
+```
+
+It compares the frames themselves, so there's no need to work out when a move comes to rest on the pixel. With several tweens, put it around the last one only, or around the generator that yields them all: around an earlier one, it would cut the pause before the next one short.
+
 ## Quick Start
 
 This draws the frames with `@effing/canvas` and `@effing/tween`, so install those too. It has JSX, so it goes in a `.tsx` file, and `tsconfig.json` needs `"jsx": "react-jsx"` and `"jsxImportSource": "@effing/canvas"` in its `compilerOptions`.
@@ -120,6 +136,18 @@ Collect all frames and return a complete TAR buffer.
 ```typescript
 function annieBuffer(frames: AsyncIterable<Buffer>): Promise<Buffer>;
 ```
+
+#### `trimTail(frames)`
+
+Trim the tail of an annie: the repeated frames at its end, but not those of a pause halfway. Frames are compared by their bytes. Copies are held back, and go out after all once the picture changes again.
+
+```typescript
+function trimTail(frames: AsyncIterable<Buffer>): AsyncGenerator<Buffer>;
+```
+
+The copies are still drawn before they're left out. When you know when the last move ends, generate no frames after it. And only leave them out for a renderer that holds the last frame, as FFS does: anywhere else, the animation gets shorter.
+
+When a stream is cancelled while the frames stay the same, the drawing goes on until the picture changes again or the animation ends.
 
 #### `annieFrames(source)`
 

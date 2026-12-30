@@ -20,3 +20,4 @@
 - [annieFrames](functions/annieFrames.md)
 - [annieStream](functions/annieStream.md)
 - [sniffImageContentType](functions/sniffImageContentType.md)
+- [trimTail](functions/trimTail.md)

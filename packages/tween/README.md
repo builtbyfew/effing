@@ -1,6 +1,6 @@
 # @effing/tween
 
-**Easing functions and step iteration for frame-based animations.**
+**Easing functions, timing and step iteration for frame-based animations.**
 
 > Part of the [**Effing**](../../README.md) family — programmatic video creation with TypeScript.
 
@@ -86,6 +86,29 @@ easeOutQuad(progress); // 0.75 — starts fast, ends slow
 easeInOutCubic(progress); // 0.5  — slow start and end
 ```
 
+### Timing Moves
+
+An animation often has several moves that start at different moments. `phase()` says how far each one has got: 0 until it starts, 1 once it's over. Its result goes straight into an easing function:
+
+```typescript
+import { tween, phase, easeOutBack, easeOutCubic } from "@effing/tween";
+
+const seconds = 3;
+
+yield *
+  tween(seconds * 30, async ({ lower }) => {
+    const t = lower * seconds;
+
+    // The title fades in from 0.2 s and takes 0.5 s, the badge pops in at 0.6 s
+    const titleOpacity = easeOutCubic(phase(t, 0.2, 0.5));
+    const badgeScale = easeOutBack(phase(t, 0.6, 0.4));
+
+    return renderFrame({ titleOpacity, badgeScale });
+  });
+```
+
+`lower` never reaches 1, so a move that ends together with the tween stops just short of its end. Take the time from `upper` for such a move.
+
 ## API Overview
 
 ### Step Iteration
@@ -122,6 +145,31 @@ async function tweenToArray<T>(
   fn: (interval: TweenInterval, index: number) => Promise<T>,
   options?: { concurrency?: number },
 ): Promise<T[]>;
+```
+
+### Timing
+
+#### `phase(t, start, duration)`
+
+Returns how far a move that begins at `start` and takes `duration` has got at time `t`, from 0 to 1. The three share one unit, whichever suits the animation: seconds, frames, or parts of the whole.
+
+```typescript
+function phase(t: number, start: number, duration: number): number;
+
+phase(1, 2, 4); // 0    — hasn't started
+phase(3, 2, 4); // 0.25
+phase(9, 2, 4); // 1    — is over
+```
+
+#### `clamp(x, min?, max?)`
+
+Keeps a value between `min` and `max`, which are 0 and 1 unless you say otherwise. That suits an opacity that rises faster than the move it belongs to:
+
+```typescript
+function clamp(x: number, min = 0, max = 1): number;
+
+const p = phase(t, 0.6, 0.4);
+const opacity = clamp(p * 3); // fully visible after a third of the move
 ```
 
 ### Easing Functions
@@ -184,6 +232,24 @@ yield *
   tween(45, async ({ lower: p }) => {
     const y = 100 * (1 - easeOutBounce(p)); // Fall and bounce
     return renderFrame({ translateY: y });
+  });
+```
+
+### Staggered Items
+
+```typescript
+import { tween, phase, easeOutCubic } from "@effing/tween";
+
+// Each item starts 5 frames after the one before it and takes 15 frames
+const frameCount = (items.length - 1) * 5 + 15;
+
+yield *
+  tween(frameCount, async (_, index) => {
+    const t = index + 1; // the frame's end, so that the last item gets there
+    const offsets = items.map(
+      (item, i) => 40 * (1 - easeOutCubic(phase(t, i * 5, 15))),
+    );
+    return renderFrame({ offsets });
   });
 ```
 

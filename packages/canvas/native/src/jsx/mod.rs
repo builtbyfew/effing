@@ -134,7 +134,8 @@ impl Scene {
         Ok(())
     }
 
-    /// Every box and piece of text, in the order they are drawn in.
+    /// Every box and piece of text, in the order they are drawn in. One that is behind the viewer is
+    /// empty.
     #[napi]
     pub fn boxes(&self) -> Result<Vec<LaidOutBox>> {
         let document = &self.document()?.0.document;
@@ -169,7 +170,10 @@ impl LaidOutBox {
     fn of(node: &PaintNode, places: &Places) -> Vec<Self> {
         let place = places.on_page(node.id);
         let at = |bounds: Rect, text: Option<String>| {
-            let bounds = place.map_rect(&bounds);
+            let mut bounds = place.map_rect(&bounds);
+            if bounds == Rect::NOTHING {
+                bounds = Rect::default();
+            }
             Self {
                 x: bounds.left.into(),
                 y: bounds.top.into(),

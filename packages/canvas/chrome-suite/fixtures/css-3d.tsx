@@ -507,6 +507,199 @@ const css3d: FixtureGroup = {
       ),
     ),
     css(
+      "in their own order at the same depth",
+      stage(
+        <div style={{ ...together, height: 200, background: "#eee" }}>
+          {box("translateZ(0)", RED, { left: 20, top: 20 })}
+          <div
+            style={{
+              marginLeft: 60,
+              width: 100,
+              height: 100,
+              background: BLUE,
+            }}
+          >
+            Under
+          </div>
+          {box("none", BLUE, { left: 60, top: 50 }, "Over")}
+          {box("translateZ(0)", GREEN, { left: 120, top: 80, width: 100 })}
+          {box("translate(10px, 10px)", "#333", {
+            left: 150,
+            top: 110,
+            width: 90,
+            height: 60,
+          })}
+        </div>,
+      ),
+    ),
+    css(
+      "in their own order on a turned box",
+      stage(
+        <div
+          style={{
+            ...together,
+            margin: 20,
+            height: 160,
+            background: "#eee",
+            transform: "rotateY(40deg)",
+          }}
+        >
+          {box("translateZ(0)", RED, { left: 20, top: 20 })}
+          {box("none", BLUE, { left: 60, top: 50, width: 100 }, "Over")}
+          {box("translateZ(20px)", GREEN, {
+            left: 120,
+            top: 80,
+            width: 60,
+            height: 60,
+          })}
+          {box("none", "#333", { left: 130, top: 20, width: 60, height: 100 })}
+        </div>,
+      ),
+    ),
+    css(
+      "on both sides of what is flat in the space",
+      stage(
+        <div
+          style={{ ...together, margin: 20, height: 160, background: "#eee" }}
+        >
+          {box("rotateY(60deg)", RED, { left: 20, top: 20, height: 60 })}
+          {box("none", BLUE, { left: 60, top: 50, width: 100 }, "Flat")}
+        </div>,
+      ),
+    ),
+    css(
+      "flat boxes on a hidden back",
+      stage(
+        <div
+          style={{
+            ...together,
+            margin: 20,
+            height: 160,
+            background: "#ffe3a3",
+            transform: "rotateY(180deg)",
+            backfaceVisibility: "hidden",
+          }}
+        >
+          {box("none", RED, { left: 0, top: 0, width: 60, height: 60 }, "None")}
+          {box(
+            "translateX(1px)",
+            BLUE,
+            { left: 70, top: 0, width: 60, height: 60 },
+            "2D",
+          )}
+          {box(
+            "translate3d(1px, 0, 0)",
+            GREEN,
+            { left: 140, top: 0, width: 60, height: 60 },
+            "3D",
+          )}
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 70,
+              width: 60,
+              height: 60,
+              background: RED,
+              opacity: 0.5,
+            }}
+          >
+            Opacity
+          </div>
+          <div
+            style={{
+              position: "absolute",
+              left: 70,
+              top: 70,
+              width: 60,
+              height: 60,
+              background: BLUE,
+              overflow: "hidden",
+            }}
+          >
+            Clip
+          </div>
+          <div
+            style={{
+              position: "relative",
+              left: 140,
+              top: 70,
+              width: 60,
+              height: 60,
+              background: GREEN,
+              zIndex: 1,
+            }}
+          >
+            Index
+          </div>
+        </div>,
+      ),
+    ),
+    css(
+      "nearly flat boxes on a hidden back",
+      stage(
+        <>
+          <div
+            style={{
+              ...together,
+              margin: 20,
+              height: 60,
+              background: "#ffe3a3",
+              transform: "rotateY(180deg)",
+              backfaceVisibility: "hidden",
+            }}
+          >
+            {box(
+              "translateX(0)",
+              RED,
+              { left: 0, top: 0, width: 50, height: 50 },
+              "Zero",
+            )}
+            {box(
+              "none",
+              BLUE,
+              { ...together, left: 55, top: 0, width: 50, height: 50 },
+              "Space",
+            )}
+            {box(
+              "none",
+              GREEN,
+              { perspective: 300, left: 110, top: 0, width: 50, height: 50 },
+              "Eye",
+            )}
+            {box(
+              "none",
+              "#999",
+              { rotate: "10deg", left: 165, top: 0, width: 50, height: 50 },
+              "Turn",
+            )}
+            {box(
+              "none",
+              "#999",
+              { translate: "0 0 9px", left: 0, top: 55, width: 50, height: 20 },
+              "Near",
+            )}
+          </div>
+          <div
+            style={{
+              margin: 20,
+              height: 60,
+              background: "#ffe3a3",
+              transform: "rotateY(180deg)",
+              backfaceVisibility: "hidden",
+            }}
+          >
+            {box(
+              "translateX(1px)",
+              RED,
+              { left: 0, top: 0, width: 50, height: 50 },
+              "Flat",
+            )}
+          </div>
+        </>,
+      ),
+    ),
+    css(
       "flipped by scale isn't from behind",
       stage(
         box("scaleX(-1)", RED, { backfaceVisibility: "hidden" }, "Mirrored"),

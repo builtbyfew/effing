@@ -10,14 +10,13 @@ export interface RenderOptions extends Omit<SceneOptions, "width" | "height"> {
 }
 
 /**
- * @deprecated It is a method now, `ctx.renderJsx`, as it doesn't need React.
- * This one takes React's `ReactNode` too, which can be a promise: that is an
- * error.
+ * @deprecated Use `ctx.renderJsx(element, options)`, which draws the same. This
+ * one takes React's `ReactNode` too, which can be a promise: that is an error.
  */
-export function renderReactElement(
+export async function renderReactElement(
   ctx: CanvasRenderingContext2D,
   element: unknown,
   options?: RenderOptions,
 ): Promise<void> {
-  return ctx.renderJsx(element as JSXNode, options);
+  await ctx.renderJsx(element as JSXNode, options);
 }

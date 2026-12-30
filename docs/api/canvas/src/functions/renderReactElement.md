@@ -8,7 +8,7 @@
 
 > **renderReactElement**(`ctx`, `element`, `options?`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/jsx/render.ts:17](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L17)
+Defined in: [canvas/src/jsx/render.ts:16](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L16)
 
 ## Parameters
 
@@ -30,6 +30,5 @@ Defined in: [canvas/src/jsx/render.ts:17](https://github.com/builtbyfew/effing/b
 
 ## Deprecated
 
-It is a method now, `ctx.renderJsx`, as it doesn't need React.
-This one takes React's `ReactNode` too, which can be a promise: that is an
-error.
+Use `ctx.renderJsx(element, options)`, which draws the same. This
+one takes React's `ReactNode` too, which can be a promise: that is an error.

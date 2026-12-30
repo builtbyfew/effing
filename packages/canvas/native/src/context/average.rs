@@ -56,7 +56,7 @@ impl Average {
     }
 }
 
-/// Draws an average on all of the canvas, wherever its matrix would put it.
+/// Draws an average on all of the canvas, whatever its matrix is: the drawings had that already.
 #[napi]
 pub fn draw_average(context: &mut Context, average: &Average) -> Result<()> {
     let [width, height] = average.size;

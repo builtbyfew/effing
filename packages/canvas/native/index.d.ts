@@ -243,7 +243,7 @@ export interface CornerRadius {
 
 export declare function createPattern(context: Context, image: Image | Context | undefined, repetition?: Repetition | null): CanvasPattern
 
-/** Draws an average on all of the canvas, wherever its matrix would put it. */
+/** Draws an average on all of the canvas, whatever its matrix is: the drawings had that already. */
 export declare function drawAverage(context: Context, average: Average): void
 
 /**

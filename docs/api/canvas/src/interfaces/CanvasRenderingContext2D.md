@@ -1149,7 +1149,7 @@ Defined in: [canvas/native/index.d.ts:108](https://github.com/builtbyfew/effing/
 
 > **createImageData**(`width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:278](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L278)
+Defined in: [canvas/src/context.ts:280](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L280)
 
 ##### Parameters
 
@@ -1169,7 +1169,7 @@ Defined in: [canvas/src/context.ts:278](https://github.com/builtbyfew/effing/blo
 
 > **createImageData**(`like`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:279](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L279)
+Defined in: [canvas/src/context.ts:281](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L281)
 
 ##### Parameters
 
@@ -1221,7 +1221,7 @@ Defined in: [canvas/native/index.d.ts:106](https://github.com/builtbyfew/effing/
 
 > **createPattern**(`image`, `repetition?`): [`CanvasPattern`](CanvasPattern.md)
 
-Defined in: [canvas/src/context.ts:254](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L254)
+Defined in: [canvas/src/context.ts:256](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L256)
 
 #### Parameters
 
@@ -1287,7 +1287,7 @@ Defined in: [canvas/native/index.d.ts:107](https://github.com/builtbyfew/effing/
 
 > **drawImage**(`image`, `x`, `y`): `void`
 
-Defined in: [canvas/src/context.ts:230](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L230)
+Defined in: [canvas/src/context.ts:232](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L232)
 
 ##### Parameters
 
@@ -1311,7 +1311,7 @@ Defined in: [canvas/src/context.ts:230](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:231](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L231)
+Defined in: [canvas/src/context.ts:233](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L233)
 
 ##### Parameters
 
@@ -1343,7 +1343,7 @@ Defined in: [canvas/src/context.ts:231](https://github.com/builtbyfew/effing/blo
 
 > **drawImage**(`image`, `fromX`, `fromY`, `fromWidth`, `fromHeight`, `x`, `y`, `width`, `height`): `void`
 
-Defined in: [canvas/src/context.ts:239](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L239)
+Defined in: [canvas/src/context.ts:241](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L241)
 
 Draws a part of the image.
 
@@ -1566,7 +1566,7 @@ can't wait for a font with a `unicodeRange`: see `fonts.load`.
 
 > **getImageData**(`x`, `y`, `width`, `height`): [`ImageData`](../classes/ImageData.md)
 
-Defined in: [canvas/src/context.ts:289](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L289)
+Defined in: [canvas/src/context.ts:291](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L291)
 
 With a negative size the rectangle goes to the left, or up.
 
@@ -1824,7 +1824,7 @@ Defined in: [canvas/native/index.d.ts:133](https://github.com/builtbyfew/effing/
 
 > **putImageData**(`image`, `x`, `y`, `partX?`, `partY?`, `partWidth?`, `partHeight?`): `void`
 
-Defined in: [canvas/src/context.ts:300](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L300)
+Defined in: [canvas/src/context.ts:302](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L302)
 
 Puts pixels in place of what is there, or only those in a part of `image`.
 
@@ -1936,22 +1936,24 @@ Defined in: [canvas/native/index.d.ts:140](https://github.com/builtbyfew/effing/
 
 > **renderAverage**(`samples`, `draw`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/context.ts:206](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L206)
+Defined in: [canvas/src/context.ts:208](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/context.ts#L208)
 
 Draws the average of many drawings, each a little different: for motion
 blur, depth of field, soft shadows and blurry reflections. In OpenGL this
 is what the accumulation buffer is for.
 
 `draw` is called `samples` times, one after the other, and awaited. Each
-time it gets a clean `ctx` to draw on in place of this one: transparent, with
-nothing set but the matrix that this one has. It also gets the number of the
-drawing, from 0. What differs is up to you: the moment, the place of the
-camera or that of the lamp. The more samples, the smoother the blur and the longer it takes:
-16 is enough for something that moves a little, 64 for a wide blur.
+time it gets a clean `ctx` to draw on in place of this one: transparent,
+with nothing set but the matrix that this one has. It also gets the number
+of the drawing, from 0. What differs is up to you: the moment, the place of
+the camera or that of the lamp. The more samples, the smoother the blur and
+the longer it takes: 16 is enough for something that moves a little, 64 for
+a wide blur.
 
-Await it before you go on with `ctx`, as with `renderJsx`. The average goes on the
-canvas as `drawImage` would put it there: once, under the clip, alpha,
-blending, filter and shadow that are set. Nothing is drawn when `draw` fails.
+Await it before you go on with `ctx`, as with `renderJsx`. The average goes
+on the canvas as `drawImage` would put it there: once, under the clip,
+alpha, blending, filter and shadow that are set. Nothing is drawn when
+`draw` fails.
 
 #### Parameters
 

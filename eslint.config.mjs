@@ -11,6 +11,8 @@ export default defineConfig([
       "**/dist/",
       "**/build/",
       "packages/dev/preview/",
+      // What agents built
+      "bench/runs/",
       // Written or fetched by native/compile.mts
       "packages/canvas/native/index.*",
       "packages/canvas/native/target/",

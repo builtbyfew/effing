@@ -8,3 +8,4 @@ packages:
   - "packages/*"
   - "packages/canvas/native"
   - "demos/*"
+  - "bench"

@@ -11,3 +11,6 @@ packages/canvas/native/index.js
 packages/canvas/native/index.d.ts
 packages/canvas/native/target/
 packages/canvas/native/third-party/
+
+# What agents built
+bench/runs/

@@ -1,0 +1,248 @@
+{
+  "effing": "0.53.1",
+  "model": "claude-sonnet-5-6",
+  "judge": "claude-opus-5-6",
+  "withoutGuidance": false,
+  "builds": {
+    "bar-chart": [
+      {
+        "score": 0.975609756097561,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.975609756097561,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "beat-cuts": [
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      },
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      }
+    ],
+    "captions": [
+      {
+        "score": 0.9090909090909091,
+        "faultless": 0,
+        "publishable": 0
+      },
+      {
+        "score": 0.9545454545454546,
+        "faultless": 0,
+        "publishable": 0
+      }
+    ],
+    "card-flip": [
+      {
+        "score": 0.9767441860465116,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      }
+    ],
+    "chat": [
+      {
+        "score": 0.9772727272727273,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.9090909090909091,
+        "faultless": 0,
+        "publishable": 0
+      }
+    ],
+    "count-up": [
+      {
+        "score": 0.9736842105263158,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      }
+    ],
+    "event-poster": [
+      {
+        "score": 0.9210526315789473,
+        "faultless": 0,
+        "publishable": 0
+      },
+      {
+        "score": 0.9736842105263158,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "listing-video": [
+      {
+        "score": 0.9148936170212766,
+        "faultless": 0,
+        "publishable": 0
+      },
+      {
+        "score": 0.9148936170212766,
+        "faultless": 0,
+        "publishable": 0
+      }
+    ],
+    "lower-third": [
+      {
+        "score": 0.9767441860465116,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.9767441860465116,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "name-badge": [
+      {
+        "score": 0.972972972972973,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.972972972972973,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "opening-hours": [
+      {
+        "score": 0.9736842105263158,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.9736842105263158,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "pattern-loop": [
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      },
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      }
+    ],
+    "photo-caption": [
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      },
+      {
+        "score": 0.972972972972973,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "product-card": [
+      {
+        "score": 0.9142857142857143,
+        "faultless": 0,
+        "publishable": 0
+      },
+      {
+        "score": 0.8857142857142857,
+        "faultless": 0,
+        "publishable": 0
+      }
+    ],
+    "product-promo": [
+      {
+        "score": 0.972972972972973,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.972972972972973,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "quote-card": [
+      {
+        "score": 0.9722222222222222,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.9722222222222222,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ],
+    "slideshow-music": [
+      {
+        "score": 0.90625,
+        "faultless": 0,
+        "publishable": 0
+      },
+      {
+        "score": 0.90625,
+        "faultless": 0,
+        "publishable": 0
+      }
+    ],
+    "standings": [
+      {
+        "score": 0.9230769230769231,
+        "faultless": 0,
+        "publishable": 0
+      },
+      {
+        "score": 0.8205128205128205,
+        "faultless": 0,
+        "publishable": 0
+      }
+    ],
+    "ticker": [
+      {
+        "score": 1,
+        "faultless": 1,
+        "publishable": 1
+      },
+      {
+        "score": 0.9782608695652174,
+        "faultless": 0,
+        "publishable": 1
+      }
+    ],
+    "top-list": [
+      {
+        "score": 0.9772727272727273,
+        "faultless": 1,
+        "publishable": 0
+      },
+      {
+        "score": 0.9772727272727273,
+        "faultless": 1,
+        "publishable": 0
+      }
+    ]
+  }
+}

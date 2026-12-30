@@ -34,6 +34,7 @@ Whatever draws needs the canvas addon, which isn't in git: the demos, `effing re
 - Mocked tests: `*.mock.test.ts` — use `vi.mock()` and `vi.mocked()`
 - Integration tests: `*.integration.test.ts` — run with `pnpm test:integration` in `packages/ffs`, `packages/canvas` or `packages/create`
 - `packages/canvas/chrome-suite` compares what the canvas draws with Chrome, see its README
+- `bench` scores what agents build with effing, to see whether a change of the manual or the starter helps, see its README
 
 ## Standards
 

@@ -2,7 +2,7 @@ import { createWriteStream, mkdirSync } from "fs";
 import { pipeline } from "stream/promises";
 import { effieData, effieWebUrl } from "@effing/effie";
 import { EffieRenderer } from "@effing/ffs";
-import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadFonts } from "@effing/canvas";
 
 const width = 1080;
 const height = 1920;
@@ -24,8 +24,7 @@ const fonts = await loadFonts([
 const titleCanvas = createCanvas(width, height, { fonts });
 const titleCtx = titleCanvas.getContext("2d");
 
-await renderReactElement(
-  titleCtx,
+await titleCtx.renderJsx(
   <div
     style={{
       width,
@@ -70,8 +69,7 @@ const titleUrl = effieWebUrl(
 const badgeCanvas = createCanvas(width, height, { fonts });
 const badgeCtx = badgeCanvas.getContext("2d");
 
-await renderReactElement(
-  badgeCtx,
+await badgeCtx.renderJsx(
   <div
     style={{
       width,

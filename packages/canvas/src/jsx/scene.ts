@@ -1,11 +1,11 @@
 import { Scene } from "@effing/canvas-native";
 import type { Fonts, Image } from "@effing/canvas-native";
-import type { ReactNode } from "react";
 import { loadImage } from "../image.ts";
 import { flatten } from "./elements.ts";
 import type { PlainElement } from "./elements.ts";
 import { emojiUrls } from "./emoji.ts";
 import type { EmojiStyle } from "./emoji.ts";
+import type { JSXNode } from "./types.ts";
 
 /** Images that are loaded or on their way, by URL. */
 export type ImageCache = Map<string, Promise<Image>>;
@@ -31,7 +31,7 @@ export interface SceneOptions {
 
 /** Lays JSX out in a box of `width` by `height`, with every picture it needs. */
 export async function layOut(
-  element: ReactNode,
+  element: JSXNode,
   fonts: Fonts,
   options: SceneOptions,
 ): Promise<Scene> {

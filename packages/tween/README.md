@@ -16,7 +16,7 @@ npm install @effing/tween
 
 ```typescript
 import { tween, easeOutQuad } from "@effing/tween";
-import { createCanvas, loadFonts, renderReactElement } from "@effing/canvas";
+import { createCanvas, loadFonts } from "@effing/canvas";
 
 const fonts = await loadFonts([{ family: "Inter", src: "./fonts/Inter.ttf" }]);
 
@@ -31,8 +31,7 @@ async function* generateFrames() {
 
     const canvas = createCanvas(1080, 1920, { fonts });
     const ctx = canvas.getContext("2d");
-    await renderReactElement(
-      ctx,
+    await ctx.renderJsx(
       <div style={{
         height: 1920,
         display: "flex",

@@ -6,7 +6,7 @@
 
 # Interface: RenderOptions
 
-Defined in: [canvas/src/jsx/render.ts:8](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L8)
+Defined in: [canvas/src/jsx/render.ts:5](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L5)
 
 ## Extends
 
@@ -34,7 +34,7 @@ that no font has at all is an empty box, as any other character is.
 
 > `optional` **height?**: `number`
 
-Defined in: [canvas/src/jsx/render.ts:12](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L12)
+Defined in: [canvas/src/jsx/render.ts:9](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L9)
 
 The same for the height. To draw at another scale, there is `ctx.scale`.
 
@@ -73,6 +73,6 @@ The User-Agent to ask servers for images with.
 
 > `optional` **width?**: `number`
 
-Defined in: [canvas/src/jsx/render.ts:10](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L10)
+Defined in: [canvas/src/jsx/render.ts:7](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/render.ts#L7)
 
 What to lay out in, in pixels: the width of the canvas when it is left out.

@@ -46,9 +46,12 @@ Defined in: [canvas/src/fonts.ts:17](https://github.com/builtbyfew/effing/blob/m
 
 > `optional` **unicodeRange?**: `string`
 
-Defined in: [canvas/src/fonts.ts:19](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L19)
+Defined in: [canvas/src/fonts.ts:24](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L24)
 
-The characters to use it for, as `U+0-FF, U+131`. All when left out.
+The characters to use it for, as `U+0-FF, U+131`. All when left out. As in
+a browser, a font with a range is only fetched once a text needs it, and
+is a normal one of weight 400 unless it says otherwise. The first font is
+always fetched, and bytes are there already.
 
 ***
 

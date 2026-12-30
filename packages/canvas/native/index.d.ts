@@ -155,13 +155,6 @@ export declare class Fonts {
   constructor(faces: Array<FontFace>)
   /** The names of the fonts, in the order they were given. */
   get families(): Array<string>
-  /**
-   * Which fonts without a file are for a character of `text`, by their place in the list, or for
-   * the space, which says how high a line is.
-   */
-  neededFor(text: string): Array<number>
-  /** Adds the file of a font that had none. */
-  addFile(font: number, data: Uint8Array): void
 }
 
 export declare class Image {
@@ -215,6 +208,9 @@ export declare class Scene {
   boxes(): Array<LaidOutBox>
 }
 
+/** Adds the file of a font that had none, by its place in the list. */
+export declare function addFontFile(fonts: Fonts, font: number, data: Uint8Array): void
+
 /** How a text is placed. */
 export interface CheckedText {
   /** Which text it is: the same in every frame of an animation. */
@@ -263,6 +259,12 @@ export interface FontFace {
   style?: string
   unicodeRange?: string
 }
+
+/**
+ * Which fonts without a file are for a character of `text`, by their place in the list, or for the
+ * space, which says how high a line is.
+ */
+export declare function fontsNeededFor(fonts: Fonts, text: string): Array<number>
 
 export declare function getMatrix(context: Context): Array<number>
 

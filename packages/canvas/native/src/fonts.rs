@@ -83,28 +83,27 @@ impl Fonts {
     pub fn families(&self) -> Vec<&str> {
         self.families.iter().map(|family| &**family).collect()
     }
+}
 
-    /// Which fonts without a file are for a character of `text`, by their place in the list, or for
-    /// the space, which says how high a line is.
-    #[napi]
-    pub fn needed_for(&self, text: String) -> Vec<u32> {
-        let text = compose(&text) + " ";
-        let needed = |face: &Face| {
-            face.font.is_none() && text.chars().any(|it| face.range.contains(it.into()))
-        };
-        let faces = self.faces.borrow();
-        (0..).zip(faces.iter()).filter(|(_, face)| needed(face)).map(|(i, _)| i).collect()
-    }
+/// Which fonts without a file are for a character of `text`, by their place in the list, or for the
+/// space, which says how high a line is.
+#[napi]
+pub fn fonts_needed_for(fonts: &Fonts, text: String) -> Vec<u32> {
+    let text = compose(&text) + " ";
+    let needed =
+        |face: &Face| face.font.is_none() && text.chars().any(|it| face.range.contains(it.into()));
+    let faces = fonts.faces.borrow();
+    (0..).zip(faces.iter()).filter(|(_, face)| needed(face)).map(|(i, _)| i).collect()
+}
 
-    /// Adds the file of a font that had none.
-    #[napi]
-    pub fn add_file(&self, font: u32, data: Uint8Array) -> Result<()> {
-        if let Some(face) = self.faces.borrow_mut().get_mut(font as usize) {
-            face.load(&data, &mut self.registry.borrow_mut())?;
-        }
-        self.register();
-        Ok(())
+/// Adds the file of a font that had none, by its place in the list.
+#[napi]
+pub fn add_font_file(fonts: &Fonts, font: u32, data: Uint8Array) -> Result<()> {
+    if let Some(face) = fonts.faces.borrow_mut().get_mut(font as usize) {
+        face.load(&data, &mut fonts.registry.borrow_mut())?;
     }
+    fonts.register();
+    Ok(())
 }
 
 impl Face {

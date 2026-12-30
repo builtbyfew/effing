@@ -1,4 +1,4 @@
-import { Fonts as FontFiles } from "@effing/canvas-native";
+import * as native from "@effing/canvas-native";
 import { read } from "./read.ts";
 import type { FileSource } from "./read.ts";
 
@@ -25,7 +25,7 @@ export interface FontSource {
 }
 
 /** Fonts to draw with, from `loadFonts`. */
-export class Fonts extends FontFiles {
+export class Fonts extends native.Fonts {
   readonly #places: (FileSource | undefined)[];
   readonly #loading = new Map<number, Promise<void>>();
 
@@ -59,7 +59,7 @@ export class Fonts extends FontFiles {
    * ```
    */
   async load(text: string): Promise<void> {
-    await this.fetch(this.neededFor(text));
+    await this.fetch(native.fontsNeededFor(this, text));
   }
 
   /** @internal Fetches those at these places in the list, once each. */
@@ -72,7 +72,7 @@ export class Fonts extends FontFiles {
     if (known) return known;
 
     const loading = read(this.#places[font]!).then((file) =>
-      this.addFile(font, file),
+      native.addFontFile(this, font, file),
     );
     this.#loading.set(font, loading);
     // Another try may do better.

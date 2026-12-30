@@ -231,4 +231,16 @@ describe("fonts.load", () => {
     useAll();
     expect(heard).toEqual([]);
   });
+
+  it("says so too when only the font of the space isn't there", async () => {
+    const src = fontData(HEBREW);
+    const fonts = await loadFonts([
+      { ...hebrew, src },
+      { ...latin, unicodeRange: "U+0-FF" },
+    ]);
+    const heard = vi.fn();
+    listeners[MISSING] = () => heard;
+    createCanvas(100, 100, { fonts }).getContext("2d").measureText("ש");
+    expect(heard).toHaveBeenCalledWith([" "], expect.anything(), "unloaded");
+  });
 });

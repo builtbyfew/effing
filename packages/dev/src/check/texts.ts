@@ -145,7 +145,7 @@ export function missingFindings(missing: MissingCharacters[]): Finding[] {
   if (unloaded.size > 0) {
     findings.push(
       error(
-        `the font isn't loaded yet for the ${boxes(unloaded)}: \`await fonts.load(text)\` before anything but JSX measures or draws it`,
+        `the font isn't loaded yet for the ${listed(unloaded)}: \`await fonts.load(text)\` before anything but JSX measures or draws it`,
       ),
     );
   }
@@ -153,12 +153,18 @@ export function missingFindings(missing: MissingCharacters[]): Finding[] {
 }
 
 function boxes(characters: Set<string>): string {
+  return characters.size === 1
+    ? `${listed(characters)}, which is drawn as an empty box`
+    : `${listed(characters)}, which are drawn as empty boxes`;
+}
+
+function listed(characters: Set<string>): string {
   const [first, ...more] = Array.from(characters, named);
   const rest =
     more.length > 4 ? [...more.slice(0, 3), `${more.length - 3} more`] : more;
   return rest.length === 0
-    ? `character ${first}, which is drawn as an empty box`
-    : `characters ${[first, ...rest.slice(0, -1)].join(", ")} and ${rest.at(-1)}, which are drawn as empty boxes`;
+    ? `character ${first}`
+    : `characters ${[first, ...rest.slice(0, -1)].join(", ")} and ${rest.at(-1)}`;
 }
 
 function named(character: string): string {

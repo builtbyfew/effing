@@ -365,7 +365,7 @@ describe("missingFindings", () => {
       {
         severity: "error",
         message:
-          'the font isn\'t loaded yet for the character "中" (U+4E2D), which is drawn as an empty box: `await fonts.load(text)` before anything but JSX measures or draws it',
+          'the font isn\'t loaded yet for the character "中" (U+4E2D): `await fonts.load(text)` before anything but JSX measures or draws it',
       },
     ]);
   });

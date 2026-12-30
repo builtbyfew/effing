@@ -69,7 +69,7 @@ index ac61369..877e0f9 100644
    match list.face_for_character(character, priority) {
      Some(ReachedFace::Pending(PendingSource::Listed(id))) => {
        needs.faces.insert(id);
-+      if !is_invisible(character) && !needs.pending_characters.contains(&character) {
++      if !needs.pending_characters.contains(&character) {
 +        needs.pending_characters.push(character);
 +      }
      }

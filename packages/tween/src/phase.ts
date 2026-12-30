@@ -15,11 +15,16 @@ export function clamp01(x: number): number {
  * frames, or parts of the whole.
  * @param t Current time
  * @param start Time at which the move starts
- * @param duration How long the move takes; at 0 it goes from 0 to 1 at `start`
+ * @param duration How long the move takes; at 0 or less it goes from 0 to 1 at
+ * `start`
  * @returns Progress of the move, in range [0, 1]
  */
 export function phase(t: number, start: number, duration: number): number {
   // Dividing by 0 would give NaN at the start itself
   if (duration <= 0) return t < start ? 0 : 1;
-  return clamp01((t - start) / duration);
+  const progress = (t - start) / duration;
+  // Rounding can leave a move that is just over a hair short of 1, as at 0.6
+  // for one from 0.2 that takes 0.4. When that's the last frame, a text typed
+  // with Math.floor would miss its last letter for good.
+  return progress > 1 - 1e-9 ? 1 : clamp01(progress);
 }

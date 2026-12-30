@@ -22,10 +22,28 @@ test.each([
   expect(phase(t, 2, 4)).toBe(expected);
 });
 
+test.each([24, 25, 30, 60])(
+  "phase is exactly 1 on the frame a move ends on, at %d fps",
+  (fps) => {
+    const short: string[] = [];
+    for (let start = 0; start <= 20; start++) {
+      for (let duration = 1; duration <= 50; duration++) {
+        const end = ((start + duration) / 10) * fps;
+        if (!Number.isInteger(end)) continue;
+        if (phase(end / fps, start / 10, duration / 10) !== 1) {
+          short.push(`${start / 10} + ${duration / 10}`);
+        }
+      }
+    }
+    expect(short).toEqual([]);
+  },
+);
+
 test.each([
   ["before", 1.99, 0],
   ["at", 2, 1],
   ["after", 2.01, 1],
 ])("phase without a duration is over at its start: %s", (_, t, expected) => {
   expect(phase(t, 2, 0)).toBe(expected);
+  expect(phase(t, 2, -1)).toBe(expected);
 });

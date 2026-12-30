@@ -8,7 +8,7 @@
 
 > **phase**(`t`, `start`, `duration`): `number`
 
-Defined in: [tween/src/phase.ts:21](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/phase.ts#L21)
+Defined in: [tween/src/phase.ts:22](https://github.com/builtbyfew/effing/blob/main/packages/tween/src/phase.ts#L22)
 
 How far a move has got: 0 until it starts, 1 once it's over, and evenly from
 0 to 1 in between. Give it to an easing function for a move that isn't linear.
@@ -34,7 +34,8 @@ Time at which the move starts
 
 `number`
 
-How long the move takes; at 0 it goes from 0 to 1 at `start`
+How long the move takes; at 0 or less it goes from 0 to 1 at
+`start`
 
 ## Returns
 

@@ -1,7 +1,7 @@
 /**
  * Trim the tail of an annie: the repeated frames at its end, but not those of a
  * pause halfway. FFS holds an annie's last frame until its layer ends, so an
- * effie looks the same without them.
+ * effie looks the same without that tail.
  *
  * Frames are compared by their bytes, as an encoder makes the same bytes from
  * the same pixels. Copies are held back, and follow after all once the picture

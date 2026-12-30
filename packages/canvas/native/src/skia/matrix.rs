@@ -66,6 +66,11 @@ impl Matrix {
         }
         let Rect { left, top, right, bottom } = *rect;
         let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
+        let row = |i: usize, x: f32, y: f32| self.0[i] * x + self.0[4 + i] * y + self.0[12 + i];
+        if corners.iter().any(|(x, y)| row(3, *x, *y) < 1e-4) {
+            // Some of it is behind the viewer.
+            return Rect::EVERYTHING;
+        }
 
         corners.map(|(x, y)| self.map(Point::new(x, y))).into_iter().fold(Rect::NOTHING, Rect::with)
     }

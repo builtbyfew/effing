@@ -141,7 +141,14 @@ impl<'a> Painter<'a, '_> {
         let whole = Rect::sized(0.0, 0.0, tile.width(), tile.height());
 
         Picture::record(&whole, |canvas| {
-            let mut painter = Painter { canvas, tree, pictures, origin: Matrix::IDENTITY };
+            let mut painter = Painter {
+                canvas,
+                tree,
+                pictures,
+                origin: Matrix::IDENTITY,
+                space: super::Space::default(),
+                within: None,
+            };
             painter.fill_with_tile(&Path::rect(&whole), paint, &whole);
         })
         .shader(&whole, &Matrix::translation(tile.left, tile.top))

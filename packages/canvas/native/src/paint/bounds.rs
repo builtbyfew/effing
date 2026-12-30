@@ -8,7 +8,7 @@ use takumi_core::{
     paint_tree::{Drawable, NodeKind, PaintFilter, PaintStep},
 };
 
-use super::{Painter, drawables, fills::stretched, matrix, run_matrix, svg};
+use super::{Painter, drawables, fills::stretched, run_matrix, svg};
 use crate::skia::{Matrix, Path, Point, Rect};
 
 /// Past this many standard deviations there is nothing left of a blur.
@@ -33,14 +33,14 @@ impl Painter<'_, '_> {
                 PaintStep::Draw { node, part } => {
                     let drawn = self.all_drawn(node, drawables(self.node(node), part));
                     // One more pixel, for smooth edges.
-                    matrix(&self.node(node).transform).map_rect(&drawn).outset(1.0)
+                    self.space.place(self.node(node)).map_rect(&drawn).outset(1.0)
                 }
                 PaintStep::BeginClip { node } => {
                     let content = self.touched(steps);
                     match &self.node(node).kind {
                         NodeKind::Box { overflow_clip: Some(clip), .. } => {
                             let clip = Path::from(clip).bounds();
-                            let place = matrix(&self.node(node).transform);
+                            let place = self.space.place(self.node(node));
                             // One more here too.
                             content.intersection(place.map_rect(&clip).outset(1.0))
                         }
@@ -57,7 +57,7 @@ impl Painter<'_, '_> {
     /// filter for what is below the box draws all of the box.
     pub(super) fn group_bounds(&self, node: usize, content: &Rect) -> Rect {
         let Some(effects) = self.effects(node) else { return *content };
-        let place = matrix(&self.node(node).transform);
+        let place = self.space.place(self.node(node));
         let mut bounds = *content;
 
         if !effects.filters.is_empty() {

@@ -10,7 +10,7 @@ use takumi_core::{
 use super::{
     Painter,
     bounds::inside,
-    shapes::{blend_mode, color, matrix},
+    shapes::{blend_mode, color},
 };
 use crate::{
     fonts::Fonts,
@@ -58,7 +58,7 @@ impl<'a> Painter<'a, '_> {
         } else {
             // A filter goes by the space of the box: it turns and grows along.
             self.enter(node);
-            layer.bounds = inside(&matrix(&self.node(node).transform), &content);
+            layer.bounds = inside(&self.space.place(self.node(node)), &content);
         }
         self.canvas.begin_layer(&layer);
     }

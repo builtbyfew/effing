@@ -1,4 +1,4 @@
-import { Readable, pipeline } from "stream";
+import { Readable } from "stream";
 import { createReadStream } from "fs";
 import { processMotion } from "./motion";
 import { RollGroupsTransform } from "./mp4";
@@ -1213,7 +1213,7 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
 
     let ownHttpProxy: HttpProxy | undefined;
     const done = () => {
-      // A consumer may destroy the output while FFmpeg still runs, and then
+      // A consumer may destroy the video while FFmpeg still runs, and then
       // nothing reads its stdout any more, so stop it here too.
       ffmpegRunner.close();
       this.ffmpegRunners.delete(ffmpegRunner);
@@ -1240,10 +1240,14 @@ export class EffieRenderer<U extends string = EffieWebUrl> {
         urlTransformer,
       );
       // The output closes once FFmpeg has exited, the render failed or the
-      // consumer destroyed it.
+      // consumer destroyed the video.
       output.once("close", done);
-      // A failure reaches the consumer through the returned stream.
-      return pipeline(output, new RollGroupsTransform(), () => {});
+      // Not pipeline(): it would hide a failure from a consumer that doesn't
+      // listen for errors, whose video would then never end.
+      const video = output.pipe(new RollGroupsTransform());
+      output.once("error", (err) => video.destroy(err));
+      video.once("close", () => output.destroy());
+      return video;
     } catch (err) {
       done();
       throw err;

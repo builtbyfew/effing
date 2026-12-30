@@ -63,6 +63,7 @@ function patchHead(head: Buffer): Buffer | undefined {
     // Not a fragmented MP4: leave it as it is.
     if (head.toString("latin1", offset + 4, offset + 8) !== type) return head;
     const end = offset + head.readUInt32BE(offset);
+    if (end < offset + 8) return head;
     if (head.length < end) return undefined;
     if (type === "moov") {
       let content: Buffer;

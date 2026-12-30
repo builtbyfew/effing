@@ -73,6 +73,10 @@ describe("RollGroupsTransform", () => {
       "a header it can't read",
       Buffer.concat([ftyp, box("moov", Buffer.alloc(12)), fragments]),
     ],
+    [
+      "a header of an unexpected size",
+      Buffer.concat([ftyp, Buffer.alloc(4), Buffer.from("moov"), fragments]),
+    ],
     ["a few bytes", Buffer.from("abc")],
     ["nothing", Buffer.alloc(0)],
     [

@@ -60,8 +60,8 @@ impl Context {
         self.draw_text(&text, [x, y], max_width, paint)
     }
 
-    /// An emoji that no font has counts as the picture that JSX draws for it, and `fillText`
-    /// draws a box as wide.
+    /// An emoji that no font has counts as the picture that `ctx.renderJsx` draws for it, and
+    /// `fillText` draws a box as wide.
     #[napi]
     pub fn measure_text(&self, text: String) -> Result<TextMetrics> {
         let state = self.state();

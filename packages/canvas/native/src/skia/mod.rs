@@ -86,12 +86,27 @@ impl Canvas<'_> {
     }
 
     pub fn clip(&mut self, path: &Path) {
-        ffi::clip_path(self.0.as_mut(), &path.0, true);
+        ffi::clip_path(self.0.as_mut(), &path.0);
     }
 
-    /// Clips to whole pixels, so that there is no seam between two parts of a picture.
-    pub fn clip_sharply(&mut self, path: &Path) {
-        ffi::clip_path(self.0.as_mut(), &path.0, false);
+    /// Clips to where `a * x + b * y` is more than `c`, or to everything else. Each pixel is on one
+    /// side of that line, so there is no seam between the two.
+    pub fn clip_side(&mut self, [a, b, c]: [f32; 3], is_more: bool) {
+        let square = a * a + b * b;
+        let at = |distance: f32| Point::new(a * distance / square, b * distance / square);
+        let step = [Color::TRANSPARENT, Color::BLACK].map(|color| ColorStop { offset: 0.5, color });
+        let shader = ffi::linear_gradient(
+            at(c - square.sqrt()),
+            at(c + square.sqrt()),
+            &step,
+            Spread::Pad,
+            true,
+            &Matrix::IDENTITY.0,
+        );
+        // There is none for a line that isn't one.
+        if let Some(shader) = shader.as_ref() {
+            ffi::clip_shader(self.0.as_mut(), shader, is_more);
+        }
     }
 
     /// Leaves out what is inside `path`.

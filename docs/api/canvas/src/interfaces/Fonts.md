@@ -40,7 +40,7 @@ The names of the fonts, in the order they were given.
 
 > **fitText**(`text`, `options`): `number`
 
-Defined in: [canvas/src/fonts.ts:83](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L83)
+Defined in: [canvas/src/fonts.ts:84](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L84)
 
 The largest font size, in whole pixels, at which a text fits in a box. Gives
 the smallest one allowed when it doesn't fit at that size either. An emoji
@@ -77,13 +77,14 @@ const fontSize = fonts.fitText(title, {
 
 > **load**(`text`): `Promise`\<`void`\>
 
-Defined in: [canvas/src/fonts.ts:64](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L64)
+Defined in: [canvas/src/fonts.ts:65](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L65)
 
 Fetches the fonts with a `unicodeRange` that has a character of `text`, or
 the space, which sets the height of a line, in every weight and style.
-`ctx.renderJsx` does so by itself for what it draws. What can't wait has to
-have it done before: `fitText`, `ctx.fillText`, `ctx.measureText`, and
-`ctx.drawImage` for an SVG.
+`ctx.renderJsx` does so by itself for what it draws. `fitText`,
+`ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an SVG can't
+wait, so do it before those for a text that can have any character. It
+fetches nothing when there is nothing to fetch.
 
 #### Parameters
 

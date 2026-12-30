@@ -38,6 +38,15 @@ describe("our own JSX", () => {
     ]);
   });
 
+  it("has the key of a spread as its key, and not as a prop", () => {
+    const card = { key: "a", title: "Hi" };
+    const Card = (props: { title: string }) => <p>{Object.keys(props)}</p>;
+    const element = <Card {...card} />;
+    expect(element).toEqual(jsx(Card, { title: "Hi" }, "a"));
+    expect(jsx(Card, card, "b")).toEqual(element);
+    expect(flatten(element)).toEqual([{ tag: "p", children: ["title"] }]);
+  });
+
   it("has elements with a key after a spread, which the compiler makes otherwise", () => {
     const card = { key: "a", title: "Hi" };
     expect(createElement("p", card, "b")).toEqual(
@@ -62,6 +71,10 @@ describe("our own JSX", () => {
       <p key="p" style={{ writingMode: "vertical-rl" }} />,
       // @ts-expect-error It does nothing in a picture.
       <p key="p" style={{ cursor: "pointer" }} />,
+      <svg key="svg">
+        {/* @ts-expect-error Nor does it as an attribute. */}
+        <path cursor="pointer" />
+      </svg>,
       // @ts-expect-error There are no classes, except in an SVG.
       <p key="p" className="p-4" />,
       // @ts-expect-error Nobody clicks on a picture.
@@ -70,6 +83,12 @@ describe("our own JSX", () => {
       <video key="video" />,
       // @ts-expect-error Nor is an image without a URL.
       <img key="img" />,
+      // @ts-expect-error Nothing can be in an image.
+      <img key="img" src="cat.png">
+        Cat
+      </img>,
+      // @ts-expect-error Nor in the end of a line.
+      <br key="br">Hi</br>,
       // @ts-expect-error A component has to get its props.
       <Card key="card" />,
       // @ts-expect-error And to give what to draw at once.

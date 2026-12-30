@@ -70,7 +70,9 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so `await fonts.load(text)` first. Without that they measure and draw such a text in other fonts, mostly as empty boxes, and `effing render` says so.
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font. A fixed text that the first font has all characters of, such as "Sold out", doesn't need it.
+
+A character whose font isn't loaded yet is measured and drawn in another font, mostly as an empty box, and `effing render` reports it.
 
 ## JSX
 
@@ -120,7 +122,7 @@ The elements of React 18 and 19 are drawn as well, so a project that has those c
 
 It is the one of a browser, and in addition:
 
-- **3D.** `ctx.setTransform` and `ctx.transform` take a 4x4 `DOMMatrix`, for all that is drawn after, JSX included:
+- **3D.** `ctx.setTransform` and `ctx.transform` take a 4x4 `DOMMatrix`, for all that is drawn after. It is also for JSX, which has 3D transforms of its own:
 
   ```tsx
   import { DOMMatrix } from "@effing/canvas";
@@ -130,7 +132,7 @@ It is the one of a browser, and in addition:
   ctx.translate(540, 540);
   ctx.transform(matrix.rotate(0, 30));
   ctx.translate(-540, -540);
-  await ctx.renderJsx(<Card />);
+  ctx.drawImage(photo, 240, 240, 600, 600);
   ```
 
 - **Motion.** Text is where it is put, also between two pixels, so it moves smoothly.

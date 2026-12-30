@@ -8,7 +8,7 @@
 
 > `const` **Fragment**: (`props`) => [`JSXNode`](../type-aliases/JSXNode.md)
 
-Defined in: [canvas/src/jsx/jsx-runtime.ts:40](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/jsx-runtime.ts#L40)
+Defined in: [canvas/src/jsx/jsx-runtime.ts:42](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/jsx-runtime.ts#L42)
 
 `<>…</>`: elements next to each other, without one around them.
 

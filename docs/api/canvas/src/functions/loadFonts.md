@@ -8,7 +8,7 @@
 
 > **loadFonts**(`sources`): `Promise`\<[`Fonts`](../interfaces/Fonts.md)\>
 
-Defined in: [canvas/src/fonts.ts:127](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L127)
+Defined in: [canvas/src/fonts.ts:128](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L128)
 
 Loads fonts to give to `createCanvas`. Load them once, and use them for
 every canvas: they remember the text that was laid out in them.

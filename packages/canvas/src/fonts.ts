@@ -51,9 +51,10 @@ export class Fonts extends native.Fonts {
   /**
    * Fetches the fonts with a `unicodeRange` that has a character of `text`, or
    * the space, which sets the height of a line, in every weight and style.
-   * `ctx.renderJsx` does so by itself for what it draws. What can't wait has to
-   * have it done before: `fitText`, `ctx.fillText`, `ctx.measureText`, and
-   * `ctx.drawImage` for an SVG.
+   * `ctx.renderJsx` does so by itself for what it draws. `fitText`,
+   * `ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an SVG can't
+   * wait, so do it before those for a text that can have any character. It
+   * fetches nothing when there is nothing to fetch.
    *
    * @example
    * ```ts

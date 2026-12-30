@@ -8,11 +8,13 @@ export type { JSX } from "./types.ts";
  * the same as one of React 19, so that either can be in the other.
  */
 export function jsx(type: unknown, props: object, key?: unknown): JSXElement {
+  // The key of a spread, as in `<Card {...card} />`, is among the props.
+  const { key: last = key, ...rest }: { key?: unknown } = props;
   const element = {
     $$typeof: Symbol.for("react.transitional.element"),
     type,
-    props,
-    key: key === undefined ? null : String(key),
+    props: rest,
+    key: last === undefined ? null : String(last),
   };
   return element;
 }
@@ -29,11 +31,11 @@ export function createElement(
   props: object | null,
   ...children: JSXNode[]
 ): JSXElement {
-  const { key, ...rest }: { key?: unknown; children?: JSXNode } = props ?? {};
-  if (children.length > 0) {
-    rest.children = children.length === 1 ? children[0] : children;
-  }
-  return jsx(type, rest, key);
+  if (children.length === 0) return jsx(type, props ?? {});
+  return jsx(type, {
+    ...props,
+    children: children.length === 1 ? children[0] : children,
+  });
 }
 
 /** `<>…</>`: elements next to each other, without one around them. */

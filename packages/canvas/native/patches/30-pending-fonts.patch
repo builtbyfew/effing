@@ -22,6 +22,24 @@ index fa53eef..dfaa8c1 100644
 +      .or_else(|| self.loaded_fonts().next().cloned())
    }
  }
+diff --git a/takumi-core/src/fonts/simple_font_data.rs b/takumi-core/src/fonts/simple_font_data.rs
+index 13e118c..fdb5fec 100644
+--- a/takumi-core/src/fonts/simple_font_data.rs
++++ b/takumi-core/src/fonts/simple_font_data.rs
+@@ -245,11 +245,12 @@ impl SimpleFontData {
+   }
+ 
+   /// Whether shaping draws `ch` with the face, for which it also takes a character apart: ṃ is an m
+-  /// and a dot where the face has no ṃ.
++  /// and a dot where the face has no ṃ. A space that the face lacks is made of its ordinary one.
+   pub(crate) fn draws(&self, ch: char) -> bool {
+     let draws = |part| char::from_u32(part).is_some_and(|part| self.draws(part));
+ 
+     self.has_glyph(ch)
++      || (ch.is_whitespace() && self.has_glyph(' '))
+       || decompose(ch.into()).is_some_and(|parts| match parts {
+         Decomposed::Singleton(one) => draws(one),
+         Decomposed::Pair(letter, accent) => draws(letter) && draws(accent),
 diff --git a/takumi-core/src/layout/needs.rs b/takumi-core/src/layout/needs.rs
 index ac61369..877e0f9 100644
 --- a/takumi-core/src/layout/needs.rs

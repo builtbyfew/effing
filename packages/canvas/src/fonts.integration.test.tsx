@@ -251,14 +251,15 @@ describe("fonts.load", () => {
     expect(heard).toHaveBeenCalledWith([" "], expect.anything(), "unloaded");
   });
 
-  it("says so of a space as wide as its font has it, not of a tab", async () => {
-    const fonts = await loadFonts([
-      latin,
-      source(JAPANESE, "U+9-D, U+3000-9FFF"),
-    ]);
+  it("says so of a space that it is there for, but not of a tab", async () => {
+    const wide = source(JAPANESE, "U+9-D, U+3000-9FFF");
+    const fonts = await loadFonts([latin, wide]);
     const heard = vi.fn();
     listeners[MISSING] = () => heard;
     const ctx = createCanvas(100, 100, { fonts }).getContext("2d");
+    // The first font makes one of its own.
+    ctx.measureText("a\u3000b");
+    ctx.font = `30px "${wide.family}"`;
     ctx.measureText("a\tb\nc");
     expect(heard).not.toHaveBeenCalled();
     ctx.measureText("a\u3000b");

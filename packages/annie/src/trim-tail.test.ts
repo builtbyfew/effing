@@ -33,6 +33,19 @@ test.each([
   expect(left).toBe(expected);
 });
 
+test("trimTail takes frames that share one buffer", async () => {
+  async function* draw() {
+    const buffer = Buffer.alloc(1);
+    for (const character of "abbcc") {
+      buffer.write(character);
+      yield buffer;
+    }
+  }
+  let left = "";
+  for await (const frame of trimTail(draw())) left += frame.toString();
+  expect(left).toBe("abbc");
+});
+
 test("trimTail hands a frame on before it asks for the next", async () => {
   const { frames, state } = animation("abc");
   await trimTail(frames).next();

@@ -147,6 +147,8 @@ function trimTail(frames: AsyncIterable<Buffer>): AsyncGenerator<Buffer>;
 
 The copies are still drawn before they're left out. When you know when the last move ends, generate no frames after it. And only leave them out for a renderer that holds the last frame, as FFS does: anywhere else, the animation gets shorter.
 
+When a stream is cancelled while the frames stay the same, the drawing goes on until the picture changes again or the animation ends.
+
 #### `annieFrames(source)`
 
 Async-iterate the frames of an existing Annie, in ascending index order.

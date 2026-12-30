@@ -7,6 +7,9 @@
  * the same pixels. Copies are held back, and follow after all once the picture
  * changes again.
  *
+ * When a stream is cancelled while the frames stay the same, the drawing goes
+ * on until the picture changes again or the animation ends.
+ *
  * @param frames Async iterator yielding PNG, JPEG or QOI frame buffers
  * @returns The frames up to and including the last one that differs from the
  * one before it
@@ -27,7 +30,8 @@ export async function* trimTail(
       continue;
     }
     for (; last && copies > 0; copies--) yield last;
+    // A copy, as an animation may draw its next frame into the same buffer
+    last = Buffer.from(frame);
     yield frame;
-    last = frame;
   }
 }

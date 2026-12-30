@@ -1,7 +1,8 @@
 import { Image, Scene } from "@effing/canvas-native";
-import type { Fonts } from "@effing/canvas-native";
 import { createElement } from "react";
 import type { CSSProperties } from "react";
+import type { Fonts } from "../fonts.ts";
+import { reportUnloaded } from "./check.ts";
 import { flatten } from "./elements.ts";
 
 const BLANK = Image.decode(
@@ -60,6 +61,7 @@ function fitsAt(
     createElement("div", { style: { ...style, ...size } }, text),
   );
   const scene = new Scene(JSON.stringify(element), maxWidth, maxHeight, fonts);
+  reportUnloaded({ fonts }, () => scene.unloadedCharacters);
   // Any will do: the picture of an emoji is as large as the text, whatever it is.
   for (const emoji of scene.neededEmoji) scene.addEmoji(emoji, BLANK);
   scene.layOut();

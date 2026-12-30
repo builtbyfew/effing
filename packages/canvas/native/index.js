@@ -914,4 +914,6 @@ module.exports.missingInText = nativeBinding.missingInText
 module.exports.multiplyMatrix = nativeBinding.multiplyMatrix
 module.exports.readPixels = nativeBinding.readPixels
 module.exports.setMatrix = nativeBinding.setMatrix
+module.exports.unloadedInImage = nativeBinding.unloadedInImage
+module.exports.unloadedInText = nativeBinding.unloadedInText
 module.exports.writePixels = nativeBinding.writePixels

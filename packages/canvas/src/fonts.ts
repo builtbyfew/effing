@@ -1,4 +1,4 @@
-import { Fonts } from "@effing/canvas-native";
+import { Fonts as FontFiles } from "@effing/canvas-native";
 import { read } from "./read.ts";
 import type { FileSource } from "./read.ts";
 
@@ -15,31 +15,100 @@ export interface FontSource {
   weight?: number | string;
   /** `italic`, say. The style that the file has when it is left out. */
   style?: string;
-  /** The characters to use it for, as `U+0-FF, U+131`. All when left out. */
+  /**
+   * The characters to use it for, as `U+0-FF, U+131`. All when left out. As in
+   * a browser, a font with a range is only fetched once a text needs it. The
+   * first one is always fetched.
+   */
   unicodeRange?: string;
+}
+
+/** Fonts to draw with, from `loadFonts`. */
+export class Fonts extends FontFiles {
+  readonly #sources: FontSource[];
+  readonly #loading = new Map<number, Promise<void>>();
+
+  /** `files` has nothing for the fonts that are only fetched when needed. */
+  constructor(
+    sources: FontSource[] = [],
+    files: (Uint8Array | undefined)[] = [],
+  ) {
+    super(
+      sources.map(({ family, weight, style, unicodeRange }, i) => ({
+        family,
+        weight: weight?.toString(),
+        style,
+        unicodeRange,
+        data: files[i],
+      })),
+    );
+    this.#sources = sources;
+  }
+
+  /**
+   * Fetches the fonts with a `unicodeRange` that has a character of `text`, in
+   * every weight and style. `renderReactElement` does so by itself for what it
+   * draws. What can't wait has to have it done before: `fillText`,
+   * `measureText`, `findLargestUsableFontSize`, and `drawImage` for an SVG.
+   *
+   * @example
+   * ```ts
+   * await fonts.load(title);
+   * const { width } = ctx.measureText(title);
+   * ```
+   */
+  async load(text: string): Promise<void> {
+    await this.fetch(this.neededFor(text));
+  }
+
+  /** @internal Fetches those at these places in the list, once each. */
+  async fetch(fonts: number[]): Promise<void> {
+    await Promise.all(fonts.map((font) => this.#fetchOnce(font)));
+  }
+
+  #fetchOnce(font: number): Promise<void> {
+    const known = this.#loading.get(font);
+    if (known) return known;
+
+    const loading = read(this.#sources[font]!.src).then((file) =>
+      this.addFile(font, file),
+    );
+    this.#loading.set(font, loading);
+    // Another try may do better.
+    loading.catch(() => this.#loading.delete(font));
+    return loading;
+  }
 }
 
 /**
  * Loads fonts to give to `createCanvas`. Load them once, and use them for
  * every canvas: they remember the text that was laid out in them.
  *
+ * One with a `unicodeRange` is only fetched once a text needs it, unless it is
+ * the first.
+ *
  * @example
  * ```ts
  * const fonts = await loadFonts([
  *   { family: "Inter", src: "https://example.com/inter.woff2" },
  *   { family: "Inter", src: "./inter-bold.ttf", weight: 700 },
+ *   {
+ *     family: "Noto Sans Arabic",
+ *     src: "https://example.com/noto-sans-arabic.woff2",
+ *     unicodeRange: "U+600-6FF",
+ *   },
  * ]);
  * const canvas = createCanvas(1080, 1080, { fonts });
  * ```
  */
 export async function loadFonts(sources: FontSource[]): Promise<Fonts> {
-  return new Fonts(
-    await Promise.all(
-      sources.map(async ({ src, weight, ...source }) => ({
-        ...source,
-        weight: weight?.toString(),
-        data: await read(src),
-      })),
-    ),
+  const files = sources.map(({ src, unicodeRange }, i) =>
+    // The first is what text falls back on, and bytes are there already.
+    i > 0 && unicodeRange && isPlace(src) ? undefined : read(src),
   );
+  return new Fonts(sources, await Promise.all(files));
+}
+
+function isPlace(src: FileSource): src is string | URL {
+  return typeof src === "string" || src instanceof URL;
 }

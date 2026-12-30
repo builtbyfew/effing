@@ -15,7 +15,12 @@ const MISSING = Symbol.for("effing.canvas.missing");
 interface Listeners {
   [TEXTS]?: () => ((texts: CheckedText[], canvas: Canvas) => void) | undefined;
   [MISSING]?: () =>
-    ((characters: string[], canvas: Canvas) => void) | undefined;
+    | ((
+        characters: string[],
+        canvas: Pick<Canvas, "fonts">,
+        why?: "unloaded",
+      ) => void)
+    | undefined;
 }
 
 /** Tells who listens, if anyone does, how the texts of a scene will be drawn. */
@@ -30,4 +35,15 @@ export function reportMissing(canvas: Canvas, find: () => string[]): void {
   if (!listen) return;
   const characters = find();
   if (characters.length > 0) listen(characters, canvas);
+}
+
+/** The same for those that a font has which wasn't loaded in time. */
+export function reportUnloaded(
+  canvas: Pick<Canvas, "fonts">,
+  find: () => string[],
+): void {
+  const listen = (globalThis as Listeners)[MISSING]?.();
+  if (!listen) return;
+  const characters = find();
+  if (characters.length > 0) listen(characters, canvas, "unloaded");
 }

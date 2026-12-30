@@ -357,4 +357,16 @@ describe("missingFindings", () => {
   it("finds nothing when every character is there", () => {
     expect(missingFindings([])).toEqual([]);
   });
+
+  it("says what to do about a font that isn't loaded yet", () => {
+    const families = ["Inter", "Noto Sans SC"];
+    const missing = { characters: ["中"], families, why: "unloaded" as const };
+    expect(missingFindings([missing, missing])).toEqual([
+      {
+        severity: "error",
+        message:
+          'the font isn\'t loaded yet for the character "中" (U+4E2D), which is drawn as an empty box: before you measure or draw text on the context, `await fonts.load(text)`',
+      },
+    ]);
+  });
 });

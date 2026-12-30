@@ -74,8 +74,12 @@ function checkListener() {
 function missingListener() {
   const run = runs.getStore();
   if (!run) return undefined;
-  return (characters: string[], canvas: { fonts: { families: string[] } }) => {
-    run.missing.push({ characters, families: canvas.fonts.families });
+  return (
+    characters: string[],
+    canvas: { fonts: { families: string[] } },
+    why?: "unloaded",
+  ) => {
+    run.missing.push({ characters, families: canvas.fonts.families, why });
   };
 }
 

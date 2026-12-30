@@ -32,6 +32,9 @@ pub struct Needed {
     /// Emoji that have no picture yet: those that no font has, and those that a font only has as a
     /// symbol while U+FE0F asks for an emoji, as in ❤️.
     pub emoji: Vec<String>,
+    /// The fonts that have to be loaded first, and the characters that they are for.
+    pub fonts: BTreeSet<usize>,
+    unloaded: Vec<char>,
     /// The characters that no font has.
     characters: Vec<char>,
 }
@@ -44,7 +47,7 @@ impl Supplies<'_> {
         let emoji = self.emoji.iter().map(|emoji| (emoji.clone(), emoji.clone()));
         let styled = PaintTreeOptions::builder()
             .viewport(viewport)
-            .fonts(self.fonts.registry())
+            .fonts(&self.fonts.registry())
             .font_families(self.fonts.default_family())
             .node(node)
             .images(sources.collect())
@@ -60,6 +63,8 @@ impl Supplies<'_> {
         let needed = Needed {
             pictures: needs.images.clone(),
             emoji: emoji.collect(),
+            fonts: needs.faces.clone(),
+            unloaded: needs.pending_characters.clone(),
             characters: needs.missing_characters.clone(),
         };
         let problems = self.problems(&needs);
@@ -101,5 +106,10 @@ impl Needed {
             .filter(|character| !self.emoji.iter().any(|emoji| emoji.contains(**character)));
 
         self.missing_emoji().cloned().chain(others.map(char::to_string)).collect()
+    }
+
+    /// What would be drawn if its font were loaded.
+    pub fn unloaded(&self) -> Vec<String> {
+        self.unloaded.iter().map(char::to_string).collect()
     }
 }

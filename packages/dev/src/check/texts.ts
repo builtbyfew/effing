@@ -121,27 +121,44 @@ export function textFindings(
 export interface MissingCharacters {
   characters: string[];
   families: string[];
+  /** When a font has them, but it wasn't loaded in time. */
+  why?: "unloaded";
 }
 
 /** One finding per set of fonts: a box is wrong on any frame. */
 export function missingFindings(missing: MissingCharacters[]): Finding[] {
   const byFonts = new Map<string, Set<string>>();
-  for (const { characters, families } of missing) {
+  const unloaded = new Set<string>();
+  for (const { characters, families, why } of missing) {
+    if (why === "unloaded") {
+      for (const character of characters) unloaded.add(character);
+      continue;
+    }
     const fonts = families.join(", ");
     const known = byFonts.get(fonts) ?? new Set();
     byFonts.set(fonts, known);
     for (const character of characters) known.add(character);
   }
-  return Array.from(byFonts, ([fonts, characters]) => {
-    const [first, ...more] = Array.from(characters, named);
-    const rest =
-      more.length > 4 ? [...more.slice(0, 3), `${more.length - 3} more`] : more;
-    const what =
-      rest.length === 0
-        ? `character ${first}, which is drawn as an empty box`
-        : `characters ${[first, ...rest.slice(0, -1)].join(", ")} and ${rest.at(-1)}, which are drawn as empty boxes`;
-    return error(`no font of the canvas (${fonts}) has the ${what}`);
-  });
+  const findings = Array.from(byFonts, ([fonts, characters]) =>
+    error(`no font of the canvas (${fonts}) has the ${boxes(characters)}`),
+  );
+  if (unloaded.size > 0) {
+    findings.push(
+      error(
+        `the font isn't loaded yet for the ${boxes(unloaded)}: before you measure or draw text on the context, \`await fonts.load(text)\``,
+      ),
+    );
+  }
+  return findings;
+}
+
+function boxes(characters: Set<string>): string {
+  const [first, ...more] = Array.from(characters, named);
+  const rest =
+    more.length > 4 ? [...more.slice(0, 3), `${more.length - 3} more`] : more;
+  return rest.length === 0
+    ? `character ${first}, which is drawn as an empty box`
+    : `characters ${[first, ...rest.slice(0, -1)].join(", ")} and ${rest.at(-1)}, which are drawn as empty boxes`;
 }
 
 function named(character: string): string {

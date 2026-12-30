@@ -2,7 +2,7 @@ export { createCanvas } from "./canvas.ts";
 export type { Canvas, CanvasOptions } from "./canvas.ts";
 export type { CanvasRenderingContext2D } from "./context.ts";
 export { loadFonts } from "./fonts.ts";
-export type { FontSource } from "./fonts.ts";
+export type { Fonts, FontSource } from "./fonts.ts";
 export { ImageData } from "./image-data.ts";
 export { loadImage } from "./image.ts";
 export type { LoadImageOptions } from "./image.ts";
@@ -22,7 +22,6 @@ export type {
   CornerRadius,
   Direction,
   FontKerning,
-  Fonts,
   Image,
   ImageFormat,
   LineCap,

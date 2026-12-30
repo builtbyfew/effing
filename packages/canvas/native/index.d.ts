@@ -46,6 +46,13 @@ export type CompositeOperation =
  */
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
+/** The canvases that are in it so far, all of one size. */
+export declare class Average {
+  constructor(width: number, height: number)
+  /** Adds a canvas as it is now. */
+  add(canvas: Context): void
+}
+
 /** A gradient. Adding a colour also changes what is drawn later with styles set before. */
 export declare class CanvasGradient {
   addColorStop(offset: number, color: string): void
@@ -235,6 +242,9 @@ export interface CornerRadius {
 }
 
 export declare function createPattern(context: Context, image: Image | Context | undefined, repetition?: Repetition | null): CanvasPattern
+
+/** Draws an average on all of the canvas, wherever its matrix would put it. */
+export declare function drawAverage(context: Context, average: Average): void
 
 /**
  * Takes the numbers that a browser's `drawImage` has after the image: `x, y`,

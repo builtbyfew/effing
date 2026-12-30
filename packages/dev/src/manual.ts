@@ -232,6 +232,73 @@ As in Chrome, it trims the element whose lines they are and does nothing on a fl
 
 When a text can be long, \`fonts.fitText(text, { style, maxWidth, maxHeight })\` gives the largest \`fontSize\` at which it fits in a box, from \`minFontSize\` (1 by default) to \`maxFontSize\` (1000). It gives \`minFontSize\` too when the text doesn't fit at that size either.`);
 
+  sections.push(`## 3D, depth of field and motion blur
+
+A 3D scene takes no engine or projection of your own. \`ctx.renderJsx\` has the 3D transforms of CSS: \`perspective\` on the box that is the camera, \`transform: "translateZ(…) rotateY(…)"\` on what is in it, and \`transformStyle: "preserve-3d"\` to have the nearer thing in front, whatever the order of the elements.
+
+What makes it look filmed is blur. \`ctx.renderAverage(samples, draw)\` calls \`draw\` that many times, each time with a clean \`ctx\` to draw on, and draws the average of it all on the canvas (what an accumulation buffer is for). Whatever you change a little from one drawing to the next gets blurred:
+
+- **Depth of field:** the place of the camera, within a circle as large as the lens. In CSS that is \`perspectiveOrigin\`, and what is at a depth of 0 stays sharp.
+- **Motion blur:** the moment, within the time that the shutter is open.
+- **Soft shadows:** the place of the lamp, and so that of the shadow.
+
+\`\`\`tsx
+const SAMPLES = 48;
+const LENS = 30; // pixels: a larger one blurs more
+const SHUTTER = 0.5; // how much of a frame it is open
+
+const cards = [
+  { title: "Near", x: 200, y: 500, z: 300 },
+  { title: "Sharp", x: 320, y: 280, z: 0 },
+  { title: "Far", x: 640, y: 160, z: -800 },
+];
+
+yield* tween(frameCount, async ({ lower: p }) => {
+  const canvas = createCanvas(width, height, { fonts }); // see "Fonts"
+  const ctx = canvas.getContext("2d");
+
+  await ctx.renderAverage(SAMPLES, async (ctx, i) => {
+    // Evenly spread over the lens, and in another order over the time.
+    const radius = LENS * Math.sqrt((i + 0.5) / SAMPLES);
+    const eyeX = width / 2 + radius * Math.cos(2.4 * i);
+    const eyeY = height / 2 + radius * Math.sin(2.4 * i);
+    const t = p + (SHUTTER / frameCount) * ((0.755 * i) % 1);
+
+    await ctx.renderJsx(
+      <div
+        style={{
+          position: "relative",
+          width,
+          height,
+          perspective: 1200,
+          perspectiveOrigin: \`\${eyeX}px \${eyeY}px\`,
+          transformStyle: "preserve-3d",
+        }}
+      >
+        {cards.map(({ title, x, y, z }) => (
+          <div
+            key={title}
+            style={{
+              position: "absolute",
+              left: x,
+              top: y,
+              transform: \`translateZ(\${z}px) rotateY(\${40 * t - 20}deg)\`,
+            }}
+          >
+            <Card title={title} />
+          </div>
+        ))}
+      </div>,
+    );
+  });
+  return canvas.encode("qoi");
+});
+\`\`\`
+
+Draw on the \`ctx\` that \`draw\` gets, not on the outer one, and await what is async in it. To keep a background sharp, draw it before \`ctx.renderAverage\`: the average goes over what is there, under the clip, \`globalAlpha\` and blend mode of the outer \`ctx\`. Never average with \`getImageData\` in JavaScript, which takes longer than the drawing itself, or by stacking see-through drawings, which gets the colors wrong.
+
+A frame takes \`samples\` times as long to draw, so try things out with 8 or so. Take more when you can tell the copies apart, which happens sooner the wider the blur is, and fewer for frames in which little moves. Load images once, or pass an \`imageCache\`, or every drawing loads them again.`);
+
   sections.push(`## Fonts
 
 A canvas has no fonts but the ones it's given, so that it draws the same on every machine. Load them with \`loadFonts\` and pass them to every \`createCanvas\`:
@@ -339,7 +406,7 @@ Your project may wrap these as \`package.json\` scripts under shorter names — 
 Each \`@effing/*\` package ships a README at \`node_modules/@effing/<name>/README.md\`. The most useful when working on a fn:
 
 - \`@effing/effie\` — full Effie format spec (layer types, transitions, effects, source \`#refs\`, backgrounds, motion, validation).
-- \`@effing/canvas\` — what \`ctx.renderJsx\` and the 2D context can do, fonts, emoji and 3D; its \`MIGRATING.md\` is for fns written for 0.51 or earlier.
+- \`@effing/canvas\` — what \`ctx.renderJsx\`, \`ctx.renderAverage\` and the 2D context can do, fonts, emoji and 3D; its \`MIGRATING.md\` is for fns written for 0.51 or earlier.
 - \`@effing/fn\` — runner contract and \`fnUrl\` semantics.
 - \`@effing/tween\` — easing functions, \`phase\` and \`tween\` interval shape.
 - \`@effing/annie\` — \`trimTail\`, and the TAR frame format, if you need to consume an annie stream directly.

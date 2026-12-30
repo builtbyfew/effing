@@ -185,6 +185,6 @@ std::shared_ptr<Filter> shader_filter(const Shader& shader);
 std::shared_ptr<Filter> picture_filter(const Picture& picture);
 
 std::shared_ptr<Image> decode(rust::Slice<const uint8_t> data);
-std::shared_ptr<Image> image_from_pixels(const Pixels& pixels);
+std::shared_ptr<Image> image_from_pixels(const Pixels& pixels, bool premultiplied);
 
 }  // namespace effing

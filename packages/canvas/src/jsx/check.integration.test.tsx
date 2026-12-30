@@ -68,6 +68,18 @@ describe("who listens to how texts are placed", () => {
     expect(heard).toEqual([canvas]);
   });
 
+  it("hears of the texts in an average as on the canvas it goes on", async () => {
+    const heard: unknown[] = [];
+    listeners[LISTENER] = () => (_: CheckedText[], canvas: object) =>
+      heard.push(canvas);
+    const canvas = createCanvas(300, 100, { fonts });
+    await canvas.getContext("2d").renderAverage(2, async (ctx) => {
+      await ctx.renderJsx(<div>Hi</div>);
+      await ctx.renderAverage(1, (ctx) => ctx.renderJsx(<div>Hi</div>));
+    });
+    expect(heard).toEqual([canvas, canvas, canvas, canvas]);
+  });
+
   it("can have nothing to listen to", async () => {
     listeners[LISTENER] = () => undefined;
     const canvas = createCanvas(300, 100, { fonts });

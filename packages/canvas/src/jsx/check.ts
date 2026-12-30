@@ -24,10 +24,18 @@ interface Listeners {
     | undefined;
 }
 
+/** The canvas that the drawings on another one end up on, when they do. */
+const wholes = new WeakMap<Canvas, Canvas>();
+
+/** Has the texts on `part` count as those of `whole`, which it is drawn for. */
+export function reportAsPartOf(whole: Canvas, part: Canvas): void {
+  wholes.set(part, wholes.get(whole) ?? whole);
+}
+
 /** Tells who listens, if anyone does, how the texts of a scene will be drawn. */
 export function reportTexts(ctx: CanvasRenderingContext2D, scene: Scene): void {
   const listen = (globalThis as Listeners)[TEXTS]?.();
-  listen?.(checkTexts(ctx, scene), ctx.canvas);
+  listen?.(checkTexts(ctx, scene), wholes.get(ctx.canvas) ?? ctx.canvas);
 }
 
 /** The same for the characters that no font has, if there are any. */

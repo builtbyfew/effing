@@ -26,8 +26,8 @@ function cutFrames(
   });
 }
 
-describe("beat and beats", () => {
-  test("beat is on the nearest frame, beats is exact", () => {
+describe("beatAt and beats", () => {
+  test("beatAt is on the nearest frame, beats is exact", () => {
     const film = effieTimeline({ fps: 30, bpm: 128, firstBeat: 0.12 });
     expect(film.beatAt(0)).toBe(4 / 30);
     expect(film.beatAt(4)).toBe(60 / 30); // 0.12 + 1.875 = 1.995s

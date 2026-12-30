@@ -70,7 +70,7 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font. A fixed text that the first font has all characters of, such as "Sold out", doesn't need it.
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
 
 A character whose font isn't loaded yet is measured and drawn in another font, mostly as an empty box, and `effing render` reports it.
 

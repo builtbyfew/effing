@@ -450,6 +450,25 @@ describe("JSX", () => {
     expect(fetchEmoji).toHaveBeenCalledTimes(4);
   });
 
+  it("remembers which emoji aren't there, but not endlessly many", async () => {
+    const missing = new Response(null, { status: 404 });
+    const fetchEmoji = vi.fn(async (_: string) => missing);
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = (text: string) => newContext().renderJsx(<p>{text}</p>);
+    // Animals and things with a colour of skin.
+    const others = Array.from({ length: 1100 }, (_, i) =>
+      String.fromCodePoint(0x1f400 + (i % 275), 0x1f3fb + Math.floor(i / 275)),
+    );
+
+    await draw("🐶🏿");
+    await draw("🐶🏿");
+    expect(fetchEmoji).toHaveBeenCalledTimes(1);
+    await draw(others.join(" "));
+    fetchEmoji.mockClear();
+    await draw("🐶🏿");
+    expect(fetchEmoji).toHaveBeenCalledTimes(1);
+  });
+
   it("fails on an emoji that it can't get for now, and tries again", async () => {
     const svg = await fetch(SQUARE).then((response) => response.text());
     const fetchEmoji = vi.fn(async () => new Response(svg));

@@ -116,13 +116,23 @@ const emojiSets = (style: EmojiStyle) =>
 /** The pictures of emoji are the same whoever asks for them. */
 const emojiCache: ImageCache = new Map();
 
+/**
+ * Those that aren't there, as an animation needs the same ones in every frame.
+ * There is no end to what isn't an emoji, so it starts over at some point.
+ */
+const missingEmoji = new Set<string>();
+const MOST_MISSING = 1000;
+
 /** The first picture that there is, if there is any. */
 async function loadEmoji(urls: string[]): Promise<Image | undefined> {
   for (const url of urls) {
+    if (missingEmoji.has(url)) continue;
     try {
       return await loadOnce(url, emojiCache);
     } catch (error) {
       if (!isNotFound(error)) throw error;
+      if (missingEmoji.size >= MOST_MISSING) missingEmoji.clear();
+      missingEmoji.add(url);
     }
   }
 }
@@ -137,9 +147,7 @@ function loadOnce(
 
   const image = loadImage(url, { userAgent });
   cache.set(url, image);
-  image.catch((error) => {
-    // Another try may do better, but not at an emoji that its set lacks.
-    if (cache !== emojiCache || !isNotFound(error)) cache.delete(url);
-  });
+  // Another try may do better.
+  image.catch(() => cache.delete(url));
   return image;
 }

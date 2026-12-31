@@ -1149,14 +1149,21 @@ describe("fonts.measureWrappedText", () => {
     expect(measure(box)).toEqual(measure({}));
   });
 
-  it("gives a text that is cut off no more than the limit", () => {
-    const style = { fontSize: 40, lineClamp: 2, textAlign: "right" } as const;
-    const twice = `${text} ${text}`;
-    const box = fonts.measureWrappedText(twice, { style, maxWidth: 500 });
-    expect(box.width).toBeLessThanOrEqual(500);
-    expect(box.height).toBe(
-      fonts.measureWrappedText(text, { style, maxWidth: 500 }).height,
-    );
+  it.each<CSSProperties>([
+    { lineClamp: 2 },
+    {
+      display: "-webkit-box",
+      WebkitBoxOrient: "vertical",
+      WebkitLineClamp: 2,
+      overflow: "hidden",
+    },
+  ])("gives a text that is cut off no more than the limit, with %o", (look) => {
+    const style: CSSProperties = { ...look, fontSize: 40, textAlign: "right" };
+    const measure = (text: string) =>
+      fonts.measureWrappedText(text, { style, maxWidth: 500 });
+    const cutOff = measure(`${text} ${text}`);
+    expect(cutOff.width).toBeLessThanOrEqual(500);
+    expect(cutOff.height).toBe(measure(text).height);
   });
 
   it("gives whole pixels, and no more than the limit", () => {

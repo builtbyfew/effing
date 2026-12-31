@@ -145,7 +145,7 @@ function textStyleOf(style: CSSProperties): CSSProperties {
       ([name, value]) =>
         ofText.test(name) ||
         // What `WebkitLineClamp` needs.
-        name === "boxOrient" ||
+        name === "WebkitBoxOrient" ||
         (name === "display" && value === "-webkit-box"),
     ),
   );
@@ -154,7 +154,7 @@ function textStyleOf(style: CSSProperties): CSSProperties {
 const isJustified = ({ textAlign, textAlignLast }: CSSProperties) =>
   /justify/i.test(`${textAlign} ${textAlignLast}`);
 
-/** How many lines there can be before the rest is cut off, if there is a limit. */
+/** The last line before the rest is cut off, or `NaN`. */
 const clampOf = ({ lineClamp, WebkitLineClamp, maxLines }: CSSProperties) =>
   parseInt(`${lineClamp ?? WebkitLineClamp ?? maxLines}`);
 
@@ -167,24 +167,27 @@ function wrapText(
   viewport: [width: number, height: number],
 ) {
   const { height, lines } = layOutText(fonts, text, style, viewport);
+  const clamp = clampOf(style);
   let longest = 0;
   // How far lines reach past the end of the box. Past its start they only do on
   // purpose, with a negative indent.
   let excess = 0;
-  for (const line of lines) {
+  for (const [i, line] of lines.entries()) {
     const spaces = hangingSpace(fonts, line.text!, style, viewport);
+    longest = Math.max(longest, line.width - spaces);
+    // The ellipsis of a text that is cut off can stick out, as in Chrome, and
+    // more room doesn't help.
+    if (i + 1 === clamp) continue;
     const end =
       style.direction === "rtl" ? width - line.x : line.x + line.width;
-    longest = Math.max(longest, line.width - spaces);
     excess = Math.max(excess, end - spaces - width);
   }
   return {
     height,
     texts: lines.map(({ text }) => text),
     longest,
-    // Layout is in steps of 1/64px: one is only rounding. And a text that is cut
-    // off doesn't need more room, though its ellipsis can stick out, as in Chrome.
-    excess: excess <= 1 / 64 || lines.length >= clampOf(style) ? 0 : excess,
+    // Layout is in steps of 1/64px: one is only rounding.
+    excess: excess <= 1 / 64 ? 0 : excess,
   };
 }
 
@@ -222,6 +225,7 @@ function layOutText(
   // Any will do: the picture of an emoji is as large as the text, whatever it is.
   for (const emoji of scene.neededEmoji) scene.addEmoji(emoji, BLANK);
   scene.layOut();
-  const [box, ...lines] = scene.boxes();
+  const [box, ...inBox] = scene.boxes();
+  const lines = inBox.filter(({ text }) => text !== undefined);
   return { height: box!.height, lines };
 }

@@ -7,6 +7,8 @@ export const propsSchema = z.object({
   imageUrl: z.url(),
   frameCount: z.number().int().min(1).optional(),
   zoomLevel: z.number().optional(),
+  // From 0 to 1 (black), for text over the photo
+  darkness: z.number().min(0).max(1).optional(),
 });
 
 export type PhotoZoomProps = z.infer<typeof propsSchema>;
@@ -18,7 +20,7 @@ export const previewProps: PhotoZoomProps = {
 };
 
 export async function* runner({
-  props: { imageUrl, frameCount = 90, zoomLevel = 0.2 },
+  props: { imageUrl, frameCount = 90, zoomLevel = 0.2, darkness = 0 },
   bounds: { width, height },
 }: RunnerArgs<PhotoZoomProps>): AnnieRunnerReturn {
   // Fetch and decode the source image
@@ -45,6 +47,8 @@ export async function* runner({
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext("2d");
     ctx.drawImage(image, sx, sy, sw, sh, 0, 0, width, height);
+    ctx.fillStyle = `rgba(0, 0, 0, ${darkness})`;
+    ctx.fillRect(0, 0, width, height);
 
     return canvas.encode("jpeg");
   });

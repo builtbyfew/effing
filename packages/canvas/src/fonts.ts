@@ -1,6 +1,6 @@
 import * as native from "@effing/canvas-native";
-import { fitText } from "./jsx/fit-text.ts";
-import type { FitTextOptions } from "./jsx/fit-text.ts";
+import { fitText, measureText } from "./jsx/fit-text.ts";
+import type { FitTextOptions, MeasureTextOptions } from "./jsx/fit-text.ts";
 import { read } from "./read.ts";
 import type { FileSource } from "./read.ts";
 
@@ -54,8 +54,8 @@ export class Fonts extends native.Fonts {
    * height of a line.
    *
    * `ctx.renderJsx` fetches what it draws with by itself. `fitText`,
-   * `ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an SVG can't
-   * wait, so do it before those for a text that can have any character. It
+   * `measureText`, `ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an
+   * SVG can't wait, so do it before those for a text that can have any character. It
    * fetches nothing when there is nothing to fetch.
    *
    * @example
@@ -85,6 +85,31 @@ export class Fonts extends native.Fonts {
    */
   fitText(text: string, options: FitTextOptions): number {
     return fitText(this, text, options);
+  }
+
+  /**
+   * How wide and high a text is that wraps at `maxWidth`, in whole pixels. A box
+   * of that width fits closely around the lines, and they wrap the same in it. In
+   * CSS alone it stays as wide as it may be once its text wraps. It is wider than
+   * `maxWidth` when a word is.
+   *
+   * @example
+   * ```tsx
+   * await fonts.load(caption);
+   * const style = { fontFamily: "Inter", fontSize: 64, textWrap: "balance" };
+   * const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
+   * await ctx.renderJsx(
+   *   <div style={{ ...style, width, padding: 24, background: "white" }}>
+   *     {caption}
+   *   </div>,
+   * );
+   * ```
+   */
+  measureText(
+    text: string,
+    options?: MeasureTextOptions,
+  ): { width: number; height: number } {
+    return measureText(this, text, options);
   }
 
   /** @internal Fetches those at these places in the list, once each. */

@@ -84,8 +84,8 @@ a character of `text`, in upper or lower case, or the space, which sets the
 height of a line.
 
 `ctx.renderJsx` fetches what it draws with by itself. `fitText`,
-`ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an SVG can't
-wait, so do it before those for a text that can have any character. It
+`measureText`, `ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an
+SVG can't wait, so do it before those for a text that can have any character. It
 fetches nothing when there is nothing to fetch.
 
 #### Parameters
@@ -103,4 +103,52 @@ fetches nothing when there is nothing to fetch.
 ```ts
 await fonts.load(title);
 const { width } = ctx.measureText(title);
+```
+
+***
+
+### measureText()
+
+> **measureText**(`text`, `options?`): `object`
+
+Defined in: [canvas/src/fonts.ts:108](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L108)
+
+How wide and high a text is that wraps at `maxWidth`, in whole pixels. A box
+of that width fits closely around the lines, and they wrap the same in it. In
+CSS alone it stays as wide as it may be once its text wraps. It is wider than
+`maxWidth` when a word is.
+
+#### Parameters
+
+##### text
+
+`string`
+
+##### options?
+
+[`MeasureTextOptions`](MeasureTextOptions.md)
+
+#### Returns
+
+`object`
+
+##### height
+
+> **height**: `number`
+
+##### width
+
+> **width**: `number`
+
+#### Example
+
+```tsx
+await fonts.load(caption);
+const style = { fontFamily: "Inter", fontSize: 64, textWrap: "balance" };
+const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
+await ctx.renderJsx(
+  <div style={{ ...style, width, padding: 24, background: "white" }}>
+    {caption}
+  </div>,
+);
 ```

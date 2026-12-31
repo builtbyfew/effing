@@ -15,6 +15,7 @@ import {
   renderReactElement,
 } from "./index.ts";
 import type { CSSProperties, Fonts, MatrixInit } from "./index.ts";
+import { layOut } from "./jsx/scene.ts";
 
 const SQUARE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#00f"/></svg>`,
@@ -1052,6 +1053,61 @@ describe("encode, given what it can't do", () => {
   ])("rejects %s at %i", async (format, quality, message) => {
     const encoding = createCanvas(1, 1).encode(format as "jpeg", quality);
     await expect(encoding).rejects.toThrow(message);
+  });
+});
+
+describe("fonts.measureText", () => {
+  const text = "Welcome back to the show, everybody.";
+  const linesAt = async (style: CSSProperties, width: number) => {
+    const element = <div style={{ ...style, width }}>{text}</div>;
+    const size = { width: 1000, height: 1000 };
+    const [, , ...lines] = (await layOut(element, fonts, size)).boxes();
+    return lines;
+  };
+
+  it.each<CSSProperties>([
+    {},
+    { textWrap: "balance", textAlign: "center" },
+    { textWrap: "pretty", letterSpacing: 2 },
+    { textIndent: 20 },
+    { textIndent: 20, textAlign: "right", direction: "rtl" },
+  ])("is the width of a box around the lines, with %o", async (look) => {
+    const style = { ...look, fontSize: 40 };
+    const { width, height } = fonts.measureText(text, { style, maxWidth: 500 });
+    const lines = await linesAt(style, 500);
+    const inBox = await linesAt(style, width);
+
+    expect(lines.length).toBeGreaterThan(1);
+    expect(inBox.map(({ text }) => text)).toEqual(
+      lines.map(({ text }) => text),
+    );
+    expect(width).toBeLessThan(500);
+    const longest = Math.max(...lines.map(({ width }) => width));
+    expect(width).toBeGreaterThanOrEqual(longest);
+    expect(width).toBeLessThan(longest + (look.textIndent ? 22 : 2));
+    const box = fonts.measureText(text, { style, maxWidth: width });
+    expect(box).toEqual({ width, height });
+  });
+
+  it("only wraps at line breaks without a limit", () => {
+    const one = fonts.measureText(text);
+    const two = fonts.measureText(`${text}\n${text}`, {
+      style: { whiteSpace: "pre-line" },
+    });
+    expect(two).toEqual({ width: one.width, height: 2 * one.height });
+  });
+
+  it("is wider than the limit for a word that is", () => {
+    const { width } = fonts.measureText("everybody", { maxWidth: 10 });
+    expect(width).toBe(fonts.measureText("everybody").width);
+  });
+
+  it("has no width for no text", () => {
+    expect(fonts.measureText("").width).toBe(0);
+  });
+
+  it.each([0, -1, NaN])("can't wrap at %d", (maxWidth) => {
+    expect(() => fonts.measureText(text, { maxWidth })).toThrow(`${maxWidth}`);
   });
 });
 

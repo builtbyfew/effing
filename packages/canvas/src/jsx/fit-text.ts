@@ -67,19 +67,75 @@ function fitsAt(
   text: string,
   { style, maxWidth, maxHeight }: FitTextOptions,
 ): boolean {
-  const size = { fontSize, width: maxWidth };
-  const [element] = flatten(
-    jsx("div", { style: { ...style, ...size }, children: text }),
+  const { height, lines } = layOutText(
+    fonts,
+    text,
+    { ...style, fontSize, width: maxWidth },
+    [maxWidth, maxHeight],
   );
-  const scene = new Scene(JSON.stringify(element), maxWidth, maxHeight, fonts);
+  return (
+    height <= maxHeight &&
+    // A word that is too long for its line sticks out of the box.
+    lines.every(({ x, width }) => x >= 0 && x + width <= maxWidth)
+  );
+}
+
+export interface MeasureTextOptions {
+  /**
+   * What the text looks like: `fontFamily`, `fontSize`, `fontWeight`,
+   * `lineHeight`, `letterSpacing`, `textWrap` and so on, but not the box
+   * around it, such as its `padding`.
+   */
+  style?: CSSProperties;
+  /** How wide a line can be. When it is left out, the text doesn't wrap. */
+  maxWidth?: number;
+}
+
+/** What `fonts.measureText` does. */
+export function measureText(
+  fonts: Fonts,
+  text: string,
+  options: MeasureTextOptions = {},
+): { width: number; height: number } {
+  const { style = {}, maxWidth: limit = NO_LIMIT } = options;
+  if (!(limit > 0)) throw new Error(`Can't fit text in a width of ${limit}`);
+  const maxWidth = Math.min(limit, NO_LIMIT);
+
+  const layOutAt = (width: number) =>
+    layOutText(fonts, text, { ...style, width }, [maxWidth, maxWidth]);
+
+  const { height, lines } = layOutAt(maxWidth);
+  const longest = Math.max(0, ...lines.map(({ width }) => width));
+
+  // Mostly right at once. But a line can need more than it is wide, for an
+  // indent, or as letters end up closer together once it is known where it ends.
+  let width = Math.ceil(longest);
+  while (width < maxWidth) {
+    const narrower = layOutAt(width).lines;
+    if (narrower.every(({ text }, i) => text === lines[i]?.text)) break;
+    width++;
+  }
+  // Not over the most it may be by rounding alone.
+  if (longest <= maxWidth) width = Math.min(width, maxWidth);
+  return { width, height: Math.ceil(height) };
+}
+
+/** Wider than a line of text gets, and still exact to a fraction of a pixel. */
+const NO_LIMIT = 100_000;
+
+/** How high the box of a text is, and where the lines in it are. */
+function layOutText(
+  fonts: Fonts,
+  text: string,
+  style: CSSProperties,
+  viewport: [width: number, height: number],
+) {
+  const [element] = flatten(jsx("div", { style, children: text }));
+  const scene = new Scene(JSON.stringify(element), ...viewport, fonts);
   reportUnloaded({ fonts }, () => scene.unloadedCharacters);
   // Any will do: the picture of an emoji is as large as the text, whatever it is.
   for (const emoji of scene.neededEmoji) scene.addEmoji(emoji, BLANK);
   scene.layOut();
   const [box, ...lines] = scene.boxes();
-  return (
-    box!.height <= maxHeight &&
-    // A word that is too long for its line sticks out of the box.
-    lines.every(({ x, width }) => x >= 0 && x + width <= maxWidth)
-  );
+  return { height: box!.height, lines };
 }

@@ -1,0 +1,394 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Thu, 31 Dec 2026 11:17:06 +0000
+Subject: [PATCH] Break lines of Thai, Lao, Khmer and Burmese between words
+
+
+diff --git a/Cargo.toml b/Cargo.toml
+index dcafa14d..152aebdd 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -121,6 +121,10 @@ version = "2.4.0"
+ default-features = false
+ features = ["compiled_data"]
+ 
++[workspace.dependencies.icu_provider]
++version = "2.4.0"
++default-features = false
++
+ [workspace.dependencies.icu_segmenter]
+ version = "2.4.0"
+ default-features = false
+diff --git a/takumi-core/Cargo.toml b/takumi-core/Cargo.toml
+index 3e8800bb..cd96b799 100644
+--- a/takumi-core/Cargo.toml
++++ b/takumi-core/Cargo.toml
+@@ -94,6 +94,9 @@ workspace = true
+ [dependencies.icu_properties]
+ workspace = true
+ 
++[dependencies.icu_provider]
++workspace = true
++
+ [dependencies.unicode-bidi]
+ workspace = true
+ 
+diff --git a/takumi-core/src/text/line_break_iterator.rs b/takumi-core/src/text/line_break_iterator.rs
+index 9782f26a..bf25d44f 100644
+--- a/takumi-core/src/text/line_break_iterator.rs
++++ b/takumi-core/src/text/line_break_iterator.rs
+@@ -12,6 +12,7 @@ use icu_segmenter::{
+ use crate::text::{
+   character::{SOFT_HYPHEN, is_mandatory_break, is_separator, script},
+   segmenter::grapheme_boundaries,
++  unspaced_words::{is_unspaced, unspaced_word_breaks},
+ };
+ 
+ /// Whether a line can break after a Hebrew letter and this hyphen. Between Hebrew letters it can, by
+@@ -284,9 +285,20 @@ impl<'a> LineBreakIterator<'a> {
+           Some((before, before_before)) => {
+             line_break_override(before_before, before, character).unwrap_or_else(|| {
+               if !segmented {
+-                for boundary in
+-                  LineSegmenter::new_for_non_complex_scripts(options).segment_str(text)
+-                {
++                let (words, by_words) = match break_type {
++                  LineBreakType::BreakAll => (Vec::new(), false),
++                  _ => (unspaced_word_breaks(text), true),
++                };
++                // The segmenter also breaks between two of those scripts and next to a Lao ຣ.
++                let boundaries = LineSegmenter::new_for_non_complex_scripts(options)
++                  .segment_str(text)
++                  .filter(|&boundary| {
++                    !(by_words
++                      && text[boundary..].starts_with(is_unspaced)
++                      && text[..boundary].ends_with(is_unspaced))
++                  });
++
++                for boundary in boundaries.chain(words) {
+                   // Earlier positions already have Chromium's overrides.
+                   if boundary >= position {
+                     breakable[boundary] = true;
+diff --git a/takumi-core/src/text/mod.rs b/takumi-core/src/text/mod.rs
+index 34f80722..7cc85278 100644
+--- a/takumi-core/src/text/mod.rs
++++ b/takumi-core/src/text/mod.rs
+@@ -10,4 +10,5 @@ pub(crate) mod emoji_segmentation_category;
+ pub(crate) mod justification_opportunity;
+ pub(crate) mod line_break_iterator;
+ pub(crate) mod segmenter;
++pub(crate) mod unspaced_words;
+ pub(crate) mod variation_sequence;
+diff --git a/takumi-core/src/text/unspaced_words.rs b/takumi-core/src/text/unspaced_words.rs
+new file mode 100644
+index 00000000..27de4206
+--- /dev/null
++++ b/takumi-core/src/text/unspaced_words.rs
+@@ -0,0 +1,307 @@
++//! Where the words end in Thai, Lao, Khmer and Burmese, which have no spaces between them. Ported
++//! from the `DictionaryBreakEngine`s in ICU's
++//! [`dictbe.cpp`](https://github.com/unicode-org/icu/blob/main/icu4c/source/common/dictbe.cpp),
++//! which Chromium breaks lines with (Unicode-3.0 license, © 2016 and later: Unicode, Inc. and
++//! others). ICU4X has the same dictionaries, but takes the longest word each time, also where the
++//! text after it then makes no sense.
++
++use std::ops::Range;
++
++use icu_properties::{
++  CodePointMapData,
++  props::{GeneralCategory, GeneralCategoryGroup, LineBreak, Script},
++};
++use icu_provider::prelude::{
++  DataIdentifierBorrowed, DataMarkerAttributes, DataProvider, DataRequest,
++};
++use icu_segmenter::provider::{Baked, DictionaryBreakData, SegmenterDictionaryExtendedV2};
++
++use crate::text::character::script;
++
++const PAIYANNOI: char = '\u{E2F}';
++const MAIYAMOK: char = '\u{E46}';
++
++/// From this many characters on, a word doesn't take along what follows it and isn't a word.
++const ROOT_COMBINE_THRESHOLD: usize = 3;
++/// What follows a word isn't added to it either when a word begins like it for this many characters.
++const PREFIX_COMBINE_THRESHOLD: usize = 3;
++const MAX_CANDIDATES: usize = 20;
++
++/// Whether a character is of a script without spaces between words, where only a word can end a line.
++pub(crate) fn is_unspaced(character: char) -> bool {
++  character >= '\u{E00}'
++    && CodePointMapData::<LineBreak>::new().get(character) == LineBreak::ComplexContext
++}
++
++/// The positions in `text` between two words of Thai, Lao, Khmer or Burmese.
++pub(crate) fn unspaced_word_breaks(text: &str) -> Vec<usize> {
++  let mut breaks = Vec::new();
++  // The current run of one script and where it starts.
++  let mut run: Option<(Script, usize)> = None;
++
++  for (position, character) in text.char_indices() {
++    let current = is_unspaced(character).then(|| script(character));
++
++    if current != run.map(|(script, _)| script) {
++      if let Some((script, start)) = run {
++        break_run(text, script, start..position, &mut breaks);
++      }
++      run = current.map(|script| (script, position));
++    }
++  }
++
++  if let Some((script, start)) = run {
++    break_run(text, script, start..text.len(), &mut breaks);
++  }
++
++  breaks
++}
++
++fn break_run(text: &str, script: Script, run: Range<usize>, breaks: &mut Vec<usize>) {
++  // The shortest run that can have two words.
++  let shortest = if script == Script::Thai { 5 } else { 4 };
++
++  if text[run.clone()].chars().count() < shortest {
++    return;
++  }
++  if let Some(dictionary) = dictionary(script) {
++    Words {
++      text: &text[..run.end],
++      script,
++      dictionary,
++    }
++    .breaks(run.start, breaks);
++  }
++}
++
++fn dictionary(script: Script) -> Option<&'static DictionaryBreakData<'static>> {
++  let name = match script {
++    Script::Thai => "thaidict",
++    Script::Lao => "laodict",
++    Script::Khmer => "khmerdict",
++    Script::Myanmar => "burmesedict",
++    _ => return None,
++  };
++  let id =
++    DataIdentifierBorrowed::for_marker_attributes(DataMarkerAttributes::try_from_str(name).ok()?);
++  let response = DataProvider::<SegmenterDictionaryExtendedV2>::load(
++    &Baked,
++    DataRequest {
++      id,
++      metadata: Default::default(),
++    },
++  );
++
++  response.ok()?.payload.get_static()
++}
++
++/// The words of the dictionary that start at one position.
++struct Candidates {
++  /// Where each ends and how many characters it has, the shortest first.
++  ends: Vec<(usize, usize)>,
++  /// How many characters were looked up, up to and including the first that no word goes on with.
++  prefix: usize,
++}
++
++/// One run of a script, at the end of `text`.
++struct Words<'a> {
++  text: &'a str,
++  script: Script,
++  dictionary: &'static DictionaryBreakData<'static>,
++}
++
++impl Words<'_> {
++  fn breaks(&self, start: usize, breaks: &mut Vec<usize>) {
++    let mut position = start;
++
++    loop {
++      let (word_end, length) = self.best_word(position).unwrap_or((position, 0));
++
++      position = self.skip_non_word(word_end, length);
++      // Never stop before a combining mark.
++      while let Some(mark) = self
++        .char_at(position)
++        .filter(|&character| is_mark(character))
++      {
++        position += mark.len_utf8();
++      }
++      position = self.skip_suffixes(position);
++
++      if position >= self.text.len() {
++        return;
++      }
++      breaks.push(position);
++    }
++  }
++
++  /// Where the word at `start` ends, and its length in characters: the longest with two more words
++  /// after it, or else one word, or else the longest.
++  fn best_word(&self, start: usize) -> Option<(usize, usize)> {
++    let candidates = self.candidates(start).ends;
++    let mut best = *candidates.last()?;
++
++    if candidates.len() == 1 || best.0 >= self.text.len() {
++      return Some(best);
++    }
++
++    for &candidate in candidates.iter().rev() {
++      let seconds = self.candidates(candidate.0).ends;
++      let Some(&(longest_end, _)) = seconds.last() else {
++        continue;
++      };
++
++      best = candidate;
++      if longest_end >= self.text.len()
++        || seconds
++          .iter()
++          .rev()
++          .any(|&(end, _)| !self.candidates(end).ends.is_empty())
++      {
++        break;
++      }
++    }
++
++    Some(best)
++  }
++
++  /// Where what isn't a word ends after a short word, or after no word, that ends at `position`.
++  fn skip_non_word(&self, position: usize, word_length: usize) -> usize {
++    if position >= self.text.len() || word_length >= ROOT_COMBINE_THRESHOLD {
++      return position;
++    }
++
++    let next = self.candidates(position);
++
++    if !next.ends.is_empty() || (word_length > 0 && next.prefix >= PREFIX_COMBINE_THRESHOLD) {
++      return position;
++    }
++
++    // Up to the first word after it, at a place where a word can end and another can begin.
++    let mut characters = self.text[position..].char_indices().peekable();
++
++    while let Some((_, character)) = characters.next() {
++      if let Some(&(offset, next)) = characters.peek()
++        && self.can_end_word(character)
++        && self.can_begin_word(next)
++        && !self.candidates(position + offset).ends.is_empty()
++      {
++        return position + offset;
++      }
++    }
++
++    self.text.len()
++  }
++
++  /// Where the Thai signs for an abbreviation and for a repetition end that follow a word.
++  fn skip_suffixes(&self, mut position: usize) -> usize {
++    if !matches!(self.char_at(position), Some(PAIYANNOI | MAIYAMOK))
++      || !self.candidates(position).ends.is_empty()
++    {
++      return position;
++    }
++
++    let before = self.text[..position].chars().next_back();
++
++    if self.char_at(position) == Some(PAIYANNOI) && !matches!(before, Some(PAIYANNOI | MAIYAMOK)) {
++      position += PAIYANNOI.len_utf8();
++    }
++    if self.char_at(position) == Some(MAIYAMOK) && !self.text[..position].ends_with(MAIYAMOK) {
++      position += MAIYAMOK.len_utf8();
++    }
++
++    position
++  }
++
++  fn candidates(&self, start: usize) -> Candidates {
++    let mut candidates = Candidates {
++      ends: Vec::new(),
++      prefix: 0,
++    };
++    let DictionaryBreakData::ZeroTrie { alphabet, trie } = self.dictionary else {
++      return candidates;
++    };
++    let mut cursor = trie.cursor();
++
++    for (offset, character) in self.text[start..].char_indices() {
++      let Some(index) = alphabet
++        .position(character)
++        .and_then(|index| u8::try_from(index).ok())
++      else {
++        candidates.prefix += 1;
++        break;
++      };
++
++      cursor.step(index);
++      candidates.prefix += 1;
++
++      if cursor.take_value().is_some() && candidates.ends.len() < MAX_CANDIDATES {
++        let end = start + offset + character.len_utf8();
++
++        candidates.ends.push((end, candidates.prefix));
++      }
++      if cursor.is_empty() {
++        break;
++      }
++    }
++
++    candidates
++  }
++
++  fn char_at(&self, position: usize) -> Option<char> {
++    self.text[position..].chars().next()
++  }
++
++  fn can_begin_word(&self, character: char) -> bool {
++    match self.script {
++      Script::Thai => matches!(character, '\u{E01}'..='\u{E2E}' | '\u{E40}'..='\u{E44}'),
++      Script::Lao => {
++        matches!(character, '\u{E81}'..='\u{EAE}' | '\u{EC0}'..='\u{EC4}' | '\u{EDC}' | '\u{EDD}')
++      }
++      Script::Khmer => matches!(character, '\u{1780}'..='\u{17B3}'),
++      _ => matches!(character, '\u{1000}'..='\u{102A}'),
++    }
++  }
++
++  fn can_end_word(&self, character: char) -> bool {
++    match self.script {
++      Script::Thai => !matches!(character, '\u{E31}' | '\u{E40}'..='\u{E44}'),
++      Script::Lao => !matches!(character, '\u{EC0}'..='\u{EC4}'),
++      Script::Khmer => character != '\u{17D2}',
++      _ => true,
++    }
++  }
++}
++
++fn is_mark(character: char) -> bool {
++  GeneralCategoryGroup::Mark.contains(CodePointMapData::<GeneralCategory>::new().get(character))
++}
++
++#[cfg(test)]
++mod tests {
++  use super::unspaced_word_breaks;
++
++  /// The words as Chromium 156 has them, a line per word at `width: 0`.
++  #[test]
++  fn breaks_between_the_words_chromium_finds() {
++    for words in [
++      "ที่|นี่|มี|น้ำ|ดื่ม|ฟรี",
++      "ดี|มาก|ครับ",
++      "สวย|มาก|เลย|ค่ะ",
++      "ใหม่ๆ| สดๆ| ร้อนๆ",
++    ] {
++      let mut breaks = Vec::new();
++      let mut end = 0;
++
++      for word in words.split('|') {
++        end += word.len();
++        breaks.push(end);
++      }
++      breaks.pop();
++      // A space breaks by the ordinary rules.
++      let text = words.replace('|', "");
++      breaks.retain(|&position| !text[position..].starts_with(' '));
++
++      assert_eq!(unspaced_word_breaks(&text), breaks, "{words}");
++    }
++  }
++}

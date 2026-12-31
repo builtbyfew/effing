@@ -1,6 +1,6 @@
 import type { CheckedText } from "@effing/canvas-native";
 import type { CSSProperties, ReactElement } from "react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SANS_FACES, fontData } from "../../chrome-suite/fonts.ts";
 import { createCanvas, loadFonts, loadImage } from "../index.ts";
 import type { CanvasRenderingContext2D as Context, Fonts } from "../index.ts";
@@ -11,6 +11,7 @@ const MISSING = Symbol.for("effing.canvas.missing");
 afterEach(() => {
   delete listeners[LISTENER];
   delete listeners[MISSING];
+  vi.unstubAllGlobals();
 });
 
 let fonts: Fonts;
@@ -121,6 +122,15 @@ describe("who listens to which characters no font has", () => {
     const ctx = canvas.getContext("2d");
     await draw(ctx);
     expect(heard).toEqual([[characters, canvas]]);
+  });
+
+  it("hears of an emoji that no set has a picture of", async () => {
+    const heard: string[][] = [];
+    listeners[MISSING] = () => (found: string[]) => heard.push(found);
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    const ctx = createCanvas(300, 100, { fonts }).getContext("2d");
+    await ctx.renderJsx(<p>Hi 🐱🏽</p>, { emoji: "noto" });
+    expect(heard).toEqual([["🐱🏽"]]);
   });
 
   it("hears nothing when there are none, or when a text is only measured", async () => {

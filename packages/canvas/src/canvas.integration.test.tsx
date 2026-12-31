@@ -50,10 +50,10 @@ function colorAt(ctx: Context, x: number, y: number) {
   return Array.from(ctx.getImageData(x, y, 1, 1).data);
 }
 
-function isBlank(ctx: Context) {
-  const { width, height } = ctx.canvas;
-  return ctx.getImageData(0, 0, width, height).data.every((n) => n === 0);
-}
+const imageOf = (ctx: Context) =>
+  ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
+
+const isBlank = (ctx: Context) => imageOf(ctx).every((n) => n === 0);
 
 describe("fonts", () => {
   it("fails on a font it wasn't given", () => {
@@ -423,6 +423,41 @@ describe("JSX", () => {
     await ctx.renderJsx(<div style={{ fontSize: 50 }}>🏡</div>);
     expect(fetchEmoji.mock.calls[0]![0]).toContain("twemoji");
     expect(colorAt(ctx, 25, 30)).toEqual([0, 0, 255, 255]);
+  });
+
+  it("draws what a set of emoji lacks as Twemoji has it, or as a box", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const has = (url: string) => url.includes("twemoji") && !/1f3fd/.test(url);
+    const fetchEmoji = vi.fn(async (url: string) =>
+      has(url) ? new Response(svg) : new Response(null, { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = async (text: string, emoji?: "noto" | "none") => {
+      const ctx = newContext();
+      await ctx.renderJsx(<div style={{ fontSize: 50 }}>{text}</div>, {
+        emoji,
+      });
+      return ctx;
+    };
+
+    expect(colorAt(await draw("🧇", "noto"), 25, 30)).toEqual([0, 0, 255, 255]);
+    const box = await draw("🐶🏽");
+    expect(imageOf(box)).toEqual(imageOf(await draw("🐶🏽", "none")));
+    expect(isBlank(box)).toBe(false);
+    // It doesn't ask again for what isn't there.
+    expect(fetchEmoji).toHaveBeenCalledTimes(3);
+    await draw("🧇 🐶🏽", "noto");
+    expect(fetchEmoji).toHaveBeenCalledTimes(4);
+  });
+
+  it("fails on an emoji that it can't get for now, and tries again", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchEmoji = vi.fn(async () => new Response(svg));
+    fetchEmoji.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = () => newContext().renderJsx(<p>🧉</p>);
+    await expect(draw()).rejects.toThrow("503");
+    await draw();
   });
 
   it("draws a symbol that its font has as an emoji only when it asks for one", async () => {

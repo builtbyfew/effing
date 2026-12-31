@@ -11,7 +11,7 @@ const CDN = "https://cdn.jsdelivr.net";
 /** Where a style has an emoji, written in full. */
 const URLS: Record<EmojiStyle, (emoji: string) => string> = {
   twemoji: (emoji) =>
-    `https://cdnjs.cloudflare.com/ajax/libs/twemoji/16.0.1/svg/${twemojiName(emoji)}.svg`,
+    `https://cdnjs.cloudflare.com/ajax/libs/twemoji/17.0.3/svg/${twemojiName(emoji)}.svg`,
   openmoji: (emoji) =>
     `${CDN}/npm/@svgmoji/openmoji@2.0.0/svg/${svgmojiName(emoji)}.svg`,
   blobmoji: (emoji) =>

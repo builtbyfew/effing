@@ -2,6 +2,7 @@ import { Scene } from "@effing/canvas-native";
 import type { Image } from "@effing/canvas-native";
 import type { Fonts } from "../fonts.ts";
 import { loadImage } from "../image.ts";
+import { isNotFound } from "../read.ts";
 import { flatten } from "./elements.ts";
 import type { PlainElement } from "./elements.ts";
 import { emojiUrls } from "./emoji.ts";
@@ -17,8 +18,9 @@ export interface SceneOptions {
   height: number;
   /**
    * Where the pictures of emoji come from that no font has; `twemoji` when it
-   * is left out. With `"none"` a font may draw ❤️ as the symbol ❤, and an emoji
-   * that no font has at all is an empty box, as any other character is.
+   * is left out, and also for the emoji that another set lacks. One that isn't
+   * there either is an empty box, as any other character that no font has. With
+   * `"none"` they all are, and a font may draw ❤️ as the symbol ❤.
    */
   emoji?: EmojiStyle | "none";
   /**
@@ -38,7 +40,7 @@ export async function layOut(
 ): Promise<Scene> {
   const { width, height, userAgent } = options;
   const { emoji: style = "twemoji", imageCache = new Map() } = options;
-  const urlOf = style === "none" ? undefined : emojiUrls(style);
+  const urlsOf = style === "none" ? undefined : emojiSets(style);
   if (![width, height].every((size) => size > 0 && size < Infinity)) {
     throw new Error(`Can't lay out in a box of ${width} by ${height} pixels`);
   }
@@ -51,11 +53,12 @@ export async function layOut(
   const scene = new Scene(JSON.stringify(page), width, height, fonts);
   await loadNeeded(fonts, scene);
 
-  const emoji = urlOf ? scene.neededEmoji : [];
+  const emoji = urlsOf ? scene.neededEmoji : [];
   await Promise.all([
-    ...emoji.map(async (emoji) =>
-      scene.addEmoji(emoji, await loadOnce(urlOf!(emoji), emojiCache)),
-    ),
+    ...emoji.map(async (emoji) => {
+      const picture = await loadEmoji(urlsOf!.map((urlOf) => urlOf(emoji)));
+      if (picture) scene.addEmoji(emoji, picture);
+    }),
     ...scene.neededPictures.map(async (name) => {
       const url = inlineImages.get(name) ?? name;
       scene.addPicture(name, await loadOnce(url, imageCache, userAgent));
@@ -106,8 +109,23 @@ function nameInlineImages(
   return images;
 }
 
+/** Where to look for an emoji: in its set, and then in the most complete one. */
+const emojiSets = (style: EmojiStyle) =>
+  [...new Set<EmojiStyle>([style, "twemoji"])].map(emojiUrls);
+
 /** The pictures of emoji are the same whoever asks for them. */
 const emojiCache: ImageCache = new Map();
+
+/** The first picture that there is, if there is any. */
+async function loadEmoji(urls: string[]): Promise<Image | undefined> {
+  for (const url of urls) {
+    try {
+      return await loadOnce(url, emojiCache);
+    } catch (error) {
+      if (!isNotFound(error)) throw error;
+    }
+  }
+}
 
 function loadOnce(
   url: string,
@@ -119,7 +137,9 @@ function loadOnce(
 
   const image = loadImage(url, { userAgent });
   cache.set(url, image);
-  // Another try may do better.
-  image.catch(() => cache.delete(url));
+  image.catch((error) => {
+    // Another try may do better, but not at an emoji that its set lacks.
+    if (cache !== emojiCache || !isNotFound(error)) cache.delete(url);
+  });
   return image;
 }

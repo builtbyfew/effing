@@ -4,6 +4,22 @@ import { inspect } from "node:util";
 /** Where a file is: a URL, which can be a `data:` one, a path, or its bytes. */
 export type FileSource = string | URL | ArrayBufferView | ArrayBuffer;
 
+/** What a server answers when it won't give a file. */
+class Refusal extends Error {
+  constructor(
+    readonly status: number,
+    statusText: string,
+  ) {
+    super(`${status} ${statusText}`.trim());
+  }
+}
+
+/** Whether `read` failed because the server says that there is no such file. */
+export function isNotFound(error: unknown): boolean {
+  const { cause } = error as Error;
+  return cause instanceof Refusal && cause.status === 404;
+}
+
 export async function read(
   source: FileSource,
   request?: RequestInit,
@@ -32,9 +48,7 @@ async function get(place: string, request?: RequestInit): Promise<Uint8Array> {
   if (!/^(https?|data):/i.test(place)) return readFile(place);
 
   const response = await fetch(place, request);
-  if (!response.ok) {
-    throw new Error(`${response.status} ${response.statusText}`.trim());
-  }
+  if (!response.ok) throw new Refusal(response.status, response.statusText);
   return new Uint8Array(await response.arrayBuffer());
 }
 

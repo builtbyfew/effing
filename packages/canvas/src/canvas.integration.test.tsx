@@ -1143,6 +1143,20 @@ describe("fonts.measureWrappedText", () => {
     },
   );
 
+  it("has room for a word between tabs, from right to left", () => {
+    const style = {
+      fontSize: 40,
+      whiteSpace: "pre",
+      direction: "rtl",
+    } as const;
+    const size = fonts.measureWrappedText("\tback \t", {
+      style,
+      maxWidth: 500,
+    });
+    const before = fonts.measureWrappedText("\tback", { style, maxWidth: 500 });
+    expect(size.width).toBeGreaterThanOrEqual(before.width);
+  });
+
   it("is done for an indent that sticks out in any width", () => {
     const style = { textIndent: -20 };
     const box = fonts.measureWrappedText(text, { style, maxWidth: 200 });

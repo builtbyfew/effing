@@ -223,10 +223,12 @@ function hangingSpace(
     };
     return layOutText(fonts, text, look, viewport).lines[0]?.width ?? 0;
   };
-  // How wide a tab is depends on what is before it.
-  return spaces.includes("\t")
-    ? Math.max(0, width - widthOf(text.replace(atEnd, "")))
-    : widthOf(spaces);
+  if (!spaces.includes("\t")) return widthOf(spaces);
+  // How wide a tab is depends on what is before it. Text from right to left isn't
+  // in the order of the tabs, so rather too much room than too little there.
+  const rest = text.replace(atEnd, "");
+  if (style.direction === "rtl" && rest.includes("\t")) return 0;
+  return Math.max(0, width - widthOf(rest));
 }
 
 /** How high the box of a text is, and where the lines in it are. */

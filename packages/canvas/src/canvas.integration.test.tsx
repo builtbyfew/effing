@@ -1,3 +1,4 @@
+import { Average, drawAverage } from "@effing/canvas-native";
 import { PNG } from "pngjs";
 import type { ReactElement, ReactNode, SVGProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -595,6 +596,166 @@ describe("JSX", () => {
     expect(await same).toEqual(await picture);
     expect(isBlank(ctx)).toBe(false);
   });
+});
+
+describe("renderAverage", () => {
+  const fill = (ctx: Context, color: string, ...rect: number[]) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(...(rect as [number, number, number, number]));
+  };
+
+  it("draws the average, without dark edges around what is transparent", async () => {
+    const ctx = newContext();
+    await ctx.renderAverage(4, (ctx, i) => {
+      fill(ctx, "#f80", 20 * i, 0, 40, 100);
+    });
+    const colors = [10, 30, 50, 90].map((x) => colorAt(ctx, x, 50));
+    for (const [i, n] of [1, 2, 2, 1].entries()) {
+      expect(Math.abs(colors[i]![3]! - (n / 4) * 255)).toBeLessThan(1);
+    }
+    for (const [red, green, blue] of colors) {
+      expect(red).toBe(255);
+      expect(Math.abs(green! - 136)).toBeLessThan(4);
+      expect(blue).toBe(0);
+    }
+  });
+
+  it("gives each drawing its number, and a clean canvas with only the matrix", async () => {
+    const ctx = newContext();
+    ctx.scale(2, 2);
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "red";
+    fill(ctx, "red", 0, 0, 50, 50);
+    const seen: unknown[] = [];
+    await ctx.renderAverage(3, async (layer, i) => {
+      await Promise.resolve();
+      expect(layer).not.toBe(ctx);
+      expect(isBlank(layer)).toBe(true);
+      const { a, d } = layer.getTransform();
+      seen.push([i, a, d, layer.globalAlpha, layer.fillStyle]);
+      layer.save();
+      layer.rotate(1);
+      layer.globalAlpha = 0.1;
+      layer.beginPath();
+      layer.rect(0, 0, 1, 1);
+      layer.clip();
+      fill(layer, "blue", 0, 0, 50, 50);
+    });
+    expect(seen).toEqual([0, 1, 2].map((i) => [i, 2, 2, 1, "#000000"]));
+    expect([ctx.globalAlpha, ctx.fillStyle]).toEqual([0.5, "#ff0000"]);
+    expect(ctx.getTransform().a).toBe(2);
+  });
+
+  it("goes on the canvas once, under what is set there", async () => {
+    const draw = (ctx: Context) => {
+      fill(ctx, "#fff", 0, 0, 100, 100);
+      ctx.beginPath();
+      ctx.rect(0, 0, 80, 100);
+      ctx.clip();
+      ctx.translate(30, 0);
+      ctx.globalAlpha = 0.5;
+      ctx.globalCompositeOperation = "multiply";
+      ctx.shadowColor = "#0f0";
+      ctx.shadowOffsetY = 40;
+    };
+    const [average, image] = [newContext(), newContext()];
+    draw(average);
+    await average.renderAverage(5, (ctx) => fill(ctx, "#f00", 0, 0, 100, 50));
+
+    const layer = newContext();
+    fill(layer, "#f00", 30, 0, 100, 50);
+    draw(image);
+    image.translate(-30, 0);
+    image.drawImage(layer.canvas, 0, 0);
+    const pixels = (ctx: Context) => ctx.getImageData(0, 0, 100, 100).data;
+    expect(pixels(average)).toEqual(pixels(image));
+  });
+
+  it("keeps what is the same in every drawing exactly as it is", async () => {
+    const draw = async (ctx: Context) => {
+      const background = "linear-gradient(45deg, #123, rgb(250 200 90 / 0.3))";
+      const style = { width: 100, height: 100, fontSize: 30, background };
+      await ctx.renderJsx(<div style={style}>House</div>);
+    };
+    const [average, plain] = [newContext(), newContext()];
+    await average.renderAverage(7, draw);
+    await draw(plain);
+    const pixels = (ctx: Context) => ctx.getImageData(0, 0, 100, 100).data;
+    expect(pixels(average)).toEqual(pixels(plain));
+  });
+
+  it("has no bands in a soft gradient, and is the same every time", async () => {
+    const draw = async () => {
+      const ctx = newContext();
+      // A level apart, so the average is 100 and a quarter.
+      await ctx.renderAverage(4, (ctx, i) => {
+        const level = i === 0 ? 101 : 100;
+        fill(ctx, `rgb(${level} ${level} ${level})`, 0, 0, 100, 100);
+      });
+      return ctx.getImageData(0, 0, 100, 100).data;
+    };
+    const pixels = await draw();
+    const reds = pixels.filter((_, i) => i % 4 === 0);
+    expect(new Set(reds)).toEqual(new Set([100, 101]));
+    // Everywhere, not only on the whole.
+    for (let x = 0; x < 100; x += 10) {
+      let sum = 0;
+      for (let i = 0; i < 100; i++) {
+        sum += reds[100 * (i % 10) + x + Math.floor(i / 10)]! - 100;
+      }
+      expect(Math.abs(sum - 25)).toBeLessThan(5);
+    }
+    // No pixel gets a tint.
+    expect(pixels.every((n, i) => i % 4 === 3 || n === reds[i >> 2])).toBe(
+      true,
+    );
+    expect(await draw()).toEqual(pixels);
+  });
+
+  it("adds up any number of drawings", async () => {
+    const ctx = newContext(2, 2);
+    await ctx.renderAverage(70_000, (ctx) => fill(ctx, "#fff", 0, 0, 2, 2));
+    expect(colorAt(ctx, 1, 1)).toEqual([255, 255, 255, 255]);
+  });
+
+  it("can have an average in every drawing", async () => {
+    const ctx = newContext();
+    ctx.translate(10, 0);
+    await ctx.renderAverage(2, async (ctx, i) => {
+      await ctx.renderAverage(2, (ctx, j) => {
+        fill(ctx, "#00f", 20 * (2 * i + j), 0, 20, 100);
+      });
+    });
+    const alphas = [5, 20, 40, 60, 80, 95].map((x) => colorAt(ctx, x, 50)[3]);
+    expect(alphas[0]).toBe(0);
+    for (const alpha of alphas.slice(1, 5)) {
+      expect(Math.abs(alpha! - 255 / 4)).toBeLessThan(1);
+    }
+    expect(alphas[5]).toBe(0);
+  });
+
+  it("fails on an average of nothing, also in the addon itself", () => {
+    const average = new Average(100, 100);
+    expect(() => drawAverage(newContext(), average)).toThrow("0 canvases");
+  });
+
+  it("draws nothing when a drawing fails", async () => {
+    const ctx = newContext();
+    const failing = ctx.renderAverage(3, async (ctx, i) => {
+      fill(ctx, "#f00", 0, 0, 100, 100);
+      if (i === 2) await ctx.renderJsx(<img src="./nowhere.png" />);
+    });
+    await expect(failing).rejects.toThrow("nowhere.png");
+    expect(isBlank(ctx)).toBe(true);
+  });
+
+  it.each([0, -1, 2.5, 2 ** 24 + 1, NaN, Infinity, "8", undefined])(
+    "fails on %o samples",
+    async (samples) => {
+      const rendering = newContext().renderAverage(samples as number, () => {});
+      await expect(rendering).rejects.toThrow("number of samples");
+    },
+  );
 });
 
 describe("speed", () => {

@@ -123,8 +123,8 @@ SkImageInfo rgba(int width, int height, SkAlphaType alpha) {
   return SkImageInfo::Make(width, height, kRGBA_8888_SkColorType, alpha, SkColorSpace::MakeSRGB());
 }
 
-SkPixmap pixmap(const Pixels& pixels) {
-  return SkPixmap(rgba(pixels.width, pixels.height, kUnpremul_SkAlphaType), pixels.data.data(),
+SkPixmap pixmap(const Pixels& pixels, SkAlphaType alpha = kUnpremul_SkAlphaType) {
+  return SkPixmap(rgba(pixels.width, pixels.height, alpha), pixels.data.data(),
                   size_t(4) * pixels.width);
 }
 
@@ -535,8 +535,9 @@ std::shared_ptr<Image> decode(rust::Slice<const uint8_t> data) {
   return shared<Image>(image->withDefaultMipmaps());
 }
 
-std::shared_ptr<Image> image_from_pixels(const Pixels& pixels) {
-  return shared<Image>(SkImages::RasterFromPixmapCopy(pixmap(pixels)));
+std::shared_ptr<Image> image_from_pixels(const Pixels& pixels, bool premultiplied) {
+  const SkAlphaType alpha = premultiplied ? kPremul_SkAlphaType : kUnpremul_SkAlphaType;
+  return shared<Image>(SkImages::RasterFromPixmapCopy(pixmap(pixels, alpha)));
 }
 
 rust::Slice<const uint8_t> Image::premultiplied() const {

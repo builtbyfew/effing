@@ -1,12 +1,13 @@
 //! The 2D context of a canvas, which also holds its pixels.
 //!
 //! This file has the drawing methods. What there is to draw with is in `state` and `styles`, where
-//! it goes in `transform`, paths are in `path`, `text` and `pixels` draw what they are named for,
-//! and everything goes through `compose` to the canvas.
+//! it goes in `transform`, paths are in `path`, `text`, `pixels` and `average` draw what they are
+//! named for, and everything goes through `compose` to the canvas.
 //!
 //! Methods are what a browser has too. What the TypeScript class needs to finish them, and nobody
 //! else should see, are functions that take the context.
 
+mod average;
 mod compose;
 mod keywords;
 mod path;

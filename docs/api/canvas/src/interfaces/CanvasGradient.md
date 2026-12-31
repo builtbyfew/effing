@@ -6,7 +6,7 @@
 
 # Interface: CanvasGradient
 
-Defined in: [canvas/native/index.d.ts:50](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L50)
+Defined in: [canvas/native/index.d.ts:57](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L57)
 
 A gradient. Adding a colour also changes what is drawn later with styles set before.
 
@@ -16,7 +16,7 @@ A gradient. Adding a colour also changes what is drawn later with styles set bef
 
 > **addColorStop**(`offset`, `color`): `void`
 
-Defined in: [canvas/native/index.d.ts:51](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L51)
+Defined in: [canvas/native/index.d.ts:58](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L58)
 
 #### Parameters
 

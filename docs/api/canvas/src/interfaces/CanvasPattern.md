@@ -6,7 +6,7 @@
 
 # Interface: CanvasPattern
 
-Defined in: [canvas/native/index.d.ts:55](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L55)
+Defined in: [canvas/native/index.d.ts:62](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L62)
 
 A picture repeated across, down, both or neither.
 
@@ -16,7 +16,7 @@ A picture repeated across, down, both or neither.
 
 > **setTransform**(`matrix?`): `void`
 
-Defined in: [canvas/native/index.d.ts:57](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L57)
+Defined in: [canvas/native/index.d.ts:64](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L64)
 
 Places the picture; without a matrix it is back at the origin.
 

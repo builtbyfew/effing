@@ -1,6 +1,6 @@
 import { inspect } from "node:util";
 import * as native from "@effing/canvas-native";
-import { Context, Image, Path2D } from "@effing/canvas-native";
+import { Average, Context, Image, Path2D } from "@effing/canvas-native";
 import type {
   CanvasPattern,
   MatrixInit,
@@ -9,7 +9,12 @@ import type {
 } from "@effing/canvas-native";
 import { Canvas } from "./canvas.ts";
 import { ImageData, partOf } from "./image-data.ts";
-import { reportMissing, reportTexts, reportUnloaded } from "./jsx/check.ts";
+import {
+  reportAsPartOf,
+  reportMissing,
+  reportTexts,
+  reportUnloaded,
+} from "./jsx/check.ts";
 import type { RenderOptions } from "./jsx/render.ts";
 import { layOut } from "./jsx/scene.ts";
 import type { JSXNode } from "./jsx/types.ts";
@@ -17,6 +22,9 @@ import { DOMMatrix } from "./matrix.ts";
 import { checkSize, wholePixels } from "./size.ts";
 
 type FillRule = "nonzero" | "evenodd";
+
+/** What the addon can add up. */
+const MOST_SAMPLES = 2 ** 24;
 
 /**
  * What a browser's `CanvasRenderingContext2D` is, with matrices that can turn
@@ -169,6 +177,59 @@ export class CanvasRenderingContext2D extends Context {
     reportTexts(this, scene);
     reportMissing(canvas, () => scene.missingCharacters);
     native.drawScene(this, scene);
+  }
+
+  /**
+   * Draws the average of many drawings, each a little different: for motion
+   * blur, depth of field, soft shadows and blurry reflections. In OpenGL this
+   * is what the accumulation buffer is for.
+   *
+   * `draw` is called `samples` times, one after the other, and awaited. Each
+   * time it gets a clean `ctx` to draw on in place of this one: transparent,
+   * with nothing set but the matrix that this one has. It also gets the number
+   * of the drawing, from 0. What differs is up to you: the moment, the place of
+   * the camera or that of the lamp. The more samples, the smoother the blur and
+   * the longer it takes: 16 is enough for something that moves a little, 64 for
+   * a wide blur.
+   *
+   * Await it before you go on with `ctx`, as with `renderJsx`. The average goes
+   * on the canvas as `drawImage` would put it there: once, under the clip,
+   * alpha, blending, filter and shadow that are set. Nothing is drawn when
+   * `draw` fails.
+   *
+   * @example
+   * ```ts
+   * // A ball that moves by 120 pixels while the shutter is open.
+   * await ctx.renderAverage(32, (ctx, i) => {
+   *   ctx.fillStyle = "tomato";
+   *   ctx.beginPath();
+   *   ctx.arc(480 + 120 * (i / 32), 540, 80, 0, 2 * Math.PI);
+   *   ctx.fill();
+   * });
+   * ```
+   */
+  async renderAverage(
+    samples: number,
+    draw: (ctx: CanvasRenderingContext2D, index: number) => unknown,
+  ): Promise<void> {
+    if (!Number.isInteger(samples) || samples < 1 || samples > MOST_SAMPLES) {
+      throw new Error(
+        `The number of samples has to be a whole number from 1 to ${MOST_SAMPLES}: ${inspect(samples)}`,
+      );
+    }
+    const { width, height, fonts } = this.canvas;
+    const canvas = new Canvas(width, height, { fonts });
+    reportAsPartOf(this.canvas, canvas);
+    const ctx = canvas.getContext("2d");
+    const matrix = this.getTransform();
+    const average = new Average(width, height);
+    for (let i = 0; i < samples; i++) {
+      ctx.reset();
+      ctx.setTransform(matrix);
+      await draw(ctx, i);
+      average.add(ctx);
+    }
+    native.drawAverage(this, average);
   }
 
   drawImage(image: Image | Canvas, x: number, y: number): void;

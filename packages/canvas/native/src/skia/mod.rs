@@ -553,7 +553,13 @@ impl Image {
     }
 
     pub fn from_pixels(pixels: &Pixels) -> SharedPtr<Self> {
-        ffi::image_from_pixels(pixels)
+        ffi::image_from_pixels(pixels, false)
+    }
+
+    /// From what [`Self::pixels`] gives. `None` when that isn't `width` by `height` pixels.
+    pub fn from_premultiplied(width: i32, height: i32, data: Vec<u8>) -> Option<SharedPtr<Self>> {
+        let pixels = Pixels::from_rgba(width, height, data)?;
+        made(ffi::image_from_pixels(&pixels, true))
     }
 
     pub fn shader(

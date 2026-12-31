@@ -14,7 +14,7 @@ Defined in: [canvas/src/jsx/fit-text.ts:83](https://github.com/builtbyfew/effing
 
 > **maxWidth**: `number`
 
-Defined in: [canvas/src/jsx/fit-text.ts:91](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L91)
+Defined in: [canvas/src/jsx/fit-text.ts:92](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L92)
 
 How wide a line can be, in pixels.
 
@@ -24,8 +24,9 @@ How wide a line can be, in pixels.
 
 > `optional` **style?**: [`CSSProperties`](CSSProperties.md)
 
-Defined in: [canvas/src/jsx/fit-text.ts:89](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L89)
+Defined in: [canvas/src/jsx/fit-text.ts:90](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L90)
 
 What the text looks like: `fontFamily`, `fontSize`, `fontWeight`,
 `lineHeight`, `letterSpacing`, `textWrap` and so on. Leave out what is of
-the box around it, such as `padding` and `display`.
+the box around it, such as `padding` and `display`, and don't use `vw` and
+`vh`: only `ctx.renderJsx` knows how large the canvas is.

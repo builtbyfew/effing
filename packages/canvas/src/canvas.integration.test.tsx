@@ -1069,6 +1069,9 @@ describe("fonts.measureWrappedText", () => {
     {},
     { textWrap: "balance", textAlign: "center" },
     { textWrap: "pretty", letterSpacing: 2 },
+    { textAlign: "justify" },
+    { whiteSpace: "pre-wrap" },
+    { whiteSpace: "pre-wrap", direction: "rtl" },
     { textIndent: 20 },
     { textIndent: 20, textAlign: "right", direction: "rtl" },
   ])("is the width of a box around the lines, with %o", async (look) => {
@@ -1081,13 +1084,11 @@ describe("fonts.measureWrappedText", () => {
     const inBox = await linesAt(style, width);
 
     expect(lines.length).toBeGreaterThan(1);
-    expect(inBox.map(({ text }) => text)).toEqual(
-      lines.map(({ text }) => text),
-    );
-    expect(width).toBeLessThan(500);
-    const longest = Math.max(...lines.map(({ width }) => width));
-    expect(width).toBeGreaterThanOrEqual(longest);
-    expect(width).toBeLessThan(longest + (look.textIndent ? 22 : 2));
+    const texts = lines.map(({ text }) => text);
+    expect(inBox.map(({ text }) => text)).toEqual(texts);
+    const narrower = await linesAt(style, width - 2);
+    expect(narrower.map(({ text }) => text)).not.toEqual(texts);
+
     const box = fonts.measureWrappedText(text, { style, maxWidth: width });
     expect(box).toEqual({ width, height });
   });
@@ -1099,6 +1100,40 @@ describe("fonts.measureWrappedText", () => {
     expect(size.width).toBe(word.width);
     const { width } = size;
     expect(fonts.measureWrappedText(text, { maxWidth: width })).toEqual(size);
+  });
+
+  it.each<CSSProperties>([
+    { textIndent: 20 },
+    { textIndent: 20, textAlign: "center" },
+    { textIndent: 20, direction: "rtl" },
+    { textIndent: 20, textAlign: "left", direction: "rtl" },
+  ])("has room for a word and its indent, with %o", async (look) => {
+    const style = { ...look, fontSize: 40 };
+    const { width: word } = fonts.measureWrappedText("Welcome", {
+      style: { fontSize: 40 },
+      maxWidth: 500,
+    });
+    // With room to spare, and with less than it needs.
+    for (const maxWidth of [500, word + 5]) {
+      const box = fonts.measureWrappedText("Welcome", { style, maxWidth });
+      expect(box.width).toBeGreaterThanOrEqual(word + 19);
+      expect(box.width).toBeLessThanOrEqual(word + 20);
+    }
+  });
+
+  it("is done for an indent that sticks out in any width", () => {
+    const style = { textIndent: -20 };
+    const box = fonts.measureWrappedText(text, { style, maxWidth: 200 });
+    expect(box.width).toBeLessThanOrEqual(200);
+  });
+
+  it("doesn't enlarge a font size in vw with the box", () => {
+    const measure = (fontSize: CSSProperties["fontSize"], maxWidth: number) =>
+      fonts.measureWrappedText("WelcomeWelcomeWelcome", {
+        style: { fontSize },
+        maxWidth,
+      });
+    expect(measure("10vw", 400)).toEqual(measure(40, 400));
   });
 
   it("gives whole pixels, and no more than the limit", () => {

@@ -84,7 +84,8 @@ export interface MeasureWrappedTextOptions {
   /**
    * What the text looks like: `fontFamily`, `fontSize`, `fontWeight`,
    * `lineHeight`, `letterSpacing`, `textWrap` and so on. Leave out what is of
-   * the box around it, such as `padding` and `display`.
+   * the box around it, such as `padding` and `display`, and don't use `vw` and
+   * `vh`: only `ctx.renderJsx` knows how large the canvas is.
    */
   style?: CSSProperties;
   /** How wide a line can be, in pixels. */
@@ -95,33 +96,89 @@ export interface MeasureWrappedTextOptions {
 export function measureWrappedText(
   fonts: Fonts,
   text: string,
-  options: MeasureWrappedTextOptions,
+  { style = {}, maxWidth }: MeasureWrappedTextOptions,
 ): { width: number; height: number } {
-  const { style = {} } = options;
-  const maxWidth = Math.floor(options.maxWidth);
-  if (!Number.isSafeInteger(maxWidth) || maxWidth < 1) {
-    throw new Error(`Can't wrap text at a width of ${options.maxWidth}`);
+  const limit = Math.floor(maxWidth);
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new Error(`Can't wrap text at a width of ${maxWidth}`);
+  }
+  const layOutAt = (width: number, textAlign = style.textAlign) =>
+    wrapText(fonts, text, { ...style, textAlign, width }, width, [
+      limit,
+      limit,
+    ]);
+
+  // A word that is too long gets the room it needs, and then more words may fit
+  // beside each other. There is no such room for an indent of 100%.
+  let boxWidth = limit;
+  let box = layOutAt(boxWidth);
+  while (box.excess > 0) {
+    const width = boxWidth + Math.ceil(box.excess);
+    const wider = layOutAt(width);
+    if (wider.excess >= box.excess) break;
+    [boxWidth, box] = [width, wider];
   }
 
-  const layOutAt = (width: number) =>
-    layOutText(fonts, text, { ...style, width }, [maxWidth, maxWidth]);
+  // Justified lines are as wide as the box, whatever is in them.
+  const justified = style.textAlign === "justify";
+  const { longest } = justified ? layOutAt(boxWidth, "start") : box;
 
-  const { height, lines } = layOutAt(maxWidth);
-  const longest = Math.max(0, ...lines.map(({ width }) => width));
-  let width = Math.ceil(longest);
-  // More words fit beside each other in a box for a word that is too long.
-  if (width > maxWidth) {
-    return measureWrappedText(fonts, text, { style, maxWidth: width });
+  // As wide as the longest line is mostly right at once. But a line can need
+  // more, for an indent, or as letters end up closer together once it is known
+  // where it ends.
+  let width = Math.min(Math.ceil(longest), boxWidth);
+  for (; width < boxWidth; width++) {
+    const { texts, excess } = layOutAt(width);
+    const wrapsTheSame = texts.every((text, i) => text === box.texts[i]);
+    if (wrapsTheSame && excess <= box.excess) break;
   }
+  return { width, height: Math.ceil(box.height) };
+}
 
-  // Mostly right at once. But a line can need more than it is wide, for an
-  // indent, or as letters end up closer together once it is known where it ends.
-  while (width < maxWidth) {
-    const narrower = layOutAt(width).lines;
-    if (narrower.every(({ text }, i) => text === lines[i]?.text)) break;
-    width++;
+/** The lines of a text in a box that is `width` wide, as `style` has it too. */
+function wrapText(
+  fonts: Fonts,
+  text: string,
+  style: CSSProperties,
+  width: number,
+  viewport: [width: number, height: number],
+) {
+  const { height, lines } = layOutText(fonts, text, style, viewport);
+  let longest = 0;
+  // How far lines reach past the end of the box. Past its start they only do on
+  // purpose, with a negative indent.
+  let excess = 0;
+  for (const line of lines) {
+    const spaces = hangingSpace(fonts, line.text!, style, viewport);
+    const end =
+      style.direction === "rtl" ? width - line.x : line.x + line.width;
+    longest = Math.max(longest, line.width - spaces);
+    excess = Math.max(excess, end - spaces - width);
   }
-  return { width, height: Math.ceil(height) };
+  return {
+    height,
+    texts: lines.map(({ text }) => text),
+    longest,
+    // Layout is in steps of 1/64px: one is only rounding.
+    excess: excess <= 1 / 64 ? 0 : excess,
+  };
+}
+
+/** How wide the spaces are that `pre-wrap` keeps, but not in the box, at the end of a line. */
+function hangingSpace(
+  fonts: Fonts,
+  line: string,
+  style: CSSProperties,
+  viewport: [width: number, height: number],
+): number {
+  if (style.whiteSpace !== "pre-wrap") return 0;
+  // The text of a line is as it is seen: from right to left, it ends at the left.
+  const [spaces] =
+    line.match(style.direction === "rtl" ? /^\s+/ : /\s+$/) ?? [];
+  if (!spaces) return 0;
+  const look = { ...style, whiteSpace: "pre", textIndent: 0 };
+  const { lines } = layOutText(fonts, spaces, look, viewport);
+  return lines[0]?.width ?? 0;
 }
 
 /** How high the box of a text is, and where the lines in it are. */

@@ -1,6 +1,6 @@
 {
   "name": "@effing/canvas",
-  "version": "0.53.1",
+  "version": "0.54.0",
   "description": "Server-side canvas that draws JSX and CSS as Chrome does",
   "repository": {
     "type": "git",

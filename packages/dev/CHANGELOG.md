@@ -1,5 +1,46 @@
 # @effing/dev
 
+## 0.54.0
+
+### Minor Changes
+
+- 279f4ce: Add `ctx.renderAverage`, for motion blur, depth of field and soft shadows
+
+  `await ctx.renderAverage(32, (ctx, i) => drawScene(ctx, i))` draws a scene many times, each time a little different, and puts the average on the canvas. It takes a fraction of the time that averaging in JavaScript does. `effing manual` has an example of a 3D scene with it.
+
+- a7d2e99: Add `effieTimeline`, to cut a video to its music
+
+  `effieTimeline({ fps, bpm, firstBeat })` makes a timeline that knows when each beat falls. Its `effieData` returns a normal effie, but its segments say when they end in the video (`until: film.beatAt(8)`) instead of how long they last. The timeline works out the durations, including the overlap of transitions, and rounds the cuts themselves to whole frames, so they don't drift away from the music.
+
+  A segment's `layers` can also be a function there. It gets the segment's `start`, `duration` and `frameCount`, for example to make an annie that lasts as long as its segment.
+
+  `effing manual` mentions it too.
+
+### Patch Changes
+
+- 7bd35eb: Add `trimTail` to leave out the repeated frames at the end of an annie
+
+  `yield* trimTail(tween(...))` ends an annie at the last frame that changes the picture, and leaves out the copies of that frame that follow. FFS holds an annie's last frame until its layer ends, so an effie looks the same without them. A pause halfway keeps its length. `effing manual` and the warning of `effing render` about such copies point to `trimTail`.
+
+- d4063b1: Add `fonts.measureWrappedText`, for a box that fits closely around wrapped text
+
+  `fonts.measureWrappedText(text, { style, maxWidth })` tells how wide and high a text is that wraps. A box with a `maxWidth` stays that wide once its text wraps, in Chrome as on the canvas, which leaves empty space beside a caption. Give it the measured `width` instead. `effing manual` explains how.
+
+- d4063b1: Darken the photos behind the text of the starter's slideshow
+
+  Its white text was hard to read on the light parts of a photo. `effing manual` now says to put something behind text on a photo.
+
+- 7bd35eb: Add `phase` and `clamp` to time the moves of an animation
+
+  `phase(t, start, duration)` says how far a move has got: 0 until it starts, 1 once it's over, and evenly from 0 to 1 in between. Its result goes straight into an easing function, as in `easeOutCubic(phase(t, 0.2, 0.5))`, and the three arguments can be in seconds, frames or any other unit. `clamp(x, min, max)` keeps a value within bounds, which are 0 and 1 by default. `effing manual` points to both.
+
+- Updated dependencies [a7d2e99]
+  - @effing/effie@0.54.0
+  - @effing/annie-player@0.54.0
+  - @effing/fn@0.54.0
+  - @effing/effie-preview@0.54.0
+  - @effing/serde@0.54.0
+
 ## 0.53.1
 
 ### Patch Changes

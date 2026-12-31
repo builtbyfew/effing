@@ -235,7 +235,14 @@ When a text can be long, \`fonts.fitText(text, { style, maxWidth, maxHeight })\`
 A box with a \`maxWidth\` stays that wide once its text wraps, as in Chrome, which leaves empty space beside the lines of a caption or a speech bubble. To have it fit closely around them, give it the width that \`fonts.measureText(text, { style, maxWidth })\` measures:
 
 \`\`\`tsx
-const style = { fontFamily: "Inter", fontSize: 64, textWrap: "balance" };
+import type { CSSProperties } from "@effing/canvas";
+
+const style: CSSProperties = {
+  fontFamily: "Inter",
+  fontSize: 64,
+  textAlign: "center",
+  textWrap: "balance",
+};
 const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
 await ctx.renderJsx(
   <div style={{ ...style, width, padding: "24px 32px", backgroundColor: "white" }}>

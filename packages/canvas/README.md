@@ -109,7 +109,12 @@ await ctx.renderJsx(
 
 ```tsx
 await fonts.load(caption);
-const style = { fontFamily: "Inter", fontSize: 64, textWrap: "balance" };
+const style: CSSProperties = {
+  fontFamily: "Inter",
+  fontSize: 64,
+  textAlign: "center",
+  textWrap: "balance",
+};
 const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
 await ctx.renderJsx(
   <div style={{ ...style, width, padding: 24, background: "white" }}>

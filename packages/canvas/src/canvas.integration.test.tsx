@@ -1097,9 +1097,19 @@ describe("fonts.measureText", () => {
     expect(two).toEqual({ width: one.width, height: 2 * one.height });
   });
 
-  it("is wider than the limit for a word that is", () => {
-    const { width } = fonts.measureText("everybody", { maxWidth: 10 });
-    expect(width).toBe(fonts.measureText("everybody").width);
+  it("wraps at a word that is wider than the limit", () => {
+    const text = "a b c d e f everybody g h i j k";
+    const size = fonts.measureText(text, { maxWidth: 10 });
+    expect(size.width).toBe(fonts.measureText("everybody").width);
+    const { width } = size;
+    expect(fonts.measureText(text, { maxWidth: width })).toEqual(size);
+  });
+
+  it("gives whole pixels, and no more than the limit", () => {
+    const { width } = fonts.measureText("everybody");
+    const text = "everybody everybody";
+    const box = fonts.measureText(text, { maxWidth: width + 0.5 });
+    expect(box.width).toBe(width);
   });
 
   it("has no width for no text", () => {

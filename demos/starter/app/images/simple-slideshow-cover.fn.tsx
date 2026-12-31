@@ -7,7 +7,7 @@ import { TextTypewriterOverlay } from "~/annies/text-typewriter.fn";
 export const propsSchema = z.object({
   imageUrl: z.url(),
   // From 0 to 1 (black), so that the text can be read on any photo
-  darkness: z.number().min(0).max(1),
+  darkness: z.number().min(0).max(1).optional(),
   text: z.string(),
   fontSize: z.number().int().min(1),
   fontColor: z.string().optional(),
@@ -23,7 +23,7 @@ export const previewProps: SimpleSlideshowCoverProps = {
 };
 
 export async function runner({
-  props: { imageUrl, darkness, text, fontSize, fontColor = "#ffffff" },
+  props: { imageUrl, darkness = 0, text, fontSize, fontColor = "#ffffff" },
   bounds: { width, height },
 }: RunnerArgs<SimpleSlideshowCoverProps>): ImageRunnerReturn {
   const fonts = await loadFonts([interSemiBold]);

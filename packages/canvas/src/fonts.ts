@@ -90,13 +90,18 @@ export class Fonts extends native.Fonts {
   /**
    * How wide and high a text is that wraps at `maxWidth`, in whole pixels. A box
    * of that width fits closely around the lines, and they wrap the same in it. In
-   * CSS alone it stays as wide as it may be once its text wraps. It is wider than
-   * `maxWidth` when a word is.
+   * CSS alone it stays as wide as it may be once its text wraps. When a word is
+   * wider than `maxWidth`, the text wraps at the width of that word.
    *
    * @example
    * ```tsx
    * await fonts.load(caption);
-   * const style = { fontFamily: "Inter", fontSize: 64, textWrap: "balance" };
+   * const style: CSSProperties = {
+   *   fontFamily: "Inter",
+   *   fontSize: 64,
+   *   textAlign: "center",
+   *   textWrap: "balance",
+   * };
    * const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
    * await ctx.renderJsx(
    *   <div style={{ ...style, width, padding: 24, background: "white" }}>

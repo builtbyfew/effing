@@ -111,12 +111,12 @@ const { width } = ctx.measureText(title);
 
 > **measureText**(`text`, `options?`): `object`
 
-Defined in: [canvas/src/fonts.ts:108](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L108)
+Defined in: [canvas/src/fonts.ts:113](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/fonts.ts#L113)
 
 How wide and high a text is that wraps at `maxWidth`, in whole pixels. A box
 of that width fits closely around the lines, and they wrap the same in it. In
-CSS alone it stays as wide as it may be once its text wraps. It is wider than
-`maxWidth` when a word is.
+CSS alone it stays as wide as it may be once its text wraps. When a word is
+wider than `maxWidth`, the text wraps at the width of that word.
 
 #### Parameters
 
@@ -144,7 +144,12 @@ CSS alone it stays as wide as it may be once its text wraps. It is wider than
 
 ```tsx
 await fonts.load(caption);
-const style = { fontFamily: "Inter", fontSize: 64, textWrap: "balance" };
+const style: CSSProperties = {
+  fontFamily: "Inter",
+  fontSize: 64,
+  textAlign: "center",
+  textWrap: "balance",
+};
 const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
 await ctx.renderJsx(
   <div style={{ ...style, width, padding: 24, background: "white" }}>

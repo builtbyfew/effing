@@ -83,8 +83,8 @@ function fitsAt(
 export interface MeasureTextOptions {
   /**
    * What the text looks like: `fontFamily`, `fontSize`, `fontWeight`,
-   * `lineHeight`, `letterSpacing`, `textWrap` and so on, but not the box
-   * around it, such as its `padding`.
+   * `lineHeight`, `letterSpacing`, `textWrap` and so on. Leave out what is of
+   * the box around it, such as `padding` and `display`.
    */
   style?: CSSProperties;
   /** How wide a line can be. When it is left out, the text doesn't wrap. */
@@ -98,25 +98,29 @@ export function measureText(
   options: MeasureTextOptions = {},
 ): { width: number; height: number } {
   const { style = {}, maxWidth: limit = NO_LIMIT } = options;
-  if (!(limit > 0)) throw new Error(`Can't fit text in a width of ${limit}`);
-  const maxWidth = Math.min(limit, NO_LIMIT);
+  const maxWidth = Math.floor(limit === Infinity ? NO_LIMIT : limit);
+  if (!(maxWidth > 0)) {
+    throw new Error(`Can't wrap text at a width of ${limit}`);
+  }
 
   const layOutAt = (width: number) =>
     layOutText(fonts, text, { ...style, width }, [maxWidth, maxWidth]);
 
   const { height, lines } = layOutAt(maxWidth);
   const longest = Math.max(0, ...lines.map(({ width }) => width));
+  let width = Math.ceil(longest);
+  // More words fit beside each other in a box for a word that is too long.
+  if (width > maxWidth) {
+    return measureText(fonts, text, { style, maxWidth: width });
+  }
 
   // Mostly right at once. But a line can need more than it is wide, for an
   // indent, or as letters end up closer together once it is known where it ends.
-  let width = Math.ceil(longest);
   while (width < maxWidth) {
     const narrower = layOutAt(width).lines;
     if (narrower.every(({ text }, i) => text === lines[i]?.text)) break;
     width++;
   }
-  // Not over the most it may be by rounding alone.
-  if (longest <= maxWidth) width = Math.min(width, maxWidth);
   return { width, height: Math.ceil(height) };
 }
 

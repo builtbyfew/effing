@@ -1056,7 +1056,7 @@ describe("encode, given what it can't do", () => {
   });
 });
 
-describe("fonts.measureText", () => {
+describe("fonts.measureWrappedText", () => {
   const text = "Welcome back to the show, everybody.";
   const linesAt = async (style: CSSProperties, width: number) => {
     const element = <div style={{ ...style, width }}>{text}</div>;
@@ -1073,7 +1073,10 @@ describe("fonts.measureText", () => {
     { textIndent: 20, textAlign: "right", direction: "rtl" },
   ])("is the width of a box around the lines, with %o", async (look) => {
     const style = { ...look, fontSize: 40 };
-    const { width, height } = fonts.measureText(text, { style, maxWidth: 500 });
+    const { width, height } = fonts.measureWrappedText(text, {
+      style,
+      maxWidth: 500,
+    });
     const lines = await linesAt(style, 500);
     const inBox = await linesAt(style, width);
 
@@ -1085,39 +1088,33 @@ describe("fonts.measureText", () => {
     const longest = Math.max(...lines.map(({ width }) => width));
     expect(width).toBeGreaterThanOrEqual(longest);
     expect(width).toBeLessThan(longest + (look.textIndent ? 22 : 2));
-    const box = fonts.measureText(text, { style, maxWidth: width });
+    const box = fonts.measureWrappedText(text, { style, maxWidth: width });
     expect(box).toEqual({ width, height });
-  });
-
-  it("only wraps at line breaks without a limit", () => {
-    const one = fonts.measureText(text);
-    const two = fonts.measureText(`${text}\n${text}`, {
-      style: { whiteSpace: "pre-line" },
-    });
-    expect(two).toEqual({ width: one.width, height: 2 * one.height });
   });
 
   it("wraps at a word that is wider than the limit", () => {
     const text = "a b c d e f everybody g h i j k";
-    const size = fonts.measureText(text, { maxWidth: 10 });
-    expect(size.width).toBe(fonts.measureText("everybody").width);
+    const size = fonts.measureWrappedText(text, { maxWidth: 10 });
+    const word = fonts.measureWrappedText("everybody", { maxWidth: 500 });
+    expect(size.width).toBe(word.width);
     const { width } = size;
-    expect(fonts.measureText(text, { maxWidth: width })).toEqual(size);
+    expect(fonts.measureWrappedText(text, { maxWidth: width })).toEqual(size);
   });
 
   it("gives whole pixels, and no more than the limit", () => {
-    const { width } = fonts.measureText("everybody");
+    const { width } = fonts.measureWrappedText("everybody", { maxWidth: 500 });
     const text = "everybody everybody";
-    const box = fonts.measureText(text, { maxWidth: width + 0.5 });
+    const box = fonts.measureWrappedText(text, { maxWidth: width + 0.5 });
     expect(box.width).toBe(width);
   });
 
   it("has no width for no text", () => {
-    expect(fonts.measureText("").width).toBe(0);
+    expect(fonts.measureWrappedText("", { maxWidth: 500 }).width).toBe(0);
   });
 
-  it.each([0, -1, NaN])("can't wrap at %d", (maxWidth) => {
-    expect(() => fonts.measureText(text, { maxWidth })).toThrow(`${maxWidth}`);
+  it.each([0, -1, NaN, Infinity])("can't wrap at %d", (maxWidth) => {
+    const measure = () => fonts.measureWrappedText(text, { maxWidth });
+    expect(measure).toThrow(`${maxWidth}`);
   });
 });
 

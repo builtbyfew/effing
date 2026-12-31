@@ -2,21 +2,21 @@
 
 ***
 
-[Effing API Reference](../../../README.md) / [canvas/src](../README.md) / MeasureTextOptions
+[Effing API Reference](../../../README.md) / [canvas/src](../README.md) / MeasureWrappedTextOptions
 
-# Interface: MeasureTextOptions
+# Interface: MeasureWrappedTextOptions
 
 Defined in: [canvas/src/jsx/fit-text.ts:83](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L83)
 
 ## Properties
 
-### maxWidth?
+### maxWidth
 
-> `optional` **maxWidth?**: `number`
+> **maxWidth**: `number`
 
 Defined in: [canvas/src/jsx/fit-text.ts:91](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L91)
 
-How wide a line can be. When it is left out, the text doesn't wrap.
+How wide a line can be, in pixels.
 
 ***
 

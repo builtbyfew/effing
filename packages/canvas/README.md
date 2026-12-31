@@ -72,7 +72,7 @@ const fonts = await loadFonts([
 ]);
 ```
 
-`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText`, `fonts.measureText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font, and all weights and styles of one that it does need. A font whose range has the space (U+20) counts as needed for any text, so leave the space out for another script. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
+`ctx.renderJsx` waits for the fonts that it needs. `ctx.fillText`, `ctx.measureText`, `fonts.fitText`, `fonts.measureWrappedText` and `ctx.drawImage` with an SVG can't wait, so do `await fonts.load(text)` first for a text that can have any character, such as a title from data. It fetches nothing when the text needs no other font, and all weights and styles of one that it does need. A font whose range has the space (U+20) counts as needed for any text, so leave the space out for another script. A fixed text that has no character in any of those ranges, such as "Sold out" here, doesn't need it.
 
 A character whose font isn't loaded yet is measured and drawn in another font, mostly as an empty box, and `effing render` reports it.
 
@@ -105,7 +105,7 @@ await ctx.renderJsx(
 );
 ```
 
-`fonts.measureText` tells how wide and high a text is that wraps, for a box that fits closely around it. CSS alone can't make one: a box with a `maxWidth` stays that wide once its text wraps, in Chrome too.
+`fonts.measureWrappedText` tells how wide and high a text is that wraps, for a box that fits closely around it. CSS alone can't make one: a box with a `maxWidth` stays that wide once its text wraps, in Chrome too.
 
 ```tsx
 await fonts.load(caption);
@@ -115,7 +115,7 @@ const style: CSSProperties = {
   textAlign: "center",
   textWrap: "balance",
 };
-const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
+const { width } = fonts.measureWrappedText(caption, { style, maxWidth: 800 });
 await ctx.renderJsx(
   <div style={{ ...style, width, padding: 24, background: "white" }}>
     {caption}

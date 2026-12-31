@@ -1,6 +1,9 @@
 import * as native from "@effing/canvas-native";
-import { fitText, measureText } from "./jsx/fit-text.ts";
-import type { FitTextOptions, MeasureTextOptions } from "./jsx/fit-text.ts";
+import { fitText, measureWrappedText } from "./jsx/fit-text.ts";
+import type {
+  FitTextOptions,
+  MeasureWrappedTextOptions,
+} from "./jsx/fit-text.ts";
 import { read } from "./read.ts";
 import type { FileSource } from "./read.ts";
 
@@ -54,7 +57,7 @@ export class Fonts extends native.Fonts {
    * height of a line.
    *
    * `ctx.renderJsx` fetches what it draws with by itself. `fitText`,
-   * `measureText`, `ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an
+   * `measureWrappedText`, `ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an
    * SVG can't wait, so do it before those for a text that can have any character. It
    * fetches nothing when there is nothing to fetch.
    *
@@ -102,7 +105,7 @@ export class Fonts extends native.Fonts {
    *   textAlign: "center",
    *   textWrap: "balance",
    * };
-   * const { width } = fonts.measureText(caption, { style, maxWidth: 800 });
+   * const { width } = fonts.measureWrappedText(caption, { style, maxWidth: 800 });
    * await ctx.renderJsx(
    *   <div style={{ ...style, width, padding: 24, background: "white" }}>
    *     {caption}
@@ -110,11 +113,11 @@ export class Fonts extends native.Fonts {
    * );
    * ```
    */
-  measureText(
+  measureWrappedText(
     text: string,
-    options?: MeasureTextOptions,
+    options: MeasureWrappedTextOptions,
   ): { width: number; height: number } {
-    return measureText(this, text, options);
+    return measureWrappedText(this, text, options);
   }
 
   /** @internal Fetches those at these places in the list, once each. */

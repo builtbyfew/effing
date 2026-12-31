@@ -80,27 +80,27 @@ function fitsAt(
   );
 }
 
-export interface MeasureTextOptions {
+export interface MeasureWrappedTextOptions {
   /**
    * What the text looks like: `fontFamily`, `fontSize`, `fontWeight`,
    * `lineHeight`, `letterSpacing`, `textWrap` and so on. Leave out what is of
    * the box around it, such as `padding` and `display`.
    */
   style?: CSSProperties;
-  /** How wide a line can be. When it is left out, the text doesn't wrap. */
-  maxWidth?: number;
+  /** How wide a line can be, in pixels. */
+  maxWidth: number;
 }
 
-/** What `fonts.measureText` does. */
-export function measureText(
+/** What `fonts.measureWrappedText` does. */
+export function measureWrappedText(
   fonts: Fonts,
   text: string,
-  options: MeasureTextOptions = {},
+  options: MeasureWrappedTextOptions,
 ): { width: number; height: number } {
-  const { style = {}, maxWidth: limit = NO_LIMIT } = options;
-  const maxWidth = Math.floor(limit === Infinity ? NO_LIMIT : limit);
-  if (!(maxWidth > 0)) {
-    throw new Error(`Can't wrap text at a width of ${limit}`);
+  const { style = {} } = options;
+  const maxWidth = Math.floor(options.maxWidth);
+  if (!Number.isSafeInteger(maxWidth) || maxWidth < 1) {
+    throw new Error(`Can't wrap text at a width of ${options.maxWidth}`);
   }
 
   const layOutAt = (width: number) =>
@@ -111,7 +111,7 @@ export function measureText(
   let width = Math.ceil(longest);
   // More words fit beside each other in a box for a word that is too long.
   if (width > maxWidth) {
-    return measureText(fonts, text, { style, maxWidth: width });
+    return measureWrappedText(fonts, text, { style, maxWidth: width });
   }
 
   // Mostly right at once. But a line can need more than it is wide, for an
@@ -123,9 +123,6 @@ export function measureText(
   }
   return { width, height: Math.ceil(height) };
 }
-
-/** Wider than a line of text gets, and still exact to a fraction of a pixel. */
-const NO_LIMIT = 100_000;
 
 /** How high the box of a text is, and where the lines in it are. */
 function layOutText(

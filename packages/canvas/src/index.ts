@@ -9,7 +9,10 @@ export type { LoadImageOptions } from "./image.ts";
 export { DOMMatrix, DOMPoint } from "./matrix.ts";
 export type { FileSource } from "./read.ts";
 export { findLargestUsableFontSize } from "./jsx/fit-text.ts";
-export type { FitTextOptions, MeasureTextOptions } from "./jsx/fit-text.ts";
+export type {
+  FitTextOptions,
+  MeasureWrappedTextOptions,
+} from "./jsx/fit-text.ts";
 export { Fragment, createElement } from "./jsx/jsx-runtime.ts";
 export { renderReactElement } from "./jsx/render.ts";
 export type { RenderOptions } from "./jsx/render.ts";

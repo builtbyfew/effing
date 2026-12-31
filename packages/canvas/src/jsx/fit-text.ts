@@ -139,7 +139,7 @@ export function measureWrappedText(
 /** The styles that matter for how large a text is, without those of its box. */
 function textStyleOf(style: CSSProperties): CSSProperties {
   const ofText =
-    /^(direction|font|hyphen|letter|line|maxLines|overflow|tab|text|unicodeBidi|webkit|white|word)/i;
+    /^(--|direction|font|hyphen|letter|line|maxLines|overflow|tab|text|unicodeBidi|WebkitLine|white|word)/;
   return Object.fromEntries(
     Object.entries(style).filter(
       ([name, value]) =>
@@ -154,9 +154,9 @@ function textStyleOf(style: CSSProperties): CSSProperties {
 const isJustified = ({ textAlign, textAlignLast }: CSSProperties) =>
   /justify/i.test(`${textAlign} ${textAlignLast}`);
 
-/** Whether lines are left out, and the last one ends in an ellipsis. */
-const isClamped = ({ lineClamp, WebkitLineClamp, maxLines }: CSSProperties) =>
-  [lineClamp, WebkitLineClamp, maxLines].some((lines) => lines !== undefined);
+/** How many lines there can be before the rest is cut off, if there is a limit. */
+const clampOf = ({ lineClamp, WebkitLineClamp, maxLines }: CSSProperties) =>
+  parseInt(`${lineClamp ?? WebkitLineClamp ?? maxLines}`);
 
 /** The lines of a text in a box that is `width` wide, as `style` has it too. */
 function wrapText(
@@ -184,7 +184,7 @@ function wrapText(
     longest,
     // Layout is in steps of 1/64px: one is only rounding. And a text that is cut
     // off doesn't need more room, though its ellipsis can stick out, as in Chrome.
-    excess: excess <= 1 / 64 || isClamped(style) ? 0 : excess,
+    excess: excess <= 1 / 64 || lines.length >= clampOf(style) ? 0 : excess,
   };
 }
 

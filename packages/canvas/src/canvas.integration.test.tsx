@@ -1108,6 +1108,7 @@ describe("fonts.measureWrappedText", () => {
     { textIndent: 20, textAlign: "center" },
     { textIndent: 20, direction: "rtl" },
     { textIndent: 20, textAlign: "left", direction: "rtl" },
+    { textIndent: 20, lineClamp: 2 },
   ])("has room for a word and its indent, with %o", async (look) => {
     const style = { ...look, fontSize: 40 };
     const { width: word } = fonts.measureWrappedText("Welcome", {

@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Thu, 31 Dec 2026 10:33:48 +0000
+Subject: [PATCH] Say in the paint tree where the text of each run starts, to
+ read them in order
+
+
+diff --git a/takumi-core/src/paint_tree/document.rs b/takumi-core/src/paint_tree/document.rs
+index 2f4cb044..e6d8a6ee 100644
+--- a/takumi-core/src/paint_tree/document.rs
++++ b/takumi-core/src/paint_tree/document.rs
+@@ -477,6 +477,9 @@ pub struct PaintGlyph {
+ pub struct TextRun {
+   /// The final text, after `text-transform` and any inserted ellipsis.
+   pub text: String,
++  /// Where that starts in the text of its block, in bytes: the order to read runs in, which are in
++  /// the order they are placed in.
++  pub start: usize,
+   /// The inline element the run came from; absent for the block's own text.
+   #[serde(skip_serializing_if = "Option::is_none")]
+   pub element: Option<ElementInfo>,
+diff --git a/takumi-core/src/paint_tree/runs.rs b/takumi-core/src/paint_tree/runs.rs
+index 2d263d9b..695ac217 100644
+--- a/takumi-core/src/paint_tree/runs.rs
++++ b/takumi-core/src/paint_tree/runs.rs
+@@ -155,6 +155,11 @@ impl PositionedInlineRun {
+     slice.chars().filter(|c| !is_bidi_mark(*c)).collect()
+   }
+ 
++  /// Where [`Self::text`] starts in `text`.
++  pub(super) fn text_start(&self, text: &str, spans: &[ProcessedInlineSpan<'_>]) -> usize {
++    self.text_slice(text, spans).0
++  }
++
+   /// Where each glyph's cluster starts in [`Self::text`], in UTF-16 code units; every glyph is
+   /// `None` when the shaper's clusters could not be matched to the glyphs.
+   pub(super) fn glyph_clusters(
+diff --git a/takumi-core/src/paint_tree/walk.rs b/takumi-core/src/paint_tree/walk.rs
+index 334b5c7a..29d77e04 100644
+--- a/takumi-core/src/paint_tree/walk.rs
++++ b/takumi-core/src/paint_tree/walk.rs
+@@ -624,6 +624,7 @@ impl Walker {
+ 
+         TextRun {
+           text: run.text(text, spans),
++          start: run.text_start(text, spans),
+           element: ElementInfo::authored(block, run.element(spans), block_path),
+           x: origin.x,
+           y: origin.y,

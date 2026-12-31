@@ -10,10 +10,10 @@ use takumi_core::{
     paint_tree::{
         DrawPart, Drawable, NodeKind, PaintDocument, PaintNode, PaintStep, Role, TextRun,
     },
-    style::{ComputedStyle, Display, Length, Position, SizingContext, Visibility},
+    style::{ComputedStyle, Display, Length, LineHeight, Position, SizingContext, Visibility},
 };
 
-use super::{Scene, bounds, elements::DECLARED_TEXT_OVERFLOW};
+use super::{Scene, bounds, bounds_of, elements::DECLARED_TEXT_OVERFLOW, written};
 use crate::{
     paint::{Places, run_matrix, run_start},
     skia::{Matrix, Path, Point, Rect},
@@ -119,7 +119,7 @@ impl Check<'_> {
                         let element: Vec<_> = element.iter().map(usize::to_string).collect();
                         texts.push(CheckedText {
                             path: format!("{}:{index}", element.join("/")),
-                            text: written(runs),
+                            text: on_lines(runs),
                             status,
                             problems: problem.into_iter().collect(),
                         });
@@ -235,9 +235,22 @@ impl Check<'_> {
     }
 
     /// The height of a line: that of its font, but for what sticks out of it on purpose, by a small
-    /// `line-height` or by `text-box`.
+    /// `line-height` or by `text-box`. With a `line-height` that is the font of its element, whichever
+    /// font its letters are from: that is what a line is laid out by then, and one for another script
+    /// can reach further above or below it.
     fn line(&self, node: &PaintNode, run: &TextRun, last_line: usize) -> Rect {
-        let mut line = bounds(run);
+        let element = run.element.as_ref().and_then(|own| self.styled.node_at_path(&own.path));
+        let styled = element.or_else(|| self.ancestors(node).find_map(|node| self.styled(node)));
+        let first_font = styled
+            .filter(|styled| styled.context.style.inherited_data.line_height != LineHeight::Normal)
+            .and_then(|styled| {
+                let larger = run.font_size / styled.context.sizing.font_size;
+                Some((styled.primary_font_metrics()?, larger))
+            });
+        let mut line = first_font.map_or_else(
+            || bounds(run),
+            |(font, larger)| bounds_of(run, font.ascent * larger, font.descent * larger),
+        );
         let inside = ((line.height() - run.line_height) / 2.0).max(0.0);
         line.top += inside;
         line.bottom -= inside;
@@ -396,9 +409,7 @@ fn is_moved(style: &ComputedStyle, sizing: &SizingContext) -> bool {
 }
 
 /// The text of a paragraph, as it is on its lines.
-fn written(runs: &[TextRun]) -> String {
-    let lines: Vec<String> = (runs.chunk_by(|run, next| run.line == next.line))
-        .map(|line| line.iter().map(|run| run.text.as_str()).collect())
-        .collect();
+fn on_lines(runs: &[TextRun]) -> String {
+    let lines: Vec<_> = runs.chunk_by(|run, next| run.line == next.line).map(written).collect();
     lines.join(" ")
 }

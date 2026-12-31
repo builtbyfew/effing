@@ -188,7 +188,7 @@ impl LaidOutBox {
                 .chunk_by(goes_on)
                 .map(|line| {
                     let bounds = line.iter().map(bounds).fold(Rect::NOTHING, Rect::union);
-                    at(bounds, Some(line.iter().map(|run| run.text.as_str()).collect()))
+                    at(bounds, Some(written(line)))
                 })
                 .collect(),
             _ => vec![at(Rect::sized(0.0, 0.0, node.width, node.height), None)],
@@ -202,10 +202,23 @@ fn goes_on(run: &TextRun, next: &TextRun) -> bool {
     run.line == next.line && run.element == next.element && (touch(run, next) || touch(next, run))
 }
 
+/// The text of the runs on a line in the order to read it in, where they are in the order they are
+/// placed in: the first word of a line in Arabic is the last of them.
+fn written(line: &[TextRun]) -> String {
+    let mut runs: Vec<_> = line.iter().collect();
+    runs.sort_by_key(|run| run.start);
+    runs.into_iter().map(|run| run.text.as_str()).collect()
+}
+
 /// From the ascent to the descent of its font, which Chrome has in whole pixels, where it is laid
 /// out rather than drawn.
 fn bounds(run: &TextRun) -> Rect {
-    let (ascent, descent) = (run.ascent.round(), run.descent.round());
+    bounds_of(run, run.ascent, run.descent)
+}
+
+/// The same with a font that reaches this far.
+fn bounds_of(run: &TextRun, ascent: f32, descent: f32) -> Rect {
+    let (ascent, descent) = (ascent.round(), descent.round());
     let start = run_start(run);
     let drawn = Rect::sized(start.x, start.y - ascent, run.width, ascent + descent);
     run_matrix(run).map_rect(&drawn).offset(Point::new(0.0, -run.snap))

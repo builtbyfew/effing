@@ -101,5 +101,6 @@ They are in `patches/`, applied in order when Takumi is fetched. Each is as smal
 | `28-letters-in-parts`   | A font without ṃ can still draw it, as an m and a dot, so it isn't missing                                                          |
 | `29-depth`              | 3D transforms, `perspective`, `transform-style` and `backface-visibility`, which the painter puts together                          |
 | `30-pending-fonts`      | Which characters wait for a font that isn't there yet, spaces included, and which font sets the line height: the first with a space |
+| `31-text-order`         | Where the text of each run starts, to read a line in Arabic or Hebrew in the order it is written in, not the one it is placed in    |
 
 To change one, or move to another Takumi: clone Takumi at the commit in `compile.mts`, `git am` the patches, change what is needed, and write them again with `git format-patch --zero-commit --no-signature --no-numbered --no-stat`. Then have the [Chrome suite](../chrome-suite/README.md) say what became of it.

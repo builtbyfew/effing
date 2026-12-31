@@ -1,6 +1,6 @@
 {
   "name": "@effing/canvas-native",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "The native part of @effing/canvas",
   "repository": {
     "type": "git",

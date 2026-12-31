@@ -434,16 +434,17 @@ describe("JSX", () => {
     vi.stubGlobal("fetch", fetchEmoji);
     const draw = async (text: string, emoji?: "noto" | "none") => {
       const ctx = newContext();
-      await ctx.renderJsx(<div style={{ fontSize: 50 }}>{text}</div>, {
-        emoji,
-      });
+      const style = { fontSize: 50, color: "red" };
+      await ctx.renderJsx(<div style={style}>{text}</div>, { emoji });
       return ctx;
     };
 
     expect(colorAt(await draw("🧇", "noto"), 25, 30)).toEqual([0, 0, 255, 255]);
     const box = await draw("🐶🏽");
     expect(imageOf(box)).toEqual(imageOf(await draw("🐶🏽", "none")));
-    expect(isBlank(box)).toBe(false);
+    // The left side of the box, in the colour of the text, and the inside.
+    expect(colorAt(box, 11, 30)).toEqual([255, 0, 0, 255]);
+    expect(colorAt(box, 30, 30)).toEqual([0, 0, 0, 0]);
     // It doesn't ask again for what isn't there.
     expect(fetchEmoji).toHaveBeenCalledTimes(3);
     await draw("🧇 🐶🏽", "noto");

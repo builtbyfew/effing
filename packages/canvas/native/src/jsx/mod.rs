@@ -32,7 +32,7 @@ pub struct Scene {
     viewport: Viewport,
     fonts: Fonts,
     pictures: Pictures,
-    /// The emoji among the keys of `pictures`.
+    /// The emoji to draw as the pictures that `pictures` has for them, or as a box if it has none.
     emoji: Vec<Arc<str>>,
     needed: Needed,
     /// The elements with their styles, until a picture is added that could change them.
@@ -90,7 +90,8 @@ impl Scene {
     /// The characters that no font has, for `effing render` to say so, once it is laid out.
     #[napi(getter)]
     pub fn missing_characters(&self) -> Vec<String> {
-        self.needed.missing()
+        let boxed = self.emoji.iter().filter(|emoji| !self.pictures.contains_key(*emoji));
+        boxed.map(ToString::to_string).chain(self.needed.missing()).collect()
     }
 
     /// Those whose font isn't loaded.
@@ -121,6 +122,7 @@ impl Scene {
 
     #[napi]
     pub fn lay_out(&mut self) -> Result<()> {
+        self.box_missing_emoji();
         if self.styled.is_none() {
             self.restyle()?;
         }
@@ -148,6 +150,17 @@ impl Scene {
     fn style(&self) -> Result<(RenderNode, Needed)> {
         let Self { fonts, pictures, emoji, .. } = self;
         Supplies { fonts, pictures, emoji }.style(self.node.clone(), self.viewport)
+    }
+
+    /// Has the emoji that there turned out to be no picture of drawn as a box in the space of one, as
+    /// nothing that measures a text knows which emoji those are.
+    fn box_missing_emoji(&mut self) {
+        let before = self.emoji.len();
+
+        self.emoji.extend(self.needed.missing_emoji().map(|emoji| emoji.as_str().into()));
+        if self.emoji.len() > before {
+            self.styled = None;
+        }
     }
 
     fn restyle(&mut self) -> Result<()> {

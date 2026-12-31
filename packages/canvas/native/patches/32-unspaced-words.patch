@@ -81,7 +81,7 @@ index 34f80722..7cc85278 100644
  pub(crate) mod variation_sequence;
 diff --git a/takumi-core/src/text/unspaced_words.rs b/takumi-core/src/text/unspaced_words.rs
 new file mode 100644
-index 00000000..27de4206
+index 00000000..9864f3f5
 --- /dev/null
 +++ b/takumi-core/src/text/unspaced_words.rs
 @@ -0,0 +1,307 @@
@@ -108,7 +108,7 @@ index 00000000..27de4206
 +const PAIYANNOI: char = '\u{E2F}';
 +const MAIYAMOK: char = '\u{E46}';
 +
-+/// From this many characters on, a word doesn't take along what follows it and isn't a word.
++/// Only a word that is shorter takes along what follows it that isn't a word.
 +const ROOT_COMBINE_THRESHOLD: usize = 3;
 +/// What follows a word isn't added to it either when a word begins like it for this many characters.
 +const PREFIX_COMBINE_THRESHOLD: usize = 3;
@@ -367,7 +367,7 @@ index 00000000..27de4206
 +mod tests {
 +  use super::unspaced_word_breaks;
 +
-+  /// The words as Chromium 156 has them, a line per word at `width: 0`.
++  /// The words as Chromium 159 has them, a line per word at `width: 0`.
 +  #[test]
 +  fn breaks_between_the_words_chromium_finds() {
 +    for words in [

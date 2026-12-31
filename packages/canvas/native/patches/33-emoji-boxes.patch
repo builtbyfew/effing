@@ -1,0 +1,170 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: effing <noreply@effing.dev>
+Date: Thu, 31 Dec 2026 11:24:18 +0000
+Subject: [PATCH] Draw an empty box for a grapheme with an empty src, in the
+ space of an image
+
+
+diff --git a/takumi-core/src/layout/inline/image_glyph.rs b/takumi-core/src/layout/inline/image_glyph.rs
+index c934c870..e68a1d9b 100644
+--- a/takumi-core/src/layout/inline/image_glyph.rs
++++ b/takumi-core/src/layout/inline/image_glyph.rs
+@@ -43,7 +43,8 @@ const MARGIN_LEFT: f32 = 0.1;
+ const MARGIN_RIGHT: f32 = 0.05;
+ const VERTICAL_ALIGN: f32 = -0.1;
+ 
+-/// The image `src` each grapheme cluster of a render draws as, resolved as an `<img>`'s `src` is.
++/// The image `src` each grapheme cluster of a render draws as, resolved as an `<img>`'s `src` is. One
++/// with an empty `src` draws the box of a missing character, in the space that a square image takes.
+ #[derive(Clone, Default, Debug, Deserialize)]
+ #[serde(transparent)]
+ pub struct GraphemeImages(Arc<HashMap<Arc<str>, Arc<str>>>);
+@@ -128,7 +129,8 @@ pub(crate) fn held_clusters<'a>(
+ #[derive(Clone)]
+ pub struct ImageGlyph {
+   src: Arc<str>,
+-  image: ImageSource,
++  /// `None` for an empty box.
++  image: Option<ImageSource>,
+   host: RenderContext,
+ }
+ 
+@@ -136,10 +138,15 @@ impl ImageGlyph {
+   /// The image `host`'s render draws `cluster` as, when it maps it to a `src` that resolves.
+   pub(crate) fn of(cluster: &str, host: &RenderContext) -> Option<Self> {
+     let src = host.grapheme_images().get(cluster)?;
++    let image = if src.is_empty() {
++      None
++    } else {
++      Some(resolve_image(src, host).ok()?)
++    };
+ 
+     Some(Self {
+       src: Arc::clone(src),
+-      image: resolve_image(src, host).ok()?,
++      image,
+       host: host.clone(),
+     })
+   }
+@@ -149,9 +156,9 @@ impl ImageGlyph {
+     &self.src
+   }
+ 
+-  /// The image the cluster draws as.
+-  pub fn image(&self) -> &ImageSource {
+-    &self.image
++  /// The image the cluster draws as, `None` when that is an empty box.
++  pub fn image(&self) -> Option<&ImageSource> {
++    self.image.as_ref()
+   }
+ 
+   /// The context of the text the image stands in for.
+@@ -177,7 +184,10 @@ impl ImageGlyph {
+ 
+   /// The image's size at `font_size`: one em tall, keeping its aspect ratio.
+   fn size(&self, font_size: f32) -> Size<f32> {
+-    let (width, height) = self.image.dimensions();
++    let (width, height) = self
++      .image
++      .as_ref()
++      .map_or((1.0, 1.0), ImageSource::dimensions);
+     let width = if height == 0.0 {
+       font_size
+     } else {
+@@ -198,12 +208,16 @@ impl ImageGlyph {
+     width: u32,
+     height: u32,
+   ) -> Result<Option<ResolvedBitmapGlyph>, ImageError> {
+-    if !self.image.is_drawable_at(width, height) {
++    let Some(image) = self
++      .image
++      .as_ref()
++      .filter(|image| image.is_drawable_at(width, height))
++    else {
+       return Ok(None);
+-    }
++    };
+ 
+     let (RenderedImage::Rasterized(source) | RenderedImage::Sampled { source, .. }) =
+-      self.image.render_in_context(width, height, &self.host)?;
++      image.render_in_context(width, height, &self.host)?;
+ 
+     Ok(Some(ResolvedBitmapGlyph::stretched(
+       ImageBuffer::clone(&source),
+diff --git a/takumi-core/src/paint_tree/record.rs b/takumi-core/src/paint_tree/record.rs
+index f145e324..641321e4 100644
+--- a/takumi-core/src/paint_tree/record.rs
++++ b/takumi-core/src/paint_tree/record.rs
+@@ -355,7 +355,10 @@ impl GlyphDevice for Recorder {
+     _fill: GlyphFill,
+     transform: Affine,
+   ) {
+-    let (width, height) = glyph.image().dimensions();
++    let Some(image) = glyph.image() else {
++      return;
++    };
++    let (width, height) = image.dimensions();
+ 
+     // A drawable image has no shadow form, as a bitmap glyph's shadow has none in a run's outlines.
+     if self.shadow.is_some() || width <= 0.0 || height <= 0.0 {
+@@ -367,7 +370,7 @@ impl GlyphDevice for Recorder {
+ 
+     self.drawables.push(Drawable::Image {
+       role: self.role,
+-      image: ImageSource::of(glyph.src().to_string(), glyph.image(), size, glyph.host()),
++      image: ImageSource::of(glyph.src().to_string(), image, size, glyph.host()),
+       rect,
+       clip: None,
+       sampling: Sampling::Smooth,
+diff --git a/takumi-core/src/painter/text.rs b/takumi-core/src/painter/text.rs
+index ab43ef5a..71b5ca82 100644
+--- a/takumi-core/src/painter/text.rs
++++ b/takumi-core/src/painter/text.rs
+@@ -19,8 +19,9 @@ use crate::{
+     list_marker::{DisclosureOrientation, SymbolMarker, SymbolShape},
+     tree::RenderNode,
+   },
++  resources::glyph::empty_box,
+   shadow::SizedShadow,
+-  style::{Affine, BackgroundClip, Color, SpacePair},
++  style::{Affine, BackgroundClip, Color, FillRule, SpacePair},
+ };
+ 
+ /// What a device fills a run's glyphs with.
+@@ -633,19 +634,27 @@ fn paint_image_glyph(
+ ) {
+   let shaped = &run.glyph_run;
+   let (placed, size) = glyph.placement(shaped.font_size);
+-  let origin = run.glyph_offset(frame.layout)
++  let pen = run.glyph_offset(frame.layout)
+     + Point {
+       x: shaped.offset,
+       y: shaped.baseline,
+-    }
+-    + placed;
++    };
++  let at = |x, y| run.transform(frame.translation()) * Affine::translation(pen.x + x, pen.y + y);
+ 
+-  device.draw_image_glyph(
+-    glyph,
+-    size,
+-    fill,
+-    run.transform(frame.translation()) * Affine::translation(origin.x, origin.y),
+-  );
++  if glyph.image().is_none() {
++    let color = match fill {
++      GlyphFill::Text => shaped.brush.color,
++      GlyphFill::Mask => Color::black(),
++    };
++    let shape = FillShape::Path {
++      commands: empty_box(size.width, shaped.font_size),
++      rule: FillRule::NonZero,
++    };
++
++    return device.fill_shape(&shape, color, at(placed.x, 0.0));
++  }
++
++  device.draw_image_glyph(glyph, size, fill, at(placed.x, placed.y));
+ }
+ 
+ impl SymbolMarker {

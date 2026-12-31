@@ -20,7 +20,7 @@ use crate::{error, fonts::Fonts, image::Pictures};
 pub struct Supplies<'a> {
     pub fonts: &'a Fonts,
     pub pictures: &'a Pictures,
-    /// The emoji among the keys of `pictures`.
+    /// The emoji to draw as the pictures that `pictures` has for them, or as a box if it has none.
     pub emoji: &'a [Arc<str>],
 }
 
@@ -44,7 +44,10 @@ impl Supplies<'_> {
     /// exist, and fonts that aren't there.
     pub fn style(&self, node: Node, viewport: Viewport) -> Result<(RenderNode, Needed)> {
         let sources = self.pictures.iter().map(|(name, picture)| (name.clone(), picture.source()));
-        let emoji = self.emoji.iter().map(|emoji| (emoji.clone(), emoji.clone()));
+        let emoji = self.emoji.iter().map(|emoji| {
+            let picture = self.pictures.get_key_value(emoji).map(|(name, _)| name.clone());
+            (emoji.clone(), picture.unwrap_or_default())
+        });
         let styled = PaintTreeOptions::builder()
             .viewport(viewport)
             .fonts(&self.fonts.registry())

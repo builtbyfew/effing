@@ -28,11 +28,6 @@ const known: Record<string, KnownDifference> = {
     linesOfOtherFonts,
   "text / Hebrew, wrapped after its hyphens": linesOfOtherFonts,
   "fonts / one family split by unicode range": linesOfOtherFonts,
-  "text / Thai, wrapped between words it doesn't show": {
-    why: "Takumi has no dictionary of Thai, so it can only break a line at a space",
-    picture: { worst: 200, share: 17 },
-    layout: true,
-  },
   "text / Japanese, wrapped between characters": {
     why: "Takumi doesn't put punctuation closer together, as `text-spacing-trim` has it",
     picture: { worst: 180, share: 17 },

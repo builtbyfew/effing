@@ -3,7 +3,7 @@ import { PNG } from "pngjs";
 import type { ReactElement, ReactNode, SVGProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { decodeQoi } from "../../annie-player/src/qoi.ts";
-import { SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
+import { ARABIC, SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
 import {
   DOMMatrix,
   ImageData,
@@ -51,10 +51,10 @@ function colorAt(ctx: Context, x: number, y: number) {
   return Array.from(ctx.getImageData(x, y, 1, 1).data);
 }
 
-function isBlank(ctx: Context) {
-  const { width, height } = ctx.canvas;
-  return ctx.getImageData(0, 0, width, height).data.every((n) => n === 0);
-}
+const imageOf = (ctx: Context) =>
+  ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data;
+
+const isBlank = (ctx: Context) => imageOf(ctx).every((n) => n === 0);
 
 describe("fonts", () => {
   it("fails on a font it wasn't given", () => {
@@ -424,6 +424,62 @@ describe("JSX", () => {
     await ctx.renderJsx(<div style={{ fontSize: 50 }}>🏡</div>);
     expect(fetchEmoji.mock.calls[0]![0]).toContain("twemoji");
     expect(colorAt(ctx, 25, 30)).toEqual([0, 0, 255, 255]);
+  });
+
+  it("draws what a set of emoji lacks as Twemoji has it, or as a box", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const has = (url: string) => url.includes("twemoji") && !/1f3fd/.test(url);
+    const fetchEmoji = vi.fn(async (url: string) =>
+      has(url) ? new Response(svg) : new Response(null, { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = async (text: string, emoji?: "noto" | "none") => {
+      const ctx = newContext();
+      const style = { fontSize: 50, color: "red" };
+      await ctx.renderJsx(<div style={style}>{text}</div>, { emoji });
+      return ctx;
+    };
+
+    expect(colorAt(await draw("🧇", "noto"), 25, 30)).toEqual([0, 0, 255, 255]);
+    const box = await draw("🐶🏽");
+    expect(imageOf(box)).toEqual(imageOf(await draw("🐶🏽", "none")));
+    // The left side of the box, in the colour of the text, and the inside.
+    expect(colorAt(box, 11, 30)).toEqual([255, 0, 0, 255]);
+    expect(colorAt(box, 30, 30)).toEqual([0, 0, 0, 0]);
+    // It doesn't ask again for what isn't there.
+    expect(fetchEmoji).toHaveBeenCalledTimes(3);
+    await draw("🧇 🐶🏽", "noto");
+    expect(fetchEmoji).toHaveBeenCalledTimes(4);
+  });
+
+  it("remembers which emoji aren't there, but not endlessly many", async () => {
+    const missing = new Response(null, { status: 404 });
+    const fetchEmoji = vi.fn(async (_: string) => missing);
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = (text: string) => newContext().renderJsx(<p>{text}</p>);
+    // Animals and things with a colour of skin.
+    const others = Array.from({ length: 1100 }, (_, i) =>
+      String.fromCodePoint(0x1f400 + (i % 275), 0x1f3fb + Math.floor(i / 275)),
+    );
+
+    await draw("🐶🏿");
+    await draw("🐶🏿");
+    expect(fetchEmoji).toHaveBeenCalledTimes(1);
+    await draw(others.join(" "));
+    fetchEmoji.mockClear();
+    await draw("🐶🏿");
+    expect(fetchEmoji).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails on an emoji that it can't get for now, and tries again", async () => {
+    const svg = await fetch(SQUARE).then((response) => response.text());
+    const fetchEmoji = vi.fn(async () => new Response(svg));
+    fetchEmoji.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchEmoji);
+    const draw = () => newContext().renderJsx(<p>🧉</p>);
+    await expect(draw()).rejects.toThrow("503");
+    await draw();
+    expect(fetchEmoji).toHaveBeenCalledTimes(2);
   });
 
   it("draws a symbol that its font has as an emoji only when it asks for one", async () => {
@@ -1142,6 +1198,25 @@ describe("fonts.measureWrappedText", () => {
       expect(widthOf("Welcome\u00a0")).toBeGreaterThan(word + 5);
     },
   );
+
+  it("leaves out the space at the end of a line in Arabic", async () => {
+    const fonts = await loadFonts(
+      [SANS_FACES[0]!, ARABIC].map((face) => ({
+        ...face,
+        src: fontData(face),
+      })),
+    );
+    const style = { fontSize: 40, whiteSpace: "pre-wrap" } as const;
+    for (const direction of ["ltr", "rtl"] as const) {
+      const widthOf = (text: string) => {
+        const options = { style: { ...style, direction }, maxWidth: 500 };
+        return fonts.measureWrappedText(text, options).width;
+      };
+      for (const text of ["شكرا لك", "شكرا Welcome", "Welcome شكرا"]) {
+        expect(widthOf(`${text} `)).toBe(widthOf(text));
+      }
+    }
+  });
 
   it("has room for a word between tabs, from right to left", () => {
     const style = {

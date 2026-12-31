@@ -1,7 +1,14 @@
 import type { CheckedText } from "@effing/canvas-native";
 import type { CSSProperties, ReactElement } from "react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { SANS_FACES, fontData } from "../../chrome-suite/fonts.ts";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  ARABIC,
+  REGULAR,
+  SANS_FACES,
+  THAI,
+  fontData,
+} from "../../chrome-suite/fonts.ts";
+import type { FontFace } from "../../chrome-suite/fonts.ts";
 import { createCanvas, loadFonts, loadImage } from "../index.ts";
 import type { CanvasRenderingContext2D as Context, Fonts } from "../index.ts";
 
@@ -11,22 +18,28 @@ const MISSING = Symbol.for("effing.canvas.missing");
 afterEach(() => {
   delete listeners[LISTENER];
   delete listeners[MISSING];
+  vi.unstubAllGlobals();
 });
 
+const load = (faces: FontFace[]) =>
+  loadFonts(faces.map((face) => ({ ...face, src: fontData(face) })));
+
 let fonts: Fonts;
+let scripts: Fonts;
 beforeAll(async () => {
-  const faces = SANS_FACES.map((face) => ({ ...face, src: fontData(face) }));
-  fonts = await loadFonts(faces);
+  fonts = await load(SANS_FACES);
+  scripts = await load([REGULAR, ARABIC, THAI]);
 });
 
 /** Of 300 by 100 pixels, drawn `scale` times as large. */
 async function check(
   children: ReactElement | ReactElement[],
-  { style = {}, scale = 1 }: { style?: CSSProperties; scale?: number } = {},
+  options: { style?: CSSProperties; scale?: number; fonts?: Fonts } = {},
 ): Promise<CheckedText[]> {
   const texts: CheckedText[] = [];
   listeners[LISTENER] = () => (found: CheckedText[]) => texts.push(...found);
-  const canvas = createCanvas(300 * scale, 100 * scale, { fonts });
+  const { style = {}, scale = 1 } = options;
+  const canvas = createCanvas(300 * scale, 100 * scale, { fonts, ...options });
   const ctx = canvas.getContext("2d");
   ctx.scale(scale, scale);
   await ctx.renderJsx(
@@ -121,6 +134,15 @@ describe("who listens to which characters no font has", () => {
     const ctx = canvas.getContext("2d");
     await draw(ctx);
     expect(heard).toEqual([[characters, canvas]]);
+  });
+
+  it("hears of an emoji that no set has a picture of", async () => {
+    const heard: string[][] = [];
+    listeners[MISSING] = () => (found: string[]) => heard.push(found);
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    const ctx = createCanvas(300, 100, { fonts }).getContext("2d");
+    await ctx.renderJsx(<p>Hi 🐱🏽</p>, { emoji: "noto" });
+    expect(heard).toEqual([["🐱🏽"]]);
   });
 
   it("hears nothing when there are none, or when a text is only measured", async () => {
@@ -469,6 +491,50 @@ describe("a text that sticks out", () => {
     expect(await problemOf(<span style={raised}>Hi</span>)).toBe(
       "hidden off-frame top",
     );
+  });
+});
+
+describe("a text whose letters are from another font than its first", () => {
+  const inBox = (text: string, style: CSSProperties) =>
+    check(
+      <div style={{ ...style, display: "flex" }}>
+        <div style={{ width: 280, fontSize: 30 }}>{text}</div>
+      </div>,
+      { fonts: scripts },
+    );
+
+  it.each<[string, string]>([
+    ["Arabic", "عبد الرحمن"],
+    ["Thai", "กรุงเทพ"],
+    ["Thai and Latin", "กรุงเทพ Bangkok"],
+  ])("is where it should be in lines of any height, in %s", async (_, text) => {
+    for (const lineHeight of [0.8, 1, 1.2, "50px", "normal", 2]) {
+      const [checked] = await inBox(text, { lineHeight });
+      expect(checked, `line-height: ${lineHeight}`).toMatchObject({
+        text,
+        status: "clean",
+      });
+    }
+  });
+
+  it("sticks out by as much as its lines do", async () => {
+    const past = async (text: string) => {
+      const [checked] = await inBox(text, { lineHeight: 1.2, height: 30 });
+      return checked!.problems;
+    };
+    const problems = await past("Bangkok");
+    expect(problems).toMatchObject([{ kind: "overflow", edge: "bottom" }]);
+    expect(await past("กรุงเทพ")).toEqual(problems);
+    expect(await past("عبد")).toEqual(problems);
+  });
+
+  it("is quoted in the order that it is read in", async () => {
+    const text = "عبد الرحمن (2027) Page بن محمد آل الشيخ";
+    const style = { whiteSpace: "nowrap", fontSize: 10 } as const;
+    const [checked] = await check(<div style={style}>{text}</div>, {
+      fonts: scripts,
+    });
+    expect(checked!.text).toBe(text);
   });
 });
 

@@ -32,7 +32,7 @@ pub struct Scene {
     viewport: Viewport,
     fonts: Fonts,
     pictures: Pictures,
-    /// The emoji among the keys of `pictures`.
+    /// The emoji to draw as the pictures that `pictures` has for them, or as a box if it has none.
     emoji: Vec<Arc<str>>,
     needed: Needed,
     /// The elements with their styles, until a picture is added that could change them.
@@ -90,7 +90,8 @@ impl Scene {
     /// The characters that no font has, for `effing render` to say so, once it is laid out.
     #[napi(getter)]
     pub fn missing_characters(&self) -> Vec<String> {
-        self.needed.missing()
+        let boxed = self.emoji.iter().filter(|emoji| !self.pictures.contains_key(*emoji));
+        boxed.map(ToString::to_string).chain(self.needed.missing()).collect()
     }
 
     /// Those whose font isn't loaded.
@@ -121,6 +122,7 @@ impl Scene {
 
     #[napi]
     pub fn lay_out(&mut self) -> Result<()> {
+        self.box_missing_emoji();
         if self.styled.is_none() {
             self.restyle()?;
         }
@@ -148,6 +150,17 @@ impl Scene {
     fn style(&self) -> Result<(RenderNode, Needed)> {
         let Self { fonts, pictures, emoji, .. } = self;
         Supplies { fonts, pictures, emoji }.style(self.node.clone(), self.viewport)
+    }
+
+    /// Has the emoji that there turned out to be no picture of drawn as a box in the space of one, as
+    /// nothing that measures a text knows which emoji those are.
+    fn box_missing_emoji(&mut self) {
+        let before = self.emoji.len();
+
+        self.emoji.extend(self.needed.missing_emoji().map(|emoji| emoji.as_str().into()));
+        if self.emoji.len() > before {
+            self.styled = None;
+        }
     }
 
     fn restyle(&mut self) -> Result<()> {
@@ -188,7 +201,7 @@ impl LaidOutBox {
                 .chunk_by(goes_on)
                 .map(|line| {
                     let bounds = line.iter().map(bounds).fold(Rect::NOTHING, Rect::union);
-                    at(bounds, Some(line.iter().map(|run| run.text.as_str()).collect()))
+                    at(bounds, Some(written(line)))
                 })
                 .collect(),
             _ => vec![at(Rect::sized(0.0, 0.0, node.width, node.height), None)],
@@ -202,10 +215,23 @@ fn goes_on(run: &TextRun, next: &TextRun) -> bool {
     run.line == next.line && run.element == next.element && (touch(run, next) || touch(next, run))
 }
 
+/// The text of the runs on a line in the order to read it in, where they are in the order they are
+/// placed in: the first word of a line in Arabic is the last of them.
+fn written(line: &[TextRun]) -> String {
+    let mut runs: Vec<_> = line.iter().collect();
+    runs.sort_by_key(|run| run.start);
+    runs.into_iter().map(|run| run.text.as_str()).collect()
+}
+
 /// From the ascent to the descent of its font, which Chrome has in whole pixels, where it is laid
 /// out rather than drawn.
 fn bounds(run: &TextRun) -> Rect {
-    let (ascent, descent) = (run.ascent.round(), run.descent.round());
+    bounds_of(run, run.ascent, run.descent)
+}
+
+/// The same with a font that reaches this far.
+fn bounds_of(run: &TextRun, ascent: f32, descent: f32) -> Rect {
+    let (ascent, descent) = (ascent.round(), descent.round());
     let start = run_start(run);
     let drawn = Rect::sized(start.x, start.y - ascent, run.width, ascent + descent);
     run_matrix(run).map_rect(&drawn).offset(Point::new(0.0, -run.snap))

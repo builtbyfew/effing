@@ -8,6 +8,6 @@
 
 > **ImageCache** = `Map`\<`string`, `Promise`\<[`Image`](../interfaces/Image.md)\>\>
 
-Defined in: [canvas/src/jsx/scene.ts:12](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L12)
+Defined in: [canvas/src/jsx/scene.ts:13](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/scene.ts#L13)
 
 Images that are loaded or on their way, by URL.

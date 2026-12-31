@@ -1,5 +1,14 @@
 # @effing/ffs
 
+## 0.54.0
+
+### Patch Changes
+
+- Updated dependencies [7bd35eb]
+- Updated dependencies [a7d2e99]
+  - @effing/annie@0.54.0
+  - @effing/effie@0.54.0
+
 ## 0.53.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @effing/annie-player
 
+## 0.54.0
+
+### Patch Changes
+
+- Updated dependencies [7bd35eb]
+  - @effing/annie@0.54.0
+
 ## 0.53.1
 
 ### Patch Changes

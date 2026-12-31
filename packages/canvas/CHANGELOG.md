@@ -1,5 +1,17 @@
 # @effing/canvas
 
+## 0.54.0
+
+### Minor Changes
+
+- 279f4ce: Add `ctx.renderAverage`, for motion blur, depth of field and soft shadows
+
+  `await ctx.renderAverage(32, (ctx, i) => drawScene(ctx, i))` draws a scene many times, each time a little different, and puts the average on the canvas. It takes a fraction of the time that averaging in JavaScript does. `effing manual` has an example of a 3D scene with it.
+
+- d4063b1: Add `fonts.measureWrappedText`, for a box that fits closely around wrapped text
+
+  `fonts.measureWrappedText(text, { style, maxWidth })` tells how wide and high a text is that wraps. A box with a `maxWidth` stays that wide once its text wraps, in Chrome as on the canvas, which leaves empty space beside a caption. Give it the measured `width` instead. `effing manual` explains how.
+
 ## 0.53.1
 
 ## 0.53.0

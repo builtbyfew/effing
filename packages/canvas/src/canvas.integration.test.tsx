@@ -477,6 +477,7 @@ describe("JSX", () => {
     const draw = () => newContext().renderJsx(<p>🧉</p>);
     await expect(draw()).rejects.toThrow("503");
     await draw();
+    expect(fetchEmoji).toHaveBeenCalledTimes(2);
   });
 
   it("draws a symbol that its font has as an emoji only when it asks for one", async () => {

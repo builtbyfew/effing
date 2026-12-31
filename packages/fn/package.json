@@ -1,6 +1,6 @@
 {
   "name": "@effing/fn",
-  "version": "0.53.1",
+  "version": "0.54.0",
   "description": "Effing function runtime — pluggable module loading and URL building",
   "repository": {
     "type": "git",

@@ -1,6 +1,6 @@
 {
   "name": "@effing/ffmpeg",
-  "version": "0.53.1",
+  "version": "0.54.0",
   "description": "FFmpeg binary downloader for Effing",
   "repository": {
     "type": "git",

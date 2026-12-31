@@ -39,6 +39,10 @@ export const previewProps: SimpleSlideshowProps = {
   ],
 };
 
+// How much darker the photos are, to have the white text stand out: at 0.45 its
+// contrast is over 3:1 on any photo, also a white one.
+const PHOTO_DARKNESS = 0.45;
+
 export async function runner({
   props: { slides },
   bounds: { width, height },
@@ -48,6 +52,7 @@ export async function runner({
     "simple-slideshow-cover",
     {
       imageUrl: slides[0].imageUrl,
+      darkness: PHOTO_DARKNESS,
       text: slides[0].text,
       fontSize: Math.round(width * 0.06),
       fontColor: "#ffffff",
@@ -96,6 +101,7 @@ export async function runner({
                   imageUrl: slide.imageUrl,
                   frameCount: Math.round(slide.duration * 30),
                   zoomLevel: 0.2,
+                  darkness: PHOTO_DARKNESS,
                 } satisfies PhotoZoomProps,
                 { width: width * 1.2, height },
               ),

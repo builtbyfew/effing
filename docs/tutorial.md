@@ -70,6 +70,8 @@ import { TextTypewriterOverlay } from "~/annies/text-typewriter.fn";
 
 export const propsSchema = z.object({
   imageUrl: z.url(),
+  // From 0 to 1 (black), so that the text can be read on any photo
+  darkness: z.number().min(0).max(1).optional(),
   text: z.string(),
   fontSize: z.number().int().min(1),
   fontColor: z.string().optional(),
@@ -79,24 +81,26 @@ export type SimpleSlideshowCoverProps = z.infer<typeof propsSchema>;
 
 export const previewProps: SimpleSlideshowCoverProps = {
   imageUrl: "https://static.effing.dev/picsum/1080/1920/plants.jpg",
+  darkness: 0.45,
   text: "Hello World!",
   fontSize: 64,
 };
 
 export async function runner({
-  props: { imageUrl, text, fontSize, fontColor = "#ffffff" },
+  props: { imageUrl, darkness = 0, text, fontSize, fontColor = "#ffffff" },
   bounds: { width, height },
 }: RunnerArgs<SimpleSlideshowCoverProps>): ImageRunnerReturn {
   const fonts = await loadFonts([interSemiBold]);
   const canvas = createCanvas(width, height, { fonts });
   const ctx = canvas.getContext("2d");
+  const shade = `rgba(0, 0, 0, ${darkness})`;
   await ctx.renderJsx(
     <div
       style={{
         width,
         height,
         position: "relative",
-        backgroundImage: `url("${imageUrl}")`,
+        backgroundImage: `linear-gradient(${shade}, ${shade}), url("${imageUrl}")`,
       }}
     >
       <TextTypewriterOverlay
@@ -140,7 +144,7 @@ The same shape, different outputs.
 
 **`app/annies/text-typewriter.fn.tsx`** — an annie. Same module shape as the cover, but `runner` is an `async function*` that yields frame buffers instead of returning a single image. It steps through `@effing/tween` in two phases — typing characters one at a time, then a blinking cursor — yielding one QOI image per frame. Like PNG, QOI is lossless and keeps transparency, but it encodes several times faster, which makes it the better fit for text on a transparent background (see [Choosing a Frame Format](fundamentals.md#choosing-a-frame-format)). The runtime packages those frames into a TAR archive (the annie format). The module also exports `TextTypewriterOverlay`, the JSX component the cover fn reuses.
 
-**`app/annies/photo-zoom.fn.tsx`** — another annie. Fetches an image from a URL, cover-crops it to the target aspect ratio, and zooms toward the center over `frameCount` frames. Uses `loadImage` plus `ctx.drawImage` for the zoom — no JSX, because pixel-level control is more direct here. A reminder that runners can render however they like, as long as the bytes they yield are PNG, JPEG or QOI, in one format per annie. Photo frames are best as JPEG, as here, since PNG and QOI would make them about 8 to 10 times larger.
+**`app/annies/photo-zoom.fn.tsx`** — another annie. Fetches an image from a URL, cover-crops it to the target aspect ratio, and zooms toward the center over `frameCount` frames. `darkness` lays black over it, so that white text on top can be read on any photo. Uses `loadImage` plus `ctx.drawImage` for the zoom — no JSX, because pixel-level control is more direct here. A reminder that runners can render however they like, as long as the bytes they yield are PNG, JPEG or QOI, in one format per annie. Photo frames are best as JPEG, as here, since PNG and QOI would make them about 8 to 10 times larger.
 
 **`app/effies/simple-slideshow.fn.tsx`** — the effie that composes everything. Its runner returns an `EffieData` object whose layer sources are built with `fnUrl()`:
 
@@ -150,7 +154,7 @@ import { fnUrl } from "@effing/fn";
 const animationUrl = await fnUrl(
   "annie",
   "photo-zoom",
-  { imageUrl, frameCount, zoomLevel } satisfies PhotoZoomProps,
+  { imageUrl, frameCount, zoomLevel, darkness } satisfies PhotoZoomProps,
   { width: width * 1.2, height },
 );
 ```

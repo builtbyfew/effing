@@ -230,7 +230,31 @@ Text is easiest to draw with JSX: \`ctx.renderJsx\` wraps and aligns it, sizes t
 
 As in Chrome, it trims the element whose lines they are and does nothing on a flex box, so give a text in one an element of its own.
 
-When a text can be long, \`fonts.fitText(text, { style, maxWidth, maxHeight })\` gives the largest \`fontSize\` at which it fits in a box, from \`minFontSize\` (1 by default) to \`maxFontSize\` (1000). It gives \`minFontSize\` too when the text doesn't fit at that size either.`);
+When a text can be long, \`fonts.fitText(text, { style, maxWidth, maxHeight })\` gives the largest \`fontSize\` at which it fits in a box, from \`minFontSize\` (1 by default) to \`maxFontSize\` (1000). It gives \`minFontSize\` too when the text doesn't fit at that size either.
+
+A box with a \`maxWidth\` stays that wide once its text wraps, as in Chrome, which leaves empty space beside the lines of a caption or a speech bubble. To have it fit closely around them, give it the width that \`fonts.measureWrappedText(text, { style, maxWidth })\` measures:
+
+\`\`\`tsx
+import type { CSSProperties } from "@effing/canvas";
+
+const style: CSSProperties = {
+  fontFamily: "Inter",
+  fontSize: 64,
+  textAlign: "center",
+  textWrap: "balance",
+};
+await fonts.load(caption);
+const { width } = fonts.measureWrappedText(caption, { style, maxWidth: 800 });
+await ctx.renderJsx(
+  <div style={{ ...style, width, padding: "24px 32px", backgroundColor: "white" }}>
+    {caption}
+  </div>,
+);
+\`\`\`
+
+The \`width\` is that of the text alone, so don't set \`boxSizing: "border-box"\` on the box.
+
+Text on a photo needs something behind it, as you don't know how light the photo is where the text ends up: darken the photo (black at 0.45 over it is enough for large white text on any photo), or only the part under the text with a gradient, or put the text in a box.`);
 
   sections.push(`## 3D, depth of field and motion blur
 
@@ -315,7 +339,7 @@ const fonts = await loadFonts([
 const canvas = createCanvas(width, height, { fonts });
 \`\`\`
 
-A font has what an \`@font-face\` rule has: \`family\` and \`src\` (a URL, a path or bytes of a TTF, OTF, WOFF or WOFF2 file), and optionally \`weight\`, \`style\` and \`unicodeRange\`, which the file itself answers for when they're left out. \`fontFamily\`, \`fontWeight\` and \`fontStyle\` pick from them as in a browser; text that names no family, or only a generic one such as \`sans-serif\`, gets the first. A \`fontFamily\` without a loaded or generic one in it is an error, and a character that no font has is drawn as an empty box, which \`effing render\` reports. An emoji that no font has is a picture in JSX, and only a box with \`ctx.fillText\`. For text in other scripts, add a font with a \`unicodeRange\` (and its \`weight\` and \`style\`, or it counts as a normal one of 400) after the first: it's only fetched when a text needs it. \`ctx.renderJsx\` waits for it by itself, but \`ctx.measureText\`, \`ctx.fillText\`, \`fonts.fitText\` and \`ctx.drawImage\` with an SVG can't: do \`await fonts.load(text)\` before those for a text that can have any character, such as a title from the props. \`effing render\` reports it when that is missing. A fixed text that has no character in any \`unicodeRange\` doesn't need it. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
+A font has what an \`@font-face\` rule has: \`family\` and \`src\` (a URL, a path or bytes of a TTF, OTF, WOFF or WOFF2 file), and optionally \`weight\`, \`style\` and \`unicodeRange\`, which the file itself answers for when they're left out. \`fontFamily\`, \`fontWeight\` and \`fontStyle\` pick from them as in a browser; text that names no family, or only a generic one such as \`sans-serif\`, gets the first. A \`fontFamily\` without a loaded or generic one in it is an error, and a character that no font has is drawn as an empty box, which \`effing render\` reports. An emoji that no font has is a picture in JSX, and only a box with \`ctx.fillText\`. For text in other scripts, add a font with a \`unicodeRange\` (and its \`weight\` and \`style\`, or it counts as a normal one of 400) after the first: it's only fetched when a text needs it. \`ctx.renderJsx\` waits for it by itself, but \`ctx.measureText\`, \`ctx.fillText\`, \`fonts.fitText\`, \`fonts.measureWrappedText\` and \`ctx.drawImage\` with an SVG can't: do \`await fonts.load(text)\` before those for a text that can have any character, such as a title from the props. \`effing render\` reports it when that is missing. A fixed text that has no character in any \`unicodeRange\` doesn't need it. Fetch fonts at runtime; never bundle them — that limits where your fns can run.
 
 Most projects wrap font loading in a small helper module, to load each font only once and keep its URL out of every fn${guideFile ? ` — \`${guideFile}\` may describe yours` : ""}.`);
 
@@ -594,6 +618,9 @@ export async function* runner({
     const ctx = canvas.getContext("2d");
     const z = 1 + 0.05 * p;
     ctx.drawImage(photo, 0, 0, width * z, height * z);
+    // ...darkened, so that white text can be read on any photo...
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.fillRect(0, 0, width, height);
 
     // ...then JSX for the text/vector overlay only.
     await ctx.renderJsx(

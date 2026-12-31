@@ -29,6 +29,7 @@
 - [JSXElement](interfaces/JSXElement.md)
 - [LoadImageOptions](interfaces/LoadImageOptions.md)
 - [MatrixInit](interfaces/MatrixInit.md)
+- [MeasureWrappedTextOptions](interfaces/MeasureWrappedTextOptions.md)
 - [RenderOptions](interfaces/RenderOptions.md)
 - [TextMetrics](interfaces/TextMetrics.md)
 

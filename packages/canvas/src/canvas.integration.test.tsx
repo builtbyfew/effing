@@ -15,6 +15,7 @@ import {
   renderReactElement,
 } from "./index.ts";
 import type { CSSProperties, Fonts, MatrixInit } from "./index.ts";
+import { layOut } from "./jsx/scene.ts";
 
 const SQUARE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#00f"/></svg>`,
@@ -1052,6 +1053,167 @@ describe("encode, given what it can't do", () => {
   ])("rejects %s at %i", async (format, quality, message) => {
     const encoding = createCanvas(1, 1).encode(format as "jpeg", quality);
     await expect(encoding).rejects.toThrow(message);
+  });
+});
+
+describe("fonts.measureWrappedText", () => {
+  const text = "Welcome back to the show, everybody.";
+  const linesAt = async (style: CSSProperties, width: number) => {
+    const element = <div style={{ ...style, width }}>{text}</div>;
+    const size = { width: 1000, height: 1000 };
+    const [, , ...lines] = (await layOut(element, fonts, size)).boxes();
+    return lines;
+  };
+
+  it.each<CSSProperties>([
+    {},
+    { textWrap: "balance", textAlign: "center" },
+    { textWrap: "pretty", letterSpacing: 2 },
+    { textAlign: "justify" },
+    { whiteSpace: "pre-wrap" },
+    { whiteSpace: "pre-wrap", direction: "rtl" },
+    { whiteSpaceCollapse: "preserve" },
+    { whiteSpace: "pre-wrap", display: "-webkit-box" },
+    { textIndent: 20 },
+    { textIndent: 20, textAlign: "right", direction: "rtl" },
+  ])("is the width of a box around the lines, with %o", async (look) => {
+    const style = { ...look, fontSize: 40 };
+    const { width, height } = fonts.measureWrappedText(text, {
+      style,
+      maxWidth: 500,
+    });
+    const lines = await linesAt(style, 500);
+    const inBox = await linesAt(style, width);
+
+    expect(lines.length).toBeGreaterThan(1);
+    const texts = lines.map(({ text }) => text);
+    expect(inBox.map(({ text }) => text)).toEqual(texts);
+    const narrower = await linesAt(style, width - 2);
+    expect(narrower.map(({ text }) => text)).not.toEqual(texts);
+
+    const box = fonts.measureWrappedText(text, { style, maxWidth: width });
+    expect(box).toEqual({ width, height });
+  });
+
+  it("wraps at a word that is wider than the limit", () => {
+    const text = "a b c d e f everybody g h i j k";
+    const size = fonts.measureWrappedText(text, { maxWidth: 10 });
+    const word = fonts.measureWrappedText("everybody", { maxWidth: 500 });
+    expect(size.width).toBe(word.width);
+    const { width } = size;
+    expect(fonts.measureWrappedText(text, { maxWidth: width })).toEqual(size);
+  });
+
+  it.each<CSSProperties>([
+    { textIndent: 20 },
+    { textIndent: 20, textAlign: "center" },
+    { textIndent: 20, direction: "rtl" },
+    { textIndent: 20, textAlign: "left", direction: "rtl" },
+    { textIndent: 20, lineClamp: 2 },
+  ])("has room for a word and its indent, with %o", async (look) => {
+    const style = { ...look, fontSize: 40 };
+    const { width: word } = fonts.measureWrappedText("Welcome", {
+      style: { fontSize: 40 },
+      maxWidth: 500,
+    });
+    // With room to spare, and with less than it needs.
+    for (const maxWidth of [500, word + 5]) {
+      const box = fonts.measureWrappedText("Welcome", { style, maxWidth });
+      expect(box.width).toBeGreaterThanOrEqual(word + 19);
+      expect(box.width).toBeLessThanOrEqual(word + 20);
+    }
+  });
+
+  it.each<CSSProperties>([{}, { textIndent: 20 }, { direction: "rtl" }])(
+    "only has room for a space at the end that takes room, with %o",
+    (look) => {
+      const widthOf = (text: string) => {
+        const style = {
+          ...look,
+          fontSize: 40,
+          whiteSpace: "pre-wrap",
+        } as const;
+        return fonts.measureWrappedText(text, { style, maxWidth: 500 }).width;
+      };
+      const word = widthOf("Welcome");
+      for (const spaces of [" ", "\t", " \t ", "\u3000"]) {
+        expect(widthOf(`Welcome${spaces}`)).toBe(word);
+      }
+      expect(widthOf("Welcome\u00a0")).toBeGreaterThan(word + 5);
+    },
+  );
+
+  it("has room for a word between tabs, from right to left", () => {
+    const style = {
+      fontSize: 40,
+      whiteSpace: "pre",
+      direction: "rtl",
+    } as const;
+    const size = fonts.measureWrappedText("\tback \t", {
+      style,
+      maxWidth: 500,
+    });
+    const before = fonts.measureWrappedText("\tback", { style, maxWidth: 500 });
+    expect(size.width).toBeGreaterThanOrEqual(before.width);
+  });
+
+  it("is done for an indent that sticks out in any width", () => {
+    const style = { textIndent: -20 };
+    const box = fonts.measureWrappedText(text, { style, maxWidth: 200 });
+    expect(box.width).toBeLessThanOrEqual(200);
+  });
+
+  it("doesn't enlarge a font size in vw with the box", () => {
+    const measure = (fontSize: CSSProperties["fontSize"], maxWidth: number) =>
+      fonts.measureWrappedText("WelcomeWelcomeWelcome", {
+        style: { fontSize },
+        maxWidth,
+      });
+    expect(measure("10vw", 400)).toEqual(measure(40, 400));
+  });
+
+  it.each<CSSProperties>([
+    { padding: 24, border: "4px solid red" },
+    { display: "flex", whiteSpace: "pre-wrap" },
+    { position: "absolute", left: 100, maxWidth: 300, height: 20 },
+    { opacity: 0 },
+  ])("measures the text alone, with %o around it", (box) => {
+    const measure = (style: CSSProperties) =>
+      fonts.measureWrappedText(text, { style, maxWidth: 200 });
+    expect(measure(box)).toEqual(measure({}));
+  });
+
+  it.each<CSSProperties>([
+    { lineClamp: 2 },
+    {
+      display: "-webkit-box",
+      WebkitBoxOrient: "vertical",
+      WebkitLineClamp: 2,
+      overflow: "hidden",
+    },
+  ])("gives a text that is cut off no more than the limit, with %o", (look) => {
+    const style: CSSProperties = { ...look, fontSize: 40, textAlign: "right" };
+    const measure = (text: string) =>
+      fonts.measureWrappedText(text, { style, maxWidth: 500 });
+    const cutOff = measure(`${text} ${text}`);
+    expect(cutOff.width).toBeLessThanOrEqual(500);
+    expect(cutOff.height).toBe(measure(text).height);
+  });
+
+  it("gives whole pixels, and no more than the limit", () => {
+    const { width } = fonts.measureWrappedText("everybody", { maxWidth: 500 });
+    const text = "everybody everybody";
+    const box = fonts.measureWrappedText(text, { maxWidth: width + 0.5 });
+    expect(box.width).toBe(width);
+  });
+
+  it("has no width for no text", () => {
+    expect(fonts.measureWrappedText("", { maxWidth: 500 }).width).toBe(0);
+  });
+
+  it.each([0, -1, NaN, Infinity])("can't wrap at %d", (maxWidth) => {
+    const measure = () => fonts.measureWrappedText(text, { maxWidth });
+    expect(measure).toThrow(`${maxWidth}`);
   });
 });
 

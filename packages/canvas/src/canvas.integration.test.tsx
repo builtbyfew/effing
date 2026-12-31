@@ -3,7 +3,7 @@ import { PNG } from "pngjs";
 import type { ReactElement, ReactNode, SVGProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { decodeQoi } from "../../annie-player/src/qoi.ts";
-import { SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
+import { ARABIC, SANS_FACES, fontData } from "../chrome-suite/fonts.ts";
 import {
   DOMMatrix,
   ImageData,
@@ -1198,6 +1198,25 @@ describe("fonts.measureWrappedText", () => {
       expect(widthOf("Welcome\u00a0")).toBeGreaterThan(word + 5);
     },
   );
+
+  it("leaves out the space at the end of a line in Arabic", async () => {
+    const fonts = await loadFonts(
+      [SANS_FACES[0]!, ARABIC].map((face) => ({
+        ...face,
+        src: fontData(face),
+      })),
+    );
+    const style = { fontSize: 40, whiteSpace: "pre-wrap" } as const;
+    for (const direction of ["ltr", "rtl"] as const) {
+      const widthOf = (text: string) => {
+        const options = { style: { ...style, direction }, maxWidth: 500 };
+        return fonts.measureWrappedText(text, options).width;
+      };
+      for (const text of ["شكرا لك", "شكرا Welcome", "Welcome شكرا"]) {
+        expect(widthOf(`${text} `)).toBe(widthOf(text));
+      }
+    }
+  });
 
   it("has room for a word between tabs, from right to left", () => {
     const style = {

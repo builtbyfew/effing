@@ -207,9 +207,8 @@ function hangingSpace(
 ): number {
   const { whiteSpace, whiteSpaceCollapse } = style;
   if (/break-spaces/i.test(`${whiteSpace} ${whiteSpaceCollapse}`)) return 0;
-  // Other spaces, such as a no-break space, do take room. The text of a line is
-  // as it is seen: from right to left, it ends at the left.
-  const atEnd = style.direction === "rtl" ? /^[ \t\u3000]+/ : /[ \t\u3000]+$/;
+  // Other spaces, such as a no-break space, do take room.
+  const atEnd = /[ \t\u3000]+$/;
   const [spaces] = text.match(atEnd) ?? [];
   if (!spaces) return 0;
   const widthOf = (text: string) => {
@@ -224,11 +223,8 @@ function hangingSpace(
     return layOutText(fonts, text, look, viewport).lines[0]?.width ?? 0;
   };
   if (!spaces.includes("\t")) return widthOf(spaces);
-  // How wide a tab is depends on what is before it. Text from right to left isn't
-  // in the order of the tabs, so rather too much room than too little there.
-  const rest = text.replace(atEnd, "");
-  if (style.direction === "rtl" && rest.includes("\t")) return 0;
-  return Math.max(0, width - widthOf(rest));
+  // How wide a tab is depends on what is before it.
+  return Math.max(0, width - widthOf(text.replace(atEnd, "")));
 }
 
 /** How high the box of a text is, and where the lines in it are. */

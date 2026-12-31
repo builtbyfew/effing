@@ -175,7 +175,9 @@ function wrapText(
   // purpose, with a negative indent.
   let excess = 0;
   for (const [i, line] of lines.entries()) {
-    const spaces = hangingSpace(fonts, line.text!, style, viewport);
+    // Only the first line has the indent, which moves the tabs after it.
+    const look = i ? { ...style, textIndent: 0 } : style;
+    const spaces = hangingSpace(fonts, line, look, viewport);
     longest = Math.max(longest, line.width - spaces);
     // The ellipsis of a text that is cut off can stick out, as in Chrome, and
     // more room doesn't help.
@@ -199,25 +201,32 @@ function wrapText(
  */
 function hangingSpace(
   fonts: Fonts,
-  line: string,
+  { text = "", width }: { text?: string; width: number },
   style: CSSProperties,
   viewport: [width: number, height: number],
 ): number {
   const { whiteSpace, whiteSpaceCollapse } = style;
   if (/break-spaces/i.test(`${whiteSpace} ${whiteSpaceCollapse}`)) return 0;
-  // The text of a line is as it is seen: from right to left, it ends at the left.
-  const [spaces] =
-    line.match(style.direction === "rtl" ? /^\s+/ : /\s+$/) ?? [];
+  // Other spaces, such as a no-break space, do take room. The text of a line is
+  // as it is seen: from right to left, it ends at the left.
+  const atEnd = style.direction === "rtl" ? /^[ \t\u3000]+/ : /[ \t\u3000]+$/;
+  const [spaces] = text.match(atEnd) ?? [];
   if (!spaces) return 0;
-  // A `display: -webkit-box` leaves out a text of only spaces.
-  const look: CSSProperties = {
-    ...style,
-    display: "block",
-    whiteSpace: "break-spaces",
-    textIndent: 0,
+  const widthOf = (text: string) => {
+    // A `display: -webkit-box` leaves out a text of only spaces.
+    const look: CSSProperties = {
+      ...style,
+      display: "block",
+      whiteSpace: "pre",
+      textAlign: "start",
+      textAlignLast: "auto",
+    };
+    return layOutText(fonts, text, look, viewport).lines[0]?.width ?? 0;
   };
-  const { lines } = layOutText(fonts, spaces, look, viewport);
-  return lines[0]?.width ?? 0;
+  // How wide a tab is depends on what is before it.
+  return spaces.includes("\t")
+    ? Math.max(0, width - widthOf(text.replace(atEnd, "")))
+    : widthOf(spaces);
 }
 
 /** How high the box of a text is, and where the lines in it are. */

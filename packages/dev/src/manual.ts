@@ -243,6 +243,7 @@ const style: CSSProperties = {
   textAlign: "center",
   textWrap: "balance",
 };
+await fonts.load(caption);
 const { width } = fonts.measureWrappedText(caption, { style, maxWidth: 800 });
 await ctx.renderJsx(
   <div style={{ ...style, width, padding: "24px 32px", backgroundColor: "white" }}>

@@ -108,6 +108,8 @@ await ctx.renderJsx(
 `fonts.measureWrappedText` tells how wide and high a text is that wraps, for a box that fits closely around it. CSS alone can't make one: a box with a `maxWidth` stays that wide once its text wraps, in Chrome too.
 
 ```tsx
+import type { CSSProperties } from "@effing/canvas";
+
 await fonts.load(caption);
 const style: CSSProperties = {
   fontFamily: "Inter",

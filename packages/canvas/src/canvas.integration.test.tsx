@@ -1124,6 +1124,25 @@ describe("fonts.measureWrappedText", () => {
     }
   });
 
+  it.each<CSSProperties>([{}, { textIndent: 20 }, { direction: "rtl" }])(
+    "only has room for a space at the end that takes room, with %o",
+    (look) => {
+      const widthOf = (text: string) => {
+        const style = {
+          ...look,
+          fontSize: 40,
+          whiteSpace: "pre-wrap",
+        } as const;
+        return fonts.measureWrappedText(text, { style, maxWidth: 500 }).width;
+      };
+      const word = widthOf("Welcome");
+      for (const spaces of [" ", "\t", " \t ", "\u3000"]) {
+        expect(widthOf(`Welcome${spaces}`)).toBe(word);
+      }
+      expect(widthOf("Welcome\u00a0")).toBeGreaterThan(word + 5);
+    },
+  );
+
   it("is done for an indent that sticks out in any width", () => {
     const style = { textIndent: -20 };
     const box = fonts.measureWrappedText(text, { style, maxWidth: 200 });

@@ -166,7 +166,9 @@ function wrapText(
   width: number,
   viewport: [width: number, height: number],
 ) {
-  const { height, lines } = layOutText(fonts, text, style, viewport);
+  const { height, lines: boxes } = layOutText(fonts, text, style, viewport);
+  // `display: -webkit-box` can have a box around the lines.
+  const lines = boxes.filter(({ text }) => text !== undefined);
   const clamp = clampOf(style);
   let longest = 0;
   // How far lines reach past the end of the box. Past its start they only do on
@@ -207,7 +209,13 @@ function hangingSpace(
   const [spaces] =
     line.match(style.direction === "rtl" ? /^\s+/ : /\s+$/) ?? [];
   if (!spaces) return 0;
-  const look = { ...style, whiteSpace: "break-spaces", textIndent: 0 };
+  // A `display: -webkit-box` leaves out a text of only spaces.
+  const look: CSSProperties = {
+    ...style,
+    display: "block",
+    whiteSpace: "break-spaces",
+    textIndent: 0,
+  };
   const { lines } = layOutText(fonts, spaces, look, viewport);
   return lines[0]?.width ?? 0;
 }
@@ -225,7 +233,6 @@ function layOutText(
   // Any will do: the picture of an emoji is as large as the text, whatever it is.
   for (const emoji of scene.neededEmoji) scene.addEmoji(emoji, BLANK);
   scene.layOut();
-  const [box, ...inBox] = scene.boxes();
-  const lines = inBox.filter(({ text }) => text !== undefined);
+  const [box, ...lines] = scene.boxes();
   return { height: box!.height, lines };
 }

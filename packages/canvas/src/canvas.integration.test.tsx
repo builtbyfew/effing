@@ -1073,6 +1073,7 @@ describe("fonts.measureWrappedText", () => {
     { whiteSpace: "pre-wrap" },
     { whiteSpace: "pre-wrap", direction: "rtl" },
     { whiteSpaceCollapse: "preserve" },
+    { whiteSpace: "pre-wrap", display: "-webkit-box" },
     { textIndent: 20 },
     { textIndent: 20, textAlign: "right", direction: "rtl" },
   ])("is the width of a box around the lines, with %o", async (look) => {

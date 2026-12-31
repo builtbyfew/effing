@@ -57,9 +57,9 @@ export class Fonts extends native.Fonts {
    * height of a line.
    *
    * `ctx.renderJsx` fetches what it draws with by itself. `fitText`,
-   * `measureWrappedText`, `ctx.fillText`, `ctx.measureText` and `ctx.drawImage` with an
-   * SVG can't wait, so do it before those for a text that can have any character. It
-   * fetches nothing when there is nothing to fetch.
+   * `measureWrappedText`, `ctx.fillText`, `ctx.measureText` and `ctx.drawImage`
+   * with an SVG can't wait, so do it before those for a text that can have any
+   * character. It fetches nothing when there is nothing to fetch.
    *
    * @example
    * ```ts

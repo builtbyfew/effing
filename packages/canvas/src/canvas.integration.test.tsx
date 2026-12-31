@@ -1072,6 +1072,7 @@ describe("fonts.measureWrappedText", () => {
     { textAlign: "justify" },
     { whiteSpace: "pre-wrap" },
     { whiteSpace: "pre-wrap", direction: "rtl" },
+    { whiteSpaceCollapse: "preserve" },
     { textIndent: 20 },
     { textIndent: 20, textAlign: "right", direction: "rtl" },
   ])("is the width of a box around the lines, with %o", async (look) => {
@@ -1134,6 +1135,27 @@ describe("fonts.measureWrappedText", () => {
         maxWidth,
       });
     expect(measure("10vw", 400)).toEqual(measure(40, 400));
+  });
+
+  it.each<CSSProperties>([
+    { padding: 24, border: "4px solid red" },
+    { display: "flex", whiteSpace: "pre-wrap" },
+    { position: "absolute", left: 100, maxWidth: 300, height: 20 },
+    { opacity: 0 },
+  ])("measures the text alone, with %o around it", (box) => {
+    const measure = (style: CSSProperties) =>
+      fonts.measureWrappedText(text, { style, maxWidth: 200 });
+    expect(measure(box)).toEqual(measure({}));
+  });
+
+  it("gives a text that is cut off no more than the limit", () => {
+    const style = { fontSize: 40, lineClamp: 2, textAlign: "right" } as const;
+    const twice = `${text} ${text}`;
+    const box = fonts.measureWrappedText(twice, { style, maxWidth: 500 });
+    expect(box.width).toBeLessThanOrEqual(500);
+    expect(box.height).toBe(
+      fonts.measureWrappedText(text, { style, maxWidth: 500 }).height,
+    );
   });
 
   it("gives whole pixels, and no more than the limit", () => {

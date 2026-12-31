@@ -83,9 +83,9 @@ function fitsAt(
 export interface MeasureWrappedTextOptions {
   /**
    * What the text looks like: `fontFamily`, `fontSize`, `fontWeight`,
-   * `lineHeight`, `letterSpacing`, `textWrap` and so on. Leave out what is of
-   * the box around it, such as `padding` and `display`, and don't use `vw` and
-   * `vh`: only `ctx.renderJsx` knows how large the canvas is.
+   * `lineHeight`, `letterSpacing`, `textWrap` and so on. It can also have styles
+   * of the box around it, such as `padding`: those don't count. Don't use `vw`
+   * and `vh`, as only `ctx.renderJsx` knows how large the canvas is.
    */
   style?: CSSProperties;
   /** How wide a line can be, in pixels. */
@@ -102,11 +102,11 @@ export function measureWrappedText(
   if (!Number.isSafeInteger(limit) || limit < 1) {
     throw new Error(`Can't wrap text at a width of ${maxWidth}`);
   }
-  const layOutAt = (width: number, textAlign = style.textAlign) =>
-    wrapText(fonts, text, { ...style, textAlign, width }, width, [
-      limit,
-      limit,
-    ]);
+  const look = textStyleOf(style);
+  const layOutAt = (width: number, changes?: CSSProperties) => {
+    const inBox = { ...look, ...changes, width };
+    return wrapText(fonts, text, inBox, width, [limit, limit]);
+  };
 
   // A word that is too long gets the room it needs, and then more words may fit
   // beside each other. There is no such room for an indent of 100%.
@@ -120,8 +120,9 @@ export function measureWrappedText(
   }
 
   // Justified lines are as wide as the box, whatever is in them.
-  const justified = style.textAlign === "justify";
-  const { longest } = justified ? layOutAt(boxWidth, "start") : box;
+  const { longest } = isJustified(look)
+    ? layOutAt(boxWidth, { textAlign: "start", textAlignLast: "auto" })
+    : box;
 
   // As wide as the longest line is mostly right at once. But a line can need
   // more, for an indent, or as letters end up closer together once it is known
@@ -134,6 +135,28 @@ export function measureWrappedText(
   }
   return { width, height: Math.ceil(box.height) };
 }
+
+/** The styles that matter for how large a text is, without those of its box. */
+function textStyleOf(style: CSSProperties): CSSProperties {
+  const ofText =
+    /^(direction|font|hyphen|letter|line|maxLines|overflow|tab|text|unicodeBidi|webkit|white|word)/i;
+  return Object.fromEntries(
+    Object.entries(style).filter(
+      ([name, value]) =>
+        ofText.test(name) ||
+        // What `WebkitLineClamp` needs.
+        name === "boxOrient" ||
+        (name === "display" && value === "-webkit-box"),
+    ),
+  );
+}
+
+const isJustified = ({ textAlign, textAlignLast }: CSSProperties) =>
+  /justify/i.test(`${textAlign} ${textAlignLast}`);
+
+/** Whether lines are left out, and the last one ends in an ellipsis. */
+const isClamped = ({ lineClamp, WebkitLineClamp, maxLines }: CSSProperties) =>
+  [lineClamp, WebkitLineClamp, maxLines].some((lines) => lines !== undefined);
 
 /** The lines of a text in a box that is `width` wide, as `style` has it too. */
 function wrapText(
@@ -159,24 +182,29 @@ function wrapText(
     height,
     texts: lines.map(({ text }) => text),
     longest,
-    // Layout is in steps of 1/64px: one is only rounding.
-    excess: excess <= 1 / 64 ? 0 : excess,
+    // Layout is in steps of 1/64px: one is only rounding. And a text that is cut
+    // off doesn't need more room, though its ellipsis can stick out, as in Chrome.
+    excess: excess <= 1 / 64 || isClamped(style) ? 0 : excess,
   };
 }
 
-/** How wide the spaces are that `pre-wrap` keeps, but not in the box, at the end of a line. */
+/**
+ * How wide the spaces at the end of a line are. `white-space: pre-wrap` keeps
+ * them, but they don't take room in the box.
+ */
 function hangingSpace(
   fonts: Fonts,
   line: string,
   style: CSSProperties,
   viewport: [width: number, height: number],
 ): number {
-  if (style.whiteSpace !== "pre-wrap") return 0;
+  const { whiteSpace, whiteSpaceCollapse } = style;
+  if (/break-spaces/i.test(`${whiteSpace} ${whiteSpaceCollapse}`)) return 0;
   // The text of a line is as it is seen: from right to left, it ends at the left.
   const [spaces] =
     line.match(style.direction === "rtl" ? /^\s+/ : /\s+$/) ?? [];
   if (!spaces) return 0;
-  const look = { ...style, whiteSpace: "pre", textIndent: 0 };
+  const look = { ...style, whiteSpace: "break-spaces", textIndent: 0 };
   const { lines } = layOutText(fonts, spaces, look, viewport);
   return lines[0]?.width ?? 0;
 }

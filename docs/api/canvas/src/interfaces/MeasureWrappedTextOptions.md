@@ -27,6 +27,6 @@ How wide a line can be, in pixels.
 Defined in: [canvas/src/jsx/fit-text.ts:90](https://github.com/builtbyfew/effing/blob/main/packages/canvas/src/jsx/fit-text.ts#L90)
 
 What the text looks like: `fontFamily`, `fontSize`, `fontWeight`,
-`lineHeight`, `letterSpacing`, `textWrap` and so on. Leave out what is of
-the box around it, such as `padding` and `display`, and don't use `vw` and
-`vh`: only `ctx.renderJsx` knows how large the canvas is.
+`lineHeight`, `letterSpacing`, `textWrap` and so on. It can also have styles
+of the box around it, such as `padding`: those don't count. Don't use `vw`
+and `vh`, as only `ctx.renderJsx` knows how large the canvas is.

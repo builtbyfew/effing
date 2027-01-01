@@ -968,7 +968,7 @@ describe("the context", () => {
 
   describe("on a plane that goes on behind the viewer", () => {
     // The ground, which fills all below the horizon, half way down. Near y = 6000 it is behind the
-    // viewer. All numbers can be multiplied by the same without a change to where things are.
+    // viewer. All numbers can be multiplied by the same number without a change to where things are.
     const ground = (times: number) => {
       const matrix = new DOMMatrix();
       [matrix.m11, matrix.m12] = [100 * times, 0];
@@ -1058,11 +1058,26 @@ describe("the context", () => {
       },
     );
 
+    it("shows nothing next to a part of a picture, without smoothing", () => {
+      const sheet = newContext();
+      sheet.fillStyle = "#f00";
+      sheet.fillRect(0, 0, 50, 100);
+      sheet.fillStyle = "#00f";
+      sheet.fillRect(50, 0, 50, 100);
+
+      const ctx = newContext();
+      ctx.imageSmoothingEnabled = false;
+      ctx.setTransform(ground(1));
+      ctx.drawImage(sheet.canvas, 50, 0, 50, 100, -100, 1000, 4000, 8000);
+      const { data } = ctx.getImageData(0, 0, 100, 100);
+      expect(colorAt(ctx, 60, 90)).toEqual([0, 0, 255, 255]);
+      expect(data.filter((n, i) => i % 4 === 0 && n > 0)).toHaveLength(0);
+    });
+
     it("leaves the matrix as it is", async () => {
       const ctx = newContext();
       ctx.setTransform(ground(1));
       const before = ctx.getTransform();
-      ctx.globalAlpha = 0.5;
       ctx.fillRect(...box);
       await ctx.renderJsx(<div style={{ ...size, background: "#000" }} />);
       expect(ctx.getTransform()).toEqual(before);

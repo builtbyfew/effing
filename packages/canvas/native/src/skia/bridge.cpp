@@ -263,14 +263,20 @@ void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect
   SkPaint sk_paint = to_sk(paint);
   if (matrix.hasPerspective()) {
     sk_sp<SkImage> picture = image.sk;
+    SkIRect held = picture->bounds();
     if (sampling == Sampling::Smooth) {
       picture = smaller_version(picture, scale_at(matrix, to_sk(from).center()));
+    } else if (sampling == Sampling::Nearest) {
+      // Without smoothing, nothing next to the part may show along its edges.
+      held = to_sk(from).roundOut();
+      picture = picture->makeSubset(nullptr, held, {});
+      if (!picture) return;
     }
     // `drawImageRect` would cut off what is behind the viewer in the space of the picture, which the
     // matrix isn't balanced for.
     const SkMatrix local = SkMatrix::Concat(
-        stretch, SkMatrix::RectToRectOrIdentity(SkRect::Make(picture->bounds()),
-                                                SkRect::Make(image.sk->bounds())));
+        stretch,
+        SkMatrix::RectToRectOrIdentity(SkRect::Make(picture->bounds()), SkRect::Make(held)));
     sk_paint.setShader(picture->makeShader(SkTileMode::kClamp, SkTileMode::kClamp, how, &local));
     canvas.drawRect(to_sk(to), sk_paint);
     return;

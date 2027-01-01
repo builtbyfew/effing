@@ -106,8 +106,11 @@ impl Canvas<'_> {
         );
         // There is none for a line that isn't one.
         if let Some(shader) = shader.as_ref() {
-            let line = Rect::NOTHING.with(at(c));
-            self.with_balanced_matrix(|| line, |canvas| ffi::clip_shader(canvas, shader, is_more));
+            let on_line = Rect::NOTHING.with(at(c));
+            self.with_balanced_matrix(
+                || on_line,
+                |canvas| ffi::clip_shader(canvas, shader, is_more),
+            );
         }
     }
 

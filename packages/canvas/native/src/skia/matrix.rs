@@ -74,6 +74,9 @@ impl Matrix {
     /// All numbers of a matrix can be multiplied by the same number without a change to where it
     /// puts things, but not to how far away it says that they are. When that is a lot, [`NEAREST`]
     /// gets lost in the rounding, and when it is very little, everything is nearer than that.
+    ///
+    /// It can still go wrong for a shape that reaches ten million units or more along a horizon that
+    /// is askew on it: its numbers are too rough there.
     pub fn balanced(&self, bounds: &Rect) -> Self {
         let size = self.size_at_horizon(bounds);
         if self.is_affine() || !size.is_normal() {

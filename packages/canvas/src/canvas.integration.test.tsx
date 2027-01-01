@@ -965,6 +965,90 @@ describe("the context", () => {
     expect(() => ctx.createImageData(Infinity, 1)).toThrow("Infinity");
     expect(() => ctx.getImageData(0, 0, NaN, 1)).toThrow("NaN");
   });
+
+  describe("on a plane that goes on behind the viewer", () => {
+    // The ground, which fills all below the horizon, half way down. Near y = 6000 it is behind the
+    // viewer. All numbers can be multiplied by the same without a change to where things are.
+    const ground = (times: number) => {
+      const matrix = new DOMMatrix();
+      [matrix.m11, matrix.m12] = [100 * times, 0];
+      [matrix.m21, matrix.m22, matrix.m24] = [-50 * times, -50 * times, -times];
+      [matrix.m41, matrix.m42] = [
+        50 * 6000 * times,
+        (50 * 6000 + 9000) * times,
+      ];
+      matrix.m44 = 6000 * times;
+      return matrix;
+    };
+    const box = [-4000, 1000, 8000, 8000] as const;
+    const size = { width: 8000, height: 8000, flexShrink: 0 };
+
+    it.each<[string, (ctx: Context) => void | Promise<void>]>([
+      ["fillRect", (ctx) => ctx.fillRect(...box)],
+      [
+        "drawImage",
+        (ctx) => {
+          const image = newContext();
+          image.fillRect(0, 0, 100, 100);
+          ctx.drawImage(image.canvas, ...box);
+        },
+      ],
+      [
+        "stroke",
+        (ctx) => {
+          ctx.lineWidth = 8000;
+          ctx.beginPath();
+          ctx.moveTo(-4000, 5000);
+          ctx.lineTo(4000, 5000);
+          ctx.stroke();
+        },
+      ],
+      [
+        "clip",
+        (ctx) => {
+          ctx.rect(...box);
+          ctx.clip();
+          ctx.resetTransform();
+          ctx.fillRect(0, 0, 100, 100);
+        },
+      ],
+      [
+        "a shadow",
+        (ctx) => {
+          ctx.shadowColor = "#000";
+          ctx.shadowOffsetX = 1;
+          ctx.fillRect(...box);
+        },
+      ],
+      [
+        "renderJsx",
+        (ctx) => {
+          ctx.translate(-4000, 1000);
+          const style = { ...size, background: "#000", opacity: 0.99 };
+          return ctx.renderJsx(<div style={style} />);
+        },
+      ],
+    ])("draws nothing above the horizon: %s", async (_, draw) => {
+      for (const times of [1, 1000, 1 / 6000, 1e-9]) {
+        const ctx = newContext();
+        ctx.setTransform(ground(times));
+        await draw(ctx);
+        const heights = [1, 48, 52, 98];
+        const opacities = heights.map((y) => colorAt(ctx, 50, y)[3]! > 250);
+        expect(opacities, `${times} times`).toEqual([false, false, true, true]);
+      }
+    });
+
+    it("leaves the matrix as it is", async () => {
+      const ctx = newContext();
+      ctx.setTransform(ground(1));
+      const before = ctx.getTransform();
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(...box);
+      await ctx.renderJsx(<div style={{ ...size, background: "#000" }} />);
+      expect(ctx.getTransform()).toEqual(before);
+    });
+  });
 });
 
 describe("pixels", () => {

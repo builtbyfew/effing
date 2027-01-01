@@ -166,8 +166,10 @@ fn as_one(canvas: &mut Canvas, layer: &Layer, draw: impl FnOnce(&mut Canvas)) {
     if layer.opacity == 1.0 && layer.blend == BlendMode::SrcOver {
         return draw(canvas);
     }
+    canvas.save();
     canvas.begin_layer(layer);
     draw(canvas);
+    canvas.restore();
     canvas.restore();
 }
 

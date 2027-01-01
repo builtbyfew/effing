@@ -2,9 +2,13 @@ use std::ops::Mul;
 
 use super::{Point, Rect, bridge::ffi};
 
-/// What is at the eye or behind it can't be seen. This is how close to it things can come, where 1
-/// is as far as the page is.
-const NEAREST: f32 = 1e-4;
+/// What is at the eye or behind it can't be seen. This is how close to it things can come: Skia cuts
+/// off what is nearer, by the distance that the last row of a matrix gives.
+const NEAREST: f32 = 1.0 / 16384.0;
+
+/// The power of two that the distances have after [`Matrix::balanced`]. Higher cuts off less, but
+/// from 8 on a cut can end up behind the eye, and what is there then shows, upside down.
+const FARTHEST: i32 = 5;
 
 /// A 4x4 matrix, column by column: `DOMMatrix`'s m11, m12 … m44.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -64,6 +68,27 @@ impl Matrix {
         self.is_affine() && (self.0[1], self.0[4]) == (0.0, 0.0)
     }
 
+    /// The same transform, in numbers that suit Skia when it draws what is in `bounds`.
+    ///
+    /// All numbers of a matrix can be multiplied by the same without a change to where it puts
+    /// things, but not to how far away it says that they are. When that is a lot, [`NEAREST`] gets
+    /// lost in the rounding, and when it is very little, everything is nearer than that.
+    pub fn balanced(&self, bounds: &Rect) -> Self {
+        if self.is_affine() {
+            return *self;
+        }
+        let Rect { left, top, right, bottom } = *bounds;
+        let [g, h, i] = [self.0[3], self.0[7], self.0[15]].map(f32::abs);
+        // Before the sum, as that is how large the rounding errors are.
+        let farthest = g * left.abs().max(right.abs()) + h * top.abs().max(bottom.abs()) + i;
+        if !farthest.is_normal() {
+            return *self;
+        }
+        // Times a power of two nothing is rounded.
+        let times = 2.0_f32.powi(FARTHEST - farthest.log2().floor() as i32);
+        Self(self.0.map(|number| number * times))
+    }
+
     /// `None` when it flattens everything to a line or a point.
     pub fn inverse(&self) -> Option<Self> {
         let mut inverse = [0.0; 16];
@@ -89,8 +114,9 @@ impl Matrix {
     /// eye.
     pub fn map_corners(&self, rect: &Rect) -> Vec<[f32; 3]> {
         let Rect { left, top, right, bottom } = *rect;
+        let matrix = self.balanced(rect);
         let corners = [(left, top), (right, top), (right, bottom), (left, bottom)].map(|(x, y)| {
-            let row = |i: usize| self.0[i] * x + self.0[4 + i] * y + self.0[12 + i];
+            let row = |i: usize| matrix.0[i] * x + matrix.0[4 + i] * y + matrix.0[12 + i];
             [row(0), row(1), row(2), row(3)]
         });
         let seen = keep_positive(&corners, |[.., w]| w - NEAREST);

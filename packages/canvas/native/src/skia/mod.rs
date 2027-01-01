@@ -68,9 +68,10 @@ impl Canvas<'_> {
         ffi::restore(self.0.as_mut());
     }
 
-    /// Goes on drawing on a layer of its own, which [`Canvas::restore`] puts on the canvas.
+    /// Goes on drawing on a layer of its own, which [`Canvas::restore`] puts on the canvas. After
+    /// that the matrix can be the same one in other numbers, see [`Matrix::balanced`].
     pub fn begin_layer(&mut self, layer: &Layer) {
-        ffi::save_layer(self.0.as_mut(), layer);
+        self.balanced(|| layer.bounds, |canvas| ffi::save_layer(canvas, layer));
     }
 
     pub fn matrix(&self) -> Matrix {
@@ -86,7 +87,7 @@ impl Canvas<'_> {
     }
 
     pub fn clip(&mut self, path: &Path) {
-        ffi::clip_path(self.0.as_mut(), &path.0);
+        self.balanced(|| path.bounds(), |canvas| ffi::clip_path(canvas, &path.0));
     }
 
     /// Clips to where `a * x + b * y` is more than `c`, or to everything else. Each pixel is on one
@@ -111,11 +112,12 @@ impl Canvas<'_> {
 
     /// Leaves out what is inside `path`.
     pub fn clip_out(&mut self, path: &Path) {
-        ffi::clip_out_path(self.0.as_mut(), &path.0);
+        self.balanced(|| path.bounds(), |canvas| ffi::clip_out_path(canvas, &path.0));
     }
 
     pub fn draw(&mut self, path: &Path, paint: &Paint) {
-        ffi::draw_path(self.0.as_mut(), &path.0, paint);
+        let bounds = || path.bounds().outset(paint.stroke.reach());
+        self.balanced(bounds, |canvas| ffi::draw_path(canvas, &path.0, paint));
     }
 
     /// Paints everything the clip leaves.
@@ -132,7 +134,19 @@ impl Canvas<'_> {
         sampling: Sampling,
         paint: &Paint,
     ) {
-        ffi::draw_image(self.0.as_mut(), image, from, to, sampling, paint);
+        let draw = |canvas: Pin<&mut _>| ffi::draw_image(canvas, image, from, to, sampling, paint);
+        self.balanced(|| *to, draw);
+    }
+
+    /// Has Skia do something with what is in `bounds`, with a matrix that suits that.
+    fn balanced(&mut self, bounds: impl FnOnce() -> Rect, act: impl FnOnce(Pin<&mut ffi::Canvas>)) {
+        let matrix = self.matrix();
+        if matrix.is_affine() {
+            return act(self.0.as_mut());
+        }
+        self.set_matrix(&matrix.balanced(&bounds()));
+        act(self.0.as_mut());
+        self.set_matrix(&matrix);
     }
 }
 
@@ -229,7 +243,7 @@ impl Path {
     }
 
     pub fn add(&mut self, path: &Path, matrix: &Matrix) {
-        self.0.pin_mut().add_path(&path.0, &matrix.0);
+        self.0.pin_mut().add_path(&path.0, &matrix.balanced(&path.bounds()).0);
     }
 
     pub fn close(&mut self) {
@@ -237,6 +251,7 @@ impl Path {
     }
 
     pub fn transform(&mut self, matrix: &Matrix) {
+        let matrix = matrix.balanced(&self.bounds());
         self.0.pin_mut().transform(&matrix.0);
     }
 
@@ -251,7 +266,7 @@ impl Path {
 
     /// The outline of what `stroke` covers, as precise as it takes to draw it with `matrix`.
     pub fn stroked(&self, stroke: &Stroke, matrix: &Matrix) -> Self {
-        Self(self.0.stroked(stroke, &matrix.0))
+        Self(self.0.stroked(stroke, &matrix.balanced(&self.bounds()).0))
     }
 }
 

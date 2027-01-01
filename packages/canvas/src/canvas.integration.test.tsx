@@ -1039,6 +1039,25 @@ describe("the context", () => {
       }
     });
 
+    it.each(["fillRect", "drawImage"])(
+      "draws all of it when it is very large: %s",
+      (call) => {
+        for (const far of [1e5, 1e7, 1e9]) {
+          const ctx = newContext();
+          ctx.setTransform(ground(1));
+          const all = [-far, -far, 2 * far, 2 * far] as const;
+          if (call === "fillRect") ctx.fillRect(...all);
+          else {
+            const image = newContext();
+            image.fillRect(0, 0, 100, 100);
+            ctx.drawImage(image.canvas, ...all);
+          }
+          const opacities = [48, 52, 98].map((y) => colorAt(ctx, 50, y)[3]);
+          expect(opacities, `${far}`).toEqual([0, 255, 255]);
+        }
+      },
+    );
+
     it("leaves the matrix as it is", async () => {
       const ctx = newContext();
       ctx.setTransform(ground(1));

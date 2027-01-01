@@ -68,10 +68,10 @@ impl Canvas<'_> {
         ffi::restore(self.0.as_mut());
     }
 
-    /// Goes on drawing on a layer of its own, which [`Canvas::restore`] puts on the canvas. After
-    /// that the matrix can be the same one in other numbers, see [`Matrix::balanced`].
+    /// Goes on drawing on a layer of its own, which [`Canvas::restore`] puts on the canvas. The
+    /// matrix that it puts back can be the same one in other numbers, see [`Matrix::balanced`].
     pub fn begin_layer(&mut self, layer: &Layer) {
-        self.balanced(|| layer.bounds, |canvas| ffi::save_layer(canvas, layer));
+        self.with_balanced_matrix(|| layer.bounds, |canvas| ffi::save_layer(canvas, layer));
     }
 
     pub fn matrix(&self) -> Matrix {
@@ -87,7 +87,7 @@ impl Canvas<'_> {
     }
 
     pub fn clip(&mut self, path: &Path) {
-        self.balanced(|| path.bounds(), |canvas| ffi::clip_path(canvas, &path.0));
+        self.with_balanced_matrix(|| path.bounds(), |canvas| ffi::clip_path(canvas, &path.0));
     }
 
     /// Clips to where `a * x + b * y` is more than `c`, or to everything else. Each pixel is on one
@@ -106,18 +106,19 @@ impl Canvas<'_> {
         );
         // There is none for a line that isn't one.
         if let Some(shader) = shader.as_ref() {
-            ffi::clip_shader(self.0.as_mut(), shader, is_more);
+            let line = Rect::NOTHING.with(at(c));
+            self.with_balanced_matrix(|| line, |canvas| ffi::clip_shader(canvas, shader, is_more));
         }
     }
 
     /// Leaves out what is inside `path`.
     pub fn clip_out(&mut self, path: &Path) {
-        self.balanced(|| path.bounds(), |canvas| ffi::clip_out_path(canvas, &path.0));
+        self.with_balanced_matrix(|| path.bounds(), |canvas| ffi::clip_out_path(canvas, &path.0));
     }
 
     pub fn draw(&mut self, path: &Path, paint: &Paint) {
         let bounds = || path.bounds().outset(paint.stroke.reach());
-        self.balanced(bounds, |canvas| ffi::draw_path(canvas, &path.0, paint));
+        self.with_balanced_matrix(bounds, |canvas| ffi::draw_path(canvas, &path.0, paint));
     }
 
     /// Paints everything the clip leaves.
@@ -135,11 +136,15 @@ impl Canvas<'_> {
         paint: &Paint,
     ) {
         let draw = |canvas: Pin<&mut _>| ffi::draw_image(canvas, image, from, to, sampling, paint);
-        self.balanced(|| *to, draw);
+        self.with_balanced_matrix(|| *to, draw);
     }
 
     /// Has Skia do something with what is in `bounds`, with a matrix that suits that.
-    fn balanced(&mut self, bounds: impl FnOnce() -> Rect, act: impl FnOnce(Pin<&mut ffi::Canvas>)) {
+    fn with_balanced_matrix(
+        &mut self,
+        bounds: impl FnOnce() -> Rect,
+        act: impl FnOnce(Pin<&mut ffi::Canvas>),
+    ) {
         let matrix = self.matrix();
         if matrix.is_affine() {
             return act(self.0.as_mut());

@@ -2,13 +2,14 @@ use std::ops::Mul;
 
 use super::{Point, Rect, bridge::ffi};
 
-/// What is at the eye or behind it can't be seen. This is how close to it things can come: Skia cuts
-/// off what is nearer, by the distance that the last row of a matrix gives.
+/// What is at the eye or behind it can't be seen. This is how close to it things can come in a matrix
+/// that is [`Matrix::balanced`]: Skia cuts off what is nearer.
 const NEAREST: f32 = 1.0 / 16384.0;
 
-/// The power of two that the distances have after [`Matrix::balanced`]. Higher cuts off less, but
-/// from 8 on a cut can end up behind the eye, and what is there then shows, upside down.
-const FARTHEST: i32 = 5;
+/// How large the numbers are that the distance to the horizon is the sum of, in a matrix that is
+/// balanced: 2 to this power, or up to twice that. Lower cuts off more that is near, but from 8 on
+/// the rounding can put a cut behind the eye, and what is there then shows, upside down.
+const SIZE_AT_HORIZON: i32 = 5;
 
 /// A 4x4 matrix, column by column: `DOMMatrix`'s m11, m12 … m44.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -70,23 +71,42 @@ impl Matrix {
 
     /// The same transform, in numbers that suit Skia when it draws what is in `bounds`.
     ///
-    /// All numbers of a matrix can be multiplied by the same without a change to where it puts
-    /// things, but not to how far away it says that they are. When that is a lot, [`NEAREST`] gets
-    /// lost in the rounding, and when it is very little, everything is nearer than that.
+    /// All numbers of a matrix can be multiplied by the same number without a change to where it
+    /// puts things, but not to how far away it says that they are. When that is a lot, [`NEAREST`]
+    /// gets lost in the rounding, and when it is very little, everything is nearer than that.
     pub fn balanced(&self, bounds: &Rect) -> Self {
-        if self.is_affine() {
-            return *self;
-        }
-        let Rect { left, top, right, bottom } = *bounds;
-        let [g, h, i] = [self.0[3], self.0[7], self.0[15]].map(f32::abs);
-        // Before the sum, as that is how large the rounding errors are.
-        let farthest = g * left.abs().max(right.abs()) + h * top.abs().max(bottom.abs()) + i;
-        if !farthest.is_normal() {
+        let size = self.size_at_horizon(bounds);
+        if self.is_affine() || !size.is_normal() {
             return *self;
         }
         // Times a power of two nothing is rounded.
-        let times = 2.0_f32.powi(FARTHEST - farthest.log2().floor() as i32);
+        let times = 2.0_f32.powi(SIZE_AT_HORIZON - size.log2().floor() as i32);
         Self(self.0.map(|number| number * times))
+    }
+
+    /// How large the numbers are that add up to the distance from the eye, where `bounds` meets the
+    /// horizon or else comes nearest to it. The distance there can be as wrong as they are rounded.
+    fn size_at_horizon(&self, bounds: &Rect) -> f32 {
+        let Rect { left, top, right, bottom } = *bounds;
+        let [across, down, start] = [self.0[3], self.0[7], self.0[15]];
+        let distance = |x: f32, y: f32| across * x + down * y + start;
+        let size = |x: f32, y: f32| (across * x).abs() + (down * y).abs() + start.abs();
+        let meets = |one: f32, other: f32| (one < 0.0) != (other < 0.0);
+
+        // On the horizon, what one side adds is what the others take away.
+        let on_rows = ([top, bottom].into_iter())
+            .filter(|y| meets(distance(left, *y), distance(right, *y)))
+            .map(|y| size(0.0, y) + distance(0.0, y).abs());
+        let on_columns = ([left, right].into_iter())
+            .filter(|x| meets(distance(*x, top), distance(*x, bottom)))
+            .map(|x| size(x, 0.0) + distance(x, 0.0).abs());
+
+        on_rows.chain(on_columns).reduce(f32::max).unwrap_or_else(|| {
+            let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
+            let how_far = |(x, y): &(f32, f32)| distance(*x, *y).abs();
+            let nearest = corners.into_iter().min_by(|a, b| how_far(a).total_cmp(&how_far(b)));
+            nearest.map_or(0.0, |(x, y)| size(x, y))
+        })
     }
 
     /// `None` when it flattens everything to a line or a point.

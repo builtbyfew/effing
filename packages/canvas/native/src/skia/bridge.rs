@@ -219,6 +219,8 @@ pub mod ffi {
         type Surface;
         type Canvas;
         type Path;
+        /// A path that never changes again, so that any thread can draw it.
+        type Outline;
         type Shader;
         type Filter;
         type Image;
@@ -227,6 +229,8 @@ pub mod ffi {
         type Recorder;
 
         fn new_surface(width: i32, height: i32) -> UniquePtr<Surface>;
+        fn width(self: &Surface) -> i32;
+        fn height(self: &Surface) -> i32;
         fn canvas(self: Pin<&mut Surface>) -> Pin<&mut Canvas>;
         /// What is on the surface now. Shares its pixels until either is drawn on.
         fn snapshot(self: &Surface) -> SharedPtr<Image>;
@@ -234,6 +238,9 @@ pub mod ffi {
         fn read(self: Pin<&mut Surface>, x: i32, y: i32, pixels: &mut Pixels);
         /// Replaces the pixels at `x`, `y`.
         fn write(self: Pin<&mut Surface>, x: i32, y: i32, pixels: &Pixels);
+        /// The pixels themselves, row by row, multiplied by their alpha. Whoever changes them sees
+        /// to it that there are no snapshots that share them.
+        fn pixels(self: Pin<&mut Surface>) -> &mut [u8];
 
         fn new_recorder(area: &Rect) -> UniquePtr<Recorder>;
         fn recording(self: Pin<&mut Recorder>) -> Pin<&mut Canvas>;
@@ -242,16 +249,22 @@ pub mod ffi {
         fn save(canvas: Pin<&mut Canvas>);
         fn save_layer(canvas: Pin<&mut Canvas>, layer: &Layer);
         fn restore(canvas: Pin<&mut Canvas>);
+        /// Back to no matrix and no clip.
+        fn restore_all(canvas: Pin<&mut Canvas>);
         /// The 4x4 matrix, column by column.
         fn matrix(canvas: &Canvas) -> [f32; 16];
         fn set_matrix(canvas: Pin<&mut Canvas>, matrix: &[f32; 16]);
         fn concat(canvas: Pin<&mut Canvas>, matrix: &[f32; 16]);
-        fn clip_path(canvas: Pin<&mut Canvas>, path: &Path);
+        fn clip_path(canvas: Pin<&mut Canvas>, path: &Outline);
+        /// May leave out what isn't in any of these areas of whole pixels, for speed. What is in them
+        /// is drawn as it would be without this, apart from a pixel that is now and then a level
+        /// or two off: Skia rounds a little differently under such a clip.
+        fn clip_to_areas(canvas: Pin<&mut Canvas>, areas: &[Rect]);
         /// Clips to what a shader fills, or to everything else.
         fn clip_shader(canvas: Pin<&mut Canvas>, shader: &Shader, inside: bool);
         /// Clips to everything but the inside of `path`.
-        fn clip_out_path(canvas: Pin<&mut Canvas>, path: &Path);
-        fn draw_path(canvas: Pin<&mut Canvas>, path: &Path, paint: &Paint);
+        fn clip_out_path(canvas: Pin<&mut Canvas>, path: &Outline);
+        fn draw_path(canvas: Pin<&mut Canvas>, path: &Outline, paint: &Paint);
         /// Fills everything that isn't clipped away.
         fn draw_paint(canvas: Pin<&mut Canvas>, paint: &Paint);
         fn draw_image(
@@ -264,10 +277,17 @@ pub mod ffi {
         );
 
         fn invert(matrix: &[f32; 16], inverse: &mut [f32; 16]) -> bool;
+        /// Does the right one first, rounded as [`concat`] does it.
+        fn multiply(left: &[f32; 16], right: &[f32; 16]) -> [f32; 16];
 
         fn new_path() -> UniquePtr<Path>;
         /// `None`, as a null pointer, when `data` isn't SVG path data.
         fn path_from_svg(data: &str) -> UniquePtr<Path>;
+        /// As it is now.
+        fn outline(self: &Path) -> &SharedPtr<Outline>;
+        /// Whether its fill is that of a rectangle, and of which.
+        fn is_rect(self: &Outline, rect: &mut Rect) -> bool;
+        fn bytes(self: &Outline) -> usize;
         fn copy(self: &Path) -> UniquePtr<Path>;
         fn is_empty(self: &Path) -> bool;
         fn bounds(self: &Path) -> Rect;
@@ -294,6 +314,13 @@ pub mod ffi {
         /// The outline of the path and a stroke of `width` together.
         fn emboldened(self: &Path, width: f32) -> UniquePtr<Path>;
 
+        /// Whether it certainly is, everywhere.
+        fn is_opaque(self: &Shader) -> bool;
+        /// Whether it reads those of an image, or of a picture that Skia makes an image of first.
+        fn reads_pixels(self: &Shader) -> bool;
+        /// Which image it reads, 0 for none.
+        fn image_id(self: &Shader) -> u32;
+        fn image_bytes(self: &Shader) -> usize;
         fn linear_gradient(
             start: Point,
             end: Point,
@@ -395,6 +422,13 @@ pub mod ffi {
         fn image_from_pixels(pixels: &Pixels, premultiplied: bool) -> SharedPtr<Image>;
         fn width(self: &Image) -> i32;
         fn height(self: &Image) -> i32;
+        /// The same for images with the same pixels in memory, and for no others.
+        fn id(self: &Image) -> u32;
+        /// Whether it is a snapshot of a surface that has changed since the last one.
+        fn is_fresh(self: &Image) -> bool;
+        /// Whether all pixels in an area are opaque, and there are any. `false` can also mean that
+        /// one just outside it isn't.
+        fn is_opaque(self: &Image, area: &Rect) -> bool;
         /// The red, green, blue and alpha of each pixel, multiplied by that alpha.
         fn premultiplied(self: &Image) -> &[u8];
         /// `quality` goes from 0 to 100. Empty when Skia can't make one of this image.

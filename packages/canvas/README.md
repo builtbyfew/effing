@@ -176,13 +176,15 @@ await ctx.renderAverage(32, (ctx, i) => {
 });
 ```
 
-Each drawing gets a clean `ctx` to draw on in place of the outer one: transparent, with nothing set but the matrix of the outer one. `draw` can be async, to use `ctx.renderJsx`, and the drawings are made one after the other.
+Each drawing gets a clean `ctx` to draw on in place of the outer one: transparent, with nothing set but the matrix of the outer one. It is for that drawing only. `draw` can be async, to use `ctx.renderJsx`, and is called again once it is done.
 
 The average goes on the canvas once, as `ctx.drawImage` would put it there: under the clip, alpha, blend mode, filter and shadow that are set. So one thing that moves can be blurred over a background that stays sharp. As with `ctx.renderJsx`, await it before you go on with `ctx`.
 
 It is made in more than 8 bits, and rounded up in some pixels and down in others where it falls between two levels, so a soft gradient has no bands. That pattern is the same in every frame, and what all drawings have in common stays exactly as it is.
 
-It takes as long as the drawings, and at 1080x1920 some 3 ms more for each and 40 ms once. A box in 3D (see [JSX](#jsx)) gets depth of field when its `perspectiveOrigin` moves within a small circle: what has no depth then stays sharp. `effing manual` has an example.
+What `draw` draws is noted down first. Then several drawings are made at once, one on each processor, and what is hidden behind something opaque is left out. So with more processors it takes less time, apart from what your own code takes. At 1080x1920 the average itself takes some 25 ms, and 1 ms for each drawing. A `draw` that reads pixels, with `getImageData` or by drawing `ctx.canvas`, has to wait for them: then that drawing is made right there, one after the other.
+
+A box in 3D (see [JSX](#jsx)) gets depth of field when its `perspectiveOrigin` moves within a small circle: what has no depth then stays sharp. `effing manual` has an example.
 
 ## Files
 

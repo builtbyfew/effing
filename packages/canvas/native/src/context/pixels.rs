@@ -23,7 +23,7 @@ use crate::{
 pub type Drawn<'a> = Option<Either<ClassInstance<'a, Image>, ClassInstance<'a, Context>>>;
 
 /// The picture of something that can be drawn, unless it has text in a font that isn't there.
-pub fn picture_of(drawn: &Drawn, context: &Context) -> Result<Picture> {
+pub fn picture_of(drawn: &mut Drawn, context: &mut Context) -> Result<Picture> {
     match drawn {
         None => Ok(Picture::Bitmap(context.surface.snapshot())),
         Some(Either::A(image)) => {
@@ -40,10 +40,10 @@ pub fn picture_of(drawn: &Drawn, context: &Context) -> Result<Picture> {
 #[napi]
 pub fn draw_image(
     context: &mut Context,
-    #[napi(ts_arg_type = "Image | Context | undefined")] image: Drawn,
+    #[napi(ts_arg_type = "Image | Context | undefined")] mut image: Drawn,
     numbers: Vec<f64>,
 ) -> Result<()> {
-    let picture = picture_of(&image, context)?;
+    let picture = picture_of(&mut image, context)?;
     let size = picture.size();
     let [width, height] = [size.x, size.y].map(f64::from);
     let (from, to) = match numbers[..] {
@@ -96,7 +96,7 @@ pub fn write_pixels(
 #[napi(ts_args_type = "context: Context, format: ImageFormat, quality: number")]
 pub fn encode<'env>(
     env: &'env Env,
-    context: &Context,
+    context: &mut Context,
     format: String,
     quality: i32,
 ) -> Result<PromiseRaw<'env, Buffer>> {

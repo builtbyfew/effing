@@ -735,6 +735,197 @@ describe("renderAverage", () => {
     expect(alphas[5]).toBe(0);
   });
 
+  // What is drawn is only noted down, until something asks for the pixels. From then on it goes on
+  // the canvas right away.
+  const drawnAtOnce = (ctx: Context) => ctx.getImageData(0, 0, 1, 1);
+  const pixels = (ctx: Context) => ctx.getImageData(0, 0, 100, 100).data;
+
+  /** A card with round corners, and a hole. */
+  const card = newContext(200, 120);
+  card.fillStyle = "teal";
+  card.beginPath();
+  card.roundRect(0, 0, 200, 120, 30);
+  card.fill();
+  card.clearRect(120, 50, 10, 10);
+  // So that it isn't new to the drawings below, which don't look through what is.
+  newContext().drawImage(card.canvas, 0, 0);
+
+  const stripes = newContext(140, 64);
+  for (let x = 0; x < 140; x++)
+    fill(stripes, x % 2 ? "#fff" : "#000", x, 0, 1, 64);
+
+  const inPerspective = (ctx: Context, turn: number) => {
+    const camera = new DOMMatrix();
+    camera.m34 = -1 / 200;
+    ctx.translate(50, 50);
+    ctx.transform(camera);
+    ctx.transform(new DOMMatrix().rotate(20, turn));
+  };
+  const drawings: Record<string, (ctx: Context, i: number) => unknown> = {
+    "pictures over each other, in perspective": (ctx, i) => {
+      fill(ctx, "#fff", 0, 0, 100, 100);
+      for (let n = 0; n < 4; n++) {
+        ctx.save();
+        inPerspective(ctx, 10 * n + i);
+        ctx.drawImage(card.canvas, -90, -60 + 5 * n);
+        ctx.restore();
+      }
+    },
+    "something under a clip over all": (ctx, i) => {
+      fill(ctx, "red", 0, 0, 100, 100);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(50, 50, 40 + i, 0, 2 * Math.PI);
+      ctx.clip();
+      fill(ctx, "blue", 0, 0, 100, 100);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.rect(10.5, 20, 60, 70);
+      ctx.clip();
+      fill(ctx, "lime", 0, 0, 100, 100);
+    },
+    "under a clip that is hidden all around": (ctx, i) => {
+      fill(ctx, "red", 0, 0, 100, 100);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(32, 32, 32, 32);
+      ctx.clip();
+      fill(ctx, "blue", 0, 0, 100, 100);
+      fill(ctx, `rgb(255 255 0 / ${0.1 * i})`, 0, 0, 100, 100);
+      ctx.restore();
+      fill(ctx, "lime", 0, 0, 96, 32);
+      fill(ctx, "lime", 0, 32, 32, 32);
+      fill(ctx, "lime", 64, 32, 32, 32);
+      fill(ctx, "lime", 0, 64, 96, 32);
+    },
+    "pictures at another size, behind something": (ctx, i) => {
+      fill(ctx, "#fff", 0, 0, 100, 100);
+      ctx.drawImage(stripes.canvas, 1.3, 2.7, 97, 45);
+      ctx.fillStyle = ctx.createPattern(stripes.canvas, "repeat");
+      ctx.setTransform(0.7, 0, 0, 0.7, 1.3, 50);
+      ctx.fillRect(0, 0, 130, 60);
+      ctx.resetTransform();
+      const matrix = new DOMMatrix();
+      matrix.m44 = 2;
+      ctx.setTransform(matrix);
+      ctx.drawImage(stripes.canvas, 3, 150, 190, 100);
+      ctx.resetTransform();
+      fill(ctx, "red", 30.5, 0, 35, 100 + i);
+    },
+    "something under a larger picture that is smoothed well": (ctx, i) => {
+      fill(ctx, "green", 0, 0, 100, 100);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(stripes.canvas, i, 0, 182, 101);
+    },
+    "nothing, now and then": (ctx, i) => {
+      if (i % 2) fill(ctx, "red", 0, 0, 50, 50);
+    },
+    "what shines through": (ctx, i) => {
+      fill(ctx, "red", 0, 0, 100, 100);
+      ctx.globalAlpha = 0.5;
+      fill(ctx, "blue", i, 0, 100, 100);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "multiply";
+      fill(ctx, "yellow", 0, i, 100, 50);
+      ctx.globalCompositeOperation = "destination-in";
+      fill(ctx, "#000", 20, 0, 50, 100);
+    },
+    "a filter that reads what is hidden later": async (ctx, i) => {
+      fill(ctx, "red", 0, 0, 50, 100);
+      fill(ctx, "blue", 50, 0, 50, 100);
+      const style = { width: 100, height: 100, backdropFilter: "blur(9px)" };
+      await ctx.renderJsx(<div style={style} />);
+      fill(ctx, "lime", 0, 0, 40, 100);
+      ctx.filter = "blur(4px)";
+      fill(ctx, "#000", 60 + i, 20, 90, 30);
+    },
+    "JSX on layers": (ctx, i) =>
+      ctx.renderJsx(
+        <div style={{ width: 100, height: 100, background: "#135" }}>
+          <div style={{ opacity: 0.5, translate: `${i}px 9px` }}>
+            <div style={{ width: 60, height: 60, background: "#fff" }}>Ab</div>
+          </div>
+        </div>,
+      ),
+    "a canvas that is drawn anew each time": (() => {
+      const other = newContext(60, 60);
+      return (ctx: Context, i: number) => {
+        for (const color of ["red", "blue"]) {
+          other.reset();
+          fill(other, color, 5 * i, 0, 30, 60);
+          ctx.drawImage(other.canvas, color === "red" ? 0 : 30, 0);
+        }
+      };
+    })(),
+    "itself, and states that stay open": (ctx, i) => {
+      ctx.translate(i, 0);
+      ctx.save();
+      fill(ctx, "red", 0, 0, 20, 20);
+      ctx.scale(0.5, 0.5);
+      ctx.drawImage(ctx.canvas, 60, 60);
+      fill(ctx, "blue", 0, 100, 50, 50);
+      ctx.restore();
+      fill(ctx, "lime", 80, 80, 10, 10);
+    },
+  };
+
+  it.each(Object.entries(drawings))(
+    "draws %s as it would without the average",
+    async (_, draw) => {
+      const [average, plain] = [newContext(), newContext()];
+      await average.renderAverage(5, draw);
+      await plain.renderAverage(5, async (ctx, i) => {
+        drawnAtOnce(ctx);
+        await draw(ctx, i);
+      });
+      expect(pixels(average)).toEqual(pixels(plain));
+      expect(isBlank(average)).toBe(false);
+    },
+  );
+
+  it("can make several at once", async () => {
+    const draw = drawings["JSX on layers"]!;
+    const alone = newContext();
+    await alone.renderAverage(20, draw);
+    const all = await Promise.all(
+      Array.from({ length: 12 }, async () => {
+        const ctx = newContext();
+        await ctx.renderAverage(20, draw);
+        return pixels(ctx);
+      }),
+    );
+    for (const each of all) expect(each).toEqual(pixels(alone));
+  });
+
+  it("doesn't keep everything that a drawing draws in memory", async () => {
+    const [ctx, other] = [newContext(), newContext(1000, 1000)];
+    const before = process.memoryUsage.rss();
+    let most = 0;
+    await ctx.renderAverage(2, (ctx) => {
+      // Each of these pictures takes 4 MB once the other canvas changes.
+      for (let i = 0; i < 100; i++) {
+        fill(other, `hsl(${i} 50% 50%)`, 0, 0, 1000, 1000);
+        ctx.drawImage(other.canvas, 0, 0, 100, 100);
+      }
+      most = Math.max(most, process.memoryUsage.rss());
+    });
+    expect(most - before).toBeLessThan(200e6);
+    expect(colorAt(ctx, 50, 50)[3]).toBe(255);
+  });
+
+  it("works with an older JavaScript half too", async () => {
+    const [ctx, layer] = [newContext(), newContext()];
+    const average = new Average(100, 100);
+    for (let i = 0; i < 2; i++) {
+      layer.reset();
+      fill(layer, "#fff", 0, 0, 50 + 50 * i, 100);
+      average.add(layer);
+    }
+    drawAverage(ctx, average);
+    expect(colorAt(ctx, 20, 20)).toEqual([255, 255, 255, 255]);
+    expect(Math.abs(colorAt(ctx, 80, 20)[3]! - 127.5)).toBeLessThan(1);
+  });
+
   it("fails on an average of nothing, also in the addon itself", () => {
     const average = new Average(100, 100);
     expect(() => drawAverage(newContext(), average)).toThrow("0 canvases");
@@ -867,9 +1058,13 @@ describe("the context", () => {
     expect(ctx.lineWidth).toBe(1);
     ctx.lineWidth = 5;
     ctx.fillRect(0, 0, 10, 10);
+    ctx.rect(0, 0, 5, 5);
+    ctx.clip();
     ctx.reset();
     expect(ctx.lineWidth).toBe(1);
     expect(isBlank(ctx)).toBe(true);
+    ctx.fillRect(0, 0, 100, 100);
+    expect(colorAt(ctx, 50, 50)[3]).toBe(255);
   });
 
   it("draws another canvas as it is at that moment", () => {
@@ -1072,6 +1267,22 @@ describe("the context", () => {
       const { data } = ctx.getImageData(0, 0, 100, 100);
       expect(colorAt(ctx, 60, 90)).toEqual([0, 0, 255, 255]);
       expect(data.filter((n, i) => i % 4 === 0 && n > 0)).toHaveLength(0);
+    });
+
+    it("leaves nothing of a clip that is all behind the viewer", async () => {
+      const draw = (ctx: Context) => {
+        const matrix = new DOMMatrix();
+        matrix.m44 = -1;
+        ctx.setTransform(matrix);
+        ctx.rect(-80, -80, 50, 50);
+        ctx.clip();
+        ctx.resetTransform();
+        ctx.fillRect(0, 0, 100, 100);
+      };
+      const [plain, average] = [newContext(), newContext()];
+      draw(plain);
+      await average.renderAverage(1, draw);
+      expect([isBlank(plain), isBlank(average)]).toEqual([true, true]);
     });
 
     it("leaves the matrix as it is", async () => {

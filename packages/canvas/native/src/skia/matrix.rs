@@ -4,7 +4,7 @@ use super::{Point, Rect, bridge::ffi};
 
 /// What is at the eye or behind it can't be seen. This is how close to it things can come in a matrix
 /// that is [`Matrix::balanced`]: Skia cuts off what is nearer.
-const NEAREST: f32 = 1.0 / 16384.0;
+pub(super) const NEAREST: f32 = 1.0 / 16384.0;
 
 /// How large the numbers are that the distance to the horizon is the sum of, in a matrix that is
 /// balanced: 2 to this power, or up to twice that. Lower cuts off more that is near, but from 8 on

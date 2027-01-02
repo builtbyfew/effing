@@ -53,13 +53,10 @@ canvas_path!(Context);
 impl Context {
     #[napi(constructor)]
     pub fn new(env: Env, width: u32, height: u32, fonts: &Fonts) -> Result<Self> {
-        let mut surface = (width > 0 && height > 0 && width.max(height) <= i32::MAX as u32)
+        let surface = (width > 0 && height > 0 && width.max(height) <= i32::MAX as u32)
             .then(|| Surface::new(width as i32, height as i32))
             .flatten()
             .ok_or_else(|| error(format!("Can't make a canvas of {width} by {height} pixels")))?;
-
-        // What `reset()` goes back to.
-        surface.canvas().save();
 
         let context = Self {
             surface,
@@ -91,13 +88,7 @@ impl Context {
     /// Makes the canvas as it was when it was new.
     #[napi]
     pub fn reset(&mut self) {
-        let mut canvas = self.surface.canvas();
-        for _ in &self.states {
-            canvas.restore();
-        }
-        canvas.save();
-        self.surface.clear();
-
+        self.surface.reset();
         self.states = vec![State::default()];
         self.path = CanvasPath::default();
         self.path_matrix = Matrix::IDENTITY;
@@ -175,6 +166,14 @@ impl Context {
             self.surface.canvas().draw(&Path::rect(&rect(numbers)), &clear);
         }
     }
+}
+
+/// Has `reset()` only note down what is drawn from then on, for an `Average` or until somebody needs
+/// the pixels.
+#[napi]
+pub fn record(context: &mut Context) {
+    context.reset();
+    context.surface.record();
 }
 
 /// Draws JSX from the origin, under everything that is set on the context.

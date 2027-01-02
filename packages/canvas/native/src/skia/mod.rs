@@ -1,13 +1,18 @@
 //! Skia, as the rest of the addon sees it: plain values, and objects without any `unsafe`.
 
 mod bridge;
+mod covers;
 mod matrix;
+mod recording;
 
 use std::{f32::consts::SQRT_2, pin::Pin};
 
 use cxx::{SharedPtr, UniquePtr, memory::SharedPtrTarget};
 
-use self::bridge::ffi;
+use self::{
+    bridge::ffi::{self, Outline},
+    recording::Act,
+};
 pub use self::{
     bridge::ffi::{
         BlendMode, Color, ColorStop, Ellipse, FillRule, Filter, Image, Kernel, Layer, LightKind,
@@ -15,79 +20,167 @@ pub use self::{
         Stroke, init,
     },
     matrix::{Matrix, keep_positive},
+    recording::Recording,
 };
 
-// SAFETY: an image never changes after it is made, and Skia counts its owners atomically.
+// SAFETY: none of these ever changes after it is made, apart from what Skia and `bridge.h` keep with
+// it behind a lock, and their owners are counted atomically.
 unsafe impl Send for Image {}
 unsafe impl Sync for Image {}
+unsafe impl Send for Outline {}
+unsafe impl Sync for Outline {}
+unsafe impl Send for Shader {}
+unsafe impl Sync for Shader {}
+unsafe impl Send for Filter {}
+unsafe impl Sync for Filter {}
 
 /// Pixels in memory that can be drawn on.
-pub struct Surface(UniquePtr<ffi::Surface>);
+pub struct Surface {
+    pixels: UniquePtr<ffi::Surface>,
+    /// What is drawn since the last [`Surface::reset`], when it isn't on the pixels yet.
+    recording: Option<Recording>,
+    records: bool,
+}
+
+// SAFETY: nobody else has its canvas, and images of it count as above.
+unsafe impl Send for Surface {}
+
+/// How much memory a recording can take, and what it alone keeps in memory. What is drawn after that
+/// goes right on the pixels.
+const MOST_RECORDED: usize = 64 << 20;
 
 impl Surface {
     /// A transparent surface, or `None` when there is no memory for it.
     pub fn new(width: i32, height: i32) -> Option<Self> {
-        let surface = ffi::new_surface(width, height);
-        (!surface.is_null()).then_some(Self(surface))
+        let pixels = ffi::new_surface(width, height);
+        (!pixels.is_null()).then_some(Self { pixels, recording: None, records: false })
+    }
+
+    /// Makes it as it was when it was new.
+    pub fn reset(&mut self) {
+        if self.recording.is_none() {
+            let mut canvas = self.pixels.pin_mut().canvas();
+            ffi::restore_all(canvas.as_mut());
+            ffi::draw_paint(canvas, &Paint { blend: BlendMode::Clear, ..Paint::default() });
+        }
+        self.recording = self.records.then(Recording::new);
+    }
+
+    /// Makes it as it was when it was new, and from then on only notes down what is drawn, every time
+    /// until somebody needs the pixels. Who takes that first can do the drawing elsewhere.
+    pub fn record(&mut self) {
+        self.records = true;
+        self.reset();
+    }
+
+    /// What is drawn since the last [`Surface::reset`], unless that is on the pixels already.
+    pub fn take(&mut self) -> Option<Recording> {
+        let recording = self.recording.take();
+        if recording.is_some() {
+            self.recording = Some(Recording::new());
+        }
+        recording
     }
 
     pub fn canvas(&mut self) -> Canvas<'_> {
-        Canvas(self.0.pin_mut().canvas())
-    }
-
-    pub fn clear(&mut self) {
-        let clear = Paint { blend: BlendMode::Clear, ..Paint::default() };
-        self.canvas().fill(&clear);
+        if (self.recording.as_ref()).is_some_and(|recording| recording.bytes() > MOST_RECORDED) {
+            self.settle();
+        }
+        match &mut self.recording {
+            Some(recording) => Canvas::Recording(recording),
+            None => Canvas::Direct(self.pixels.pin_mut().canvas()),
+        }
     }
 
     /// What is on the surface now; it doesn't change when the surface does.
-    pub fn snapshot(&self) -> SharedPtr<Image> {
-        self.0.snapshot()
+    pub fn snapshot(&mut self) -> SharedPtr<Image> {
+        self.settle();
+        self.pixels.snapshot()
     }
 
     /// Reads the pixels at `x`, `y`. Those outside the surface stay as they are.
     pub fn read(&mut self, x: i32, y: i32, pixels: &mut Pixels) {
-        self.0.pin_mut().read(x, y, pixels);
+        self.settle();
+        self.pixels.pin_mut().read(x, y, pixels);
     }
 
     pub fn write(&mut self, x: i32, y: i32, pixels: &Pixels) {
-        self.0.pin_mut().write(x, y, pixels);
+        self.settle();
+        self.pixels.pin_mut().write(x, y, pixels);
+    }
+
+    /// Draws a recording, and returns what is around all that it has changed.
+    pub fn draw(&mut self, recording: &Recording) -> Rect {
+        let size = Point::new(self.pixels.width() as f32, self.pixels.height() as f32);
+        let around = recording.draw(self.pixels.pin_mut().canvas(), size);
+        ffi::restore_all(self.pixels.pin_mut().canvas());
+        around
+    }
+
+    /// The red, green, blue and alpha of each pixel, multiplied by that alpha. Nobody has a snapshot
+    /// with the same ones, or that would change too.
+    pub fn pixels(&mut self) -> &mut [u8] {
+        self.pixels.pin_mut().pixels()
+    }
+
+    /// Draws what is recorded, and goes on without recording.
+    fn settle(&mut self) {
+        if let Some(recording) = self.recording.take() {
+            recording.draw_all(self.pixels.pin_mut().canvas());
+        }
     }
 }
 
 /// Something to draw on, with a matrix and a clip that [`Canvas::restore`] puts back as they
 /// were at the last [`Canvas::save`].
-pub struct Canvas<'a>(Pin<&'a mut ffi::Canvas>);
+pub enum Canvas<'a> {
+    Direct(Pin<&'a mut ffi::Canvas>),
+    Recording(&'a mut Recording),
+}
 
 impl Canvas<'_> {
     pub fn save(&mut self) {
-        ffi::save(self.0.as_mut());
+        self.act(Act::Save, || Rect::EVERYTHING);
     }
 
     pub fn restore(&mut self) {
-        ffi::restore(self.0.as_mut());
+        match self {
+            Self::Direct(canvas) => ffi::restore(canvas.as_mut()),
+            Self::Recording(recording) => recording.restore(),
+        }
     }
 
     /// Goes on drawing on a layer of its own, which [`Canvas::restore`] puts on the canvas. The
     /// matrix that it puts back can be the same one in other numbers, see [`Matrix::balanced`].
     pub fn begin_layer(&mut self, layer: &Layer) {
-        self.with_balanced_matrix(|| layer.bounds, |canvas| ffi::save_layer(canvas, layer));
+        self.act(Act::Layer(layer.clone()), || layer.bounds);
     }
 
     pub fn matrix(&self) -> Matrix {
-        Matrix(ffi::matrix(&self.0))
+        match self {
+            Self::Direct(canvas) => Matrix(ffi::matrix(canvas)),
+            Self::Recording(recording) => recording.matrix(),
+        }
     }
 
     pub fn set_matrix(&mut self, matrix: &Matrix) {
-        ffi::set_matrix(self.0.as_mut(), &matrix.0);
+        match self {
+            Self::Direct(canvas) => ffi::set_matrix(canvas.as_mut(), &matrix.0),
+            Self::Recording(recording) => recording.set_matrix(*matrix),
+        }
     }
 
     pub fn concat(&mut self, matrix: &Matrix) {
-        ffi::concat(self.0.as_mut(), &matrix.0);
+        match self {
+            Self::Direct(canvas) => ffi::concat(canvas.as_mut(), &matrix.0),
+            Self::Recording(recording) => {
+                recording.set_matrix(Matrix(ffi::multiply(&recording.matrix().0, &matrix.0)));
+            }
+        }
     }
 
     pub fn clip(&mut self, path: &Path) {
-        self.with_balanced_matrix(|| path.bounds(), |canvas| ffi::clip_path(canvas, &path.0));
+        self.act(Act::Clip(path.0.outline().clone()), || path.bounds());
     }
 
     /// Clips to where `a * x + b * y` is more than `c`, or to everything else. Each pixel is on one
@@ -105,57 +198,69 @@ impl Canvas<'_> {
             &Matrix::IDENTITY.0,
         );
         // There is none for a line that isn't one.
-        if let Some(shader) = shader.as_ref() {
-            let on_line = Rect::NOTHING.with(at(c));
-            self.with_balanced_matrix(
-                || on_line,
-                |canvas| ffi::clip_shader(canvas, shader, is_more),
-            );
+        if let Some(shader) = made(shader) {
+            self.act(Act::ClipSide(shader, is_more), || Rect::NOTHING.with(at(c)));
         }
     }
 
     /// Leaves out what is inside `path`.
     pub fn clip_out(&mut self, path: &Path) {
-        self.with_balanced_matrix(|| path.bounds(), |canvas| ffi::clip_out_path(canvas, &path.0));
+        self.act(Act::ClipOut(path.0.outline().clone()), || path.bounds());
     }
 
     pub fn draw(&mut self, path: &Path, paint: &Paint) {
         let bounds = || path.bounds().outset(paint.stroke.reach());
-        self.with_balanced_matrix(bounds, |canvas| ffi::draw_path(canvas, &path.0, paint));
+        match self {
+            // This happens a lot, so without a copy of the paint.
+            Self::Direct(canvas) => directly(canvas.as_mut(), bounds, |canvas| {
+                ffi::draw_path(canvas, path.0.outline(), paint);
+            }),
+            Self::Recording(recording) => {
+                recording.add(Act::Draw(path.0.outline().clone(), paint.clone()), &bounds());
+            }
+        }
     }
 
     /// Paints everything the clip leaves.
     pub fn fill(&mut self, paint: &Paint) {
-        ffi::draw_paint(self.0.as_mut(), paint);
+        self.act(Act::Fill(paint.clone()), || Rect::EVERYTHING);
     }
 
     /// Draws the part `from` of an image on `to`.
     pub fn draw_image(
         &mut self,
-        image: &Image,
+        image: &SharedPtr<Image>,
         from: &Rect,
         to: &Rect,
         sampling: Sampling,
         paint: &Paint,
     ) {
-        let draw = |canvas: Pin<&mut _>| ffi::draw_image(canvas, image, from, to, sampling, paint);
-        self.with_balanced_matrix(|| *to, draw);
+        let (image, paint) = (image.clone(), paint.clone());
+        self.act(Act::Picture { image, from: *from, to: *to, sampling, paint }, || *to);
     }
 
-    /// Has Skia do something with what is in `bounds`, with a matrix that suits that.
-    fn with_balanced_matrix(
-        &mut self,
-        bounds: impl FnOnce() -> Rect,
-        act: impl FnOnce(Pin<&mut ffi::Canvas>),
-    ) {
-        let matrix = self.matrix();
-        if matrix.is_affine() {
-            return act(self.0.as_mut());
+    /// Does something with what is in `bounds`.
+    fn act(&mut self, act: Act, bounds: impl FnOnce() -> Rect) {
+        match self {
+            Self::Direct(canvas) => directly(canvas.as_mut(), bounds, |canvas| act.perform(canvas)),
+            Self::Recording(recording) => recording.add(act, &bounds()),
         }
-        self.set_matrix(&matrix.balanced(&bounds()));
-        act(self.0.as_mut());
-        self.set_matrix(&matrix);
     }
+}
+
+/// Does something with what is in `bounds`, with a matrix that suits that.
+fn directly(
+    mut canvas: Pin<&mut ffi::Canvas>,
+    bounds: impl FnOnce() -> Rect,
+    perform: impl FnOnce(Pin<&mut ffi::Canvas>),
+) {
+    let matrix = Matrix(ffi::matrix(&canvas));
+    if matrix.is_affine() {
+        return perform(canvas);
+    }
+    ffi::set_matrix(canvas.as_mut(), &matrix.balanced(&bounds()).0);
+    perform(canvas.as_mut());
+    ffi::set_matrix(canvas, &matrix.0);
 }
 
 pub struct Path(UniquePtr<ffi::Path>);
@@ -366,6 +471,12 @@ impl Rect {
         }
     }
 
+    /// The same, but without anything in common it is [`Self::NOTHING`].
+    pub fn common(self, other: Self) -> Self {
+        let both = self.intersection(other);
+        if both.is_empty() { Self::NOTHING } else { both }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.left >= self.right || self.top >= self.bottom
     }
@@ -392,6 +503,13 @@ impl Rect {
 
     pub fn offset(self, by: Point) -> Self {
         Self::sized(self.left + by.x, self.top + by.y, self.width(), self.height())
+    }
+}
+
+impl BlendMode {
+    /// Whether it also changes the canvas where nothing is drawn.
+    pub fn reaches_everything(self) -> bool {
+        matches!(self, Self::Src | Self::SrcIn | Self::SrcOut | Self::DstIn | Self::DstATop)
     }
 }
 
@@ -613,7 +731,7 @@ impl Picture {
     /// Records what `draw` draws in `area`.
     pub fn record(area: &Rect, draw: impl FnOnce(&mut Canvas)) -> SharedPtr<Self> {
         let mut recorder = ffi::new_recorder(area);
-        draw(&mut Canvas(recorder.pin_mut().recording()));
+        draw(&mut Canvas::Direct(recorder.pin_mut().recording()));
         recorder.pin_mut().finish()
     }
 

@@ -22,7 +22,7 @@ Fonts to draw with, from `loadFonts`.
 
 > **get** **families**(): `string`[]
 
-Defined in: [canvas/native/index.d.ts:164](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L164)
+Defined in: [canvas/native/index.d.ts:169](https://github.com/builtbyfew/effing/blob/main/packages/canvas/native/index.d.ts#L169)
 
 The names of the fonts, in the order they were given.
 

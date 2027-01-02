@@ -105,7 +105,7 @@ impl Picture {
 
     /// A square one that nothing is on.
     pub fn blank() -> Result<Self> {
-        let surface = Surface::new(1, 1).ok_or_else(|| error("There is no memory left"))?;
+        let mut surface = Surface::new(1, 1).ok_or_else(|| error("There is no memory left"))?;
         Ok(Self::Bitmap(surface.snapshot()))
     }
 

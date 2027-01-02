@@ -186,11 +186,11 @@ export class CanvasRenderingContext2D extends Context {
    *
    * `draw` is called `samples` times, one after the other, and awaited. Each
    * time it gets a clean `ctx` to draw on in place of this one: transparent,
-   * with nothing set but the matrix that this one has. It also gets the number
-   * of the drawing, from 0. What differs is up to you: the moment, the place of
-   * the camera or that of the lamp. The more samples, the smoother the blur and
-   * the longer it takes: 16 is enough for something that moves a little, 64 for
-   * a wide blur.
+   * with nothing set but the matrix that this one has, and for that drawing
+   * only. It also gets the number of the drawing, from 0. What differs is up to
+   * you: the moment, the place of the camera or that of the lamp. The more
+   * samples, the smoother the blur and the longer it takes: 16 is enough for
+   * something that moves a little, 64 for a wide blur.
    *
    * Await it before you go on with `ctx`, as with `renderJsx`. The average goes
    * on the canvas as `drawImage` would put it there: once, under the clip,
@@ -223,12 +223,14 @@ export class CanvasRenderingContext2D extends Context {
     const ctx = canvas.getContext("2d");
     const matrix = this.getTransform();
     const average = new Average(width, height);
+    native.record(ctx);
     for (let i = 0; i < samples; i++) {
       ctx.reset();
       ctx.setTransform(matrix);
       await draw(ctx, i);
-      average.add(ctx);
+      if (average.add(ctx)) await average.addUp();
     }
+    await average.addUp();
     native.drawAverage(this, average);
   }
 

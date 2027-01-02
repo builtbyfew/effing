@@ -58,12 +58,13 @@ impl Act {
     }
 
     /// Whether a part of what it paints is the same as when it paints everything. Skia goes through an
-    /// image in steps that it rounds, from where a row starts, except in perspective.
+    /// image in steps that it rounds, from where a row starts, except when one side is farther away.
     fn has_parts(&self, matrix: &Matrix) -> bool {
         let Some(paint) = self.paint() else { return false };
         let reads = matches!(self, Self::Picture { .. })
             || paint.shader.as_ref().is_some_and(|shader| shader.reads_pixels());
-        !reads || !matrix.is_affine()
+        let is_slanted = (matrix.0[3], matrix.0[7]) != (0.0, 0.0);
+        !reads || is_slanted
     }
 
     /// Whether it can change more than what is under it.

@@ -243,14 +243,22 @@ void set_matrix(Canvas& canvas, const Matrix& matrix) { canvas.setMatrix(to_sk44
 
 void concat(Canvas& canvas, const Matrix& matrix) { canvas.concat(to_sk44(matrix)); }
 
-void clip_path(Canvas& canvas, const Outline& path) {
-  // Skia takes the mirror image of a rectangle that is as far behind the viewer everywhere.
+namespace {
+
+// Whether all is as far away, behind the viewer. Skia would clip to its mirror image.
+bool is_behind(const Canvas& canvas) {
   const SkM44 matrix = canvas.getLocalToDevice();
-  if (matrix.rc(3, 0) == 0 && matrix.rc(3, 1) == 0 && matrix.rc(3, 3) <= 0) {
+  return matrix.rc(3, 0) == 0 && matrix.rc(3, 1) == 0 && matrix.rc(3, 3) <= 0;
+}
+
+}  // namespace
+
+void clip_path(Canvas& canvas, const Outline& path) {
+  if (is_behind(canvas)) {
     canvas.clipIRect(SkIRect::MakeEmpty());
-    return;
+  } else {
+    canvas.clipPath(path.sk, SkClipOp::kIntersect, true);
   }
-  canvas.clipPath(path.sk, SkClipOp::kIntersect, true);
 }
 
 void clip_to_areas(Canvas& canvas, rust::Slice<const Rect> areas) {
@@ -271,7 +279,7 @@ void clip_shader(Canvas& canvas, const Shader& shader, bool inside) {
 }
 
 void clip_out_path(Canvas& canvas, const Outline& path) {
-  canvas.clipPath(path.sk, SkClipOp::kDifference, true);
+  if (!is_behind(canvas)) canvas.clipPath(path.sk, SkClipOp::kDifference, true);
 }
 
 void draw_path(Canvas& canvas, const Outline& path, const Paint& paint) {

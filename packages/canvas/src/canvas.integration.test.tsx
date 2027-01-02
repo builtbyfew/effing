@@ -805,7 +805,12 @@ describe("renderAverage", () => {
       ctx.setTransform(0.7, 0, 0, 0.7, 1.3, 50);
       ctx.fillRect(0, 0, 130, 60);
       ctx.resetTransform();
-      fill(ctx, "red", 30.5, 0, 35, 70 + i);
+      const matrix = new DOMMatrix();
+      matrix.m44 = 2;
+      ctx.setTransform(matrix);
+      ctx.drawImage(stripes.canvas, 3, 150, 190, 100);
+      ctx.resetTransform();
+      fill(ctx, "red", 30.5, 0, 35, 100 + i);
     },
     "something under a larger picture that is smoothed well": (ctx, i) => {
       fill(ctx, "green", 0, 0, 100, 100);

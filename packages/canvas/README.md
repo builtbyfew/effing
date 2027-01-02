@@ -176,7 +176,7 @@ await ctx.renderAverage(32, (ctx, i) => {
 });
 ```
 
-Each drawing gets a clean `ctx` to draw on in place of the outer one: transparent, with nothing set but the matrix of the outer one. It is for that drawing only: after that, there is nothing on it. `draw` can be async, to use `ctx.renderJsx`, and is called again once it is done.
+Each drawing gets a clean `ctx` to draw on in place of the outer one: transparent, with nothing set but the matrix of the outer one. It is for that drawing only. `draw` can be async, to use `ctx.renderJsx`, and is called again once it is done.
 
 The average goes on the canvas once, as `ctx.drawImage` would put it there: under the clip, alpha, blend mode, filter and shadow that are set. So one thing that moves can be blurred over a background that stays sharp. As with `ctx.renderJsx`, await it before you go on with `ctx`.
 

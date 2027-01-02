@@ -36,14 +36,14 @@ pub fn processors() -> usize {
     thread::available_parallelism().map_or(1, NonZero::get)
 }
 
-/// Does jobs 0 to `count`, in no particular order, and returns once all are done. Each thread starts
-/// with `prepare`, for what its jobs need: when that gives this thread nothing, none are done, and
-/// this returns `false`.
+/// Does jobs 0 to `count`, in no particular order, and returns once all are done. This thread does
+/// them with `tools`. Each other one makes its own with `prepare`, and doesn't help when it can't.
 pub fn share<Tools>(
     count: usize,
+    tools: &mut Tools,
     prepare: impl Fn() -> Option<Tools> + Sync,
     job: impl Fn(&mut Tools, usize) + Sync,
-) -> bool {
+) {
     let processors = processors();
     let next = AtomicUsize::new(0);
     let take = || Some(next.fetch_add(1, Relaxed)).filter(|i| *i < count);
@@ -61,7 +61,6 @@ pub fn share<Tools>(
     let help = &help;
 
     let _busy = Busy::start();
-    let Some(mut tools) = prepare() else { return false };
     thread::scope(|scope| {
         while let Some(i) = take() {
             // No more than there are jobs left. This looks again each time, as a processor can be
@@ -72,8 +71,7 @@ pub fn share<Tools>(
                     break;
                 }
             }
-            job(&mut tools, i);
+            job(tools, i);
         }
     });
-    true
 }

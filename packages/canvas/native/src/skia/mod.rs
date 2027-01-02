@@ -42,6 +42,9 @@ pub struct Surface {
     records: bool,
 }
 
+// SAFETY: nobody else has its canvas, and images of it count as above.
+unsafe impl Send for Surface {}
+
 /// How much memory a recording can take, and what it alone keeps in memory. What is drawn after that
 /// goes right on the pixels.
 const MOST_RECORDED: usize = 64 << 20;

@@ -48,6 +48,8 @@ struct Sums {
     count: u32,
     /// How many of them are in `levels`.
     recent: u32,
+    /// What recordings are drawn on, transparent between two of them. To make one takes time.
+    surface: Option<Surface>,
 }
 
 /// How many canvases `levels` can hold. In 32 bits there would be no end to it, but adding one would
@@ -142,7 +144,7 @@ impl Task for AddUp {
 impl Sums {
     fn new(size: [u32; 2]) -> Self {
         let levels = vec![0; 4 * size[0] as usize * size[1] as usize];
-        Self { size, levels, earlier: Vec::new(), count: 0, recent: 0 }
+        Self { size, levels, earlier: Vec::new(), count: 0, recent: 0, surface: None }
     }
 
     /// Makes room for some more canvases, no more than [`FULL`].
@@ -167,14 +169,14 @@ impl Sums {
 
     /// Adds what is recorded. Returns `false` when there is no memory to draw it.
     fn draw(&mut self, recordings: &[Recording]) -> bool {
-        self.expect(recordings.len() as u32);
         let [width, height] = self.size;
+        let new_surface = || Surface::new(width as i32, height as i32);
+        let Some(mut surface) = self.surface.take().or_else(new_surface) else { return false };
+        self.expect(recordings.len() as u32);
         let row = 4 * width as usize;
         let bands: Vec<_> = self.levels.chunks_mut(row * ROWS).map(Mutex::new).collect();
 
-        // Each thread has a surface that is transparent between two drawings.
-        let surface = || Surface::new(width as i32, height as i32);
-        share(recordings.len(), surface, |surface, i| {
+        share(recordings.len(), &mut surface, new_surface, |surface, i| {
             let changed = surface.draw(&recordings[i]);
             if changed.is_empty() {
                 return;
@@ -195,7 +197,9 @@ impl Sums {
                     move_to(&mut levels[in_row.clone()], &mut pixels[in_row]);
                 }
             }
-        })
+        });
+        self.surface = Some(surface);
+        true
     }
 }
 
@@ -214,7 +218,9 @@ fn lock<T: ?Sized>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Draws an average on all of the canvas, whatever its matrix is: the drawings had that already.
 #[napi]
 pub fn draw_average(context: &mut Context, average: &Average) -> Result<()> {
-    let sums = lock(&average.sums);
+    let mut sums = lock(&average.sums);
+    // It isn't needed anymore, and JavaScript may keep the average for a while.
+    sums.surface = None;
     if !(1..=MOST).contains(&sums.count) {
         return Err(error(format!("Can't draw the average of {} canvases", sums.count)));
     }

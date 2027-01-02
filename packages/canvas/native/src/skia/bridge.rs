@@ -258,7 +258,7 @@ pub mod ffi {
         fn clip_path(canvas: Pin<&mut Canvas>, path: &Outline);
         /// May leave out what isn't in any of these areas of whole pixels, for speed. What is in them
         /// is drawn as it would be without this, apart from a pixel that is now and then a level
-        /// off: Skia rounds a little differently under such a clip.
+        /// or two off: Skia rounds a little differently under such a clip.
         fn clip_to_areas(canvas: Pin<&mut Canvas>, areas: &[Rect]);
         /// Clips to what a shader fills, or to everything else.
         fn clip_shader(canvas: Pin<&mut Canvas>, shader: &Shader, inside: bool);

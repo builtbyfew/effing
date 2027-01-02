@@ -19,7 +19,7 @@ What it has no code for is as much a part of it. Skia never sees a font: Takumi 
 | `encode/`    | A canvas as a PNG, JPEG or QOI file                                                                                    |
 | `threads.rs` | Work that is shared between all processors                                                                             |
 
-A canvas is drawn on right away, apart from those of `renderAverage`. What is drawn on these is recorded (`skia/recording.rs`), to be drawn later by whichever thread has time, without what ends up hidden (`skia/covers.rs`). Skia rounds a little differently under the clip that leaves out the hidden part, so now and then a pixel is one level off. Apart from that, the picture is the same as when it is drawn right away.
+A canvas is drawn on right away, apart from those of `renderAverage`. What is drawn on these is recorded (`skia/recording.rs`), to be drawn later by whichever thread has time, without what ends up hidden (`skia/covers.rs`). Skia rounds a little differently under the clip that leaves out the hidden part, so now and then a pixel is a level or two off. Apart from that, the picture is the same as when it is drawn right away.
 
 `index.js` and `index.d.ts` are written by the compile step, from what is marked `#[napi]`; `words.d.ts` has the types of strings that can be one of a few words.
 

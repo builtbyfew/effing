@@ -171,7 +171,7 @@ impl<'a> Painter<'a, '_> {
         }
     }
 
-    fn bitmap(&self, image: &ImageSource) -> Option<&'a Image> {
+    fn bitmap(&self, image: &ImageSource) -> Option<&'a SharedPtr<Image>> {
         match self.pictures.get(image.src.as_str())? {
             image::Picture::Bitmap(bitmap) => Some(bitmap),
             image::Picture::Svg(_) => None,

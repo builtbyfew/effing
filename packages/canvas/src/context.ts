@@ -223,12 +223,14 @@ export class CanvasRenderingContext2D extends Context {
     const ctx = canvas.getContext("2d");
     const matrix = this.getTransform();
     const average = new Average(width, height);
+    native.record(ctx);
     for (let i = 0; i < samples; i++) {
       ctx.reset();
       ctx.setTransform(matrix);
       await draw(ctx, i);
-      average.add(ctx);
+      if (average.add(ctx)) await average.addUp();
     }
+    await average.addUp();
     native.drawAverage(this, average);
   }
 

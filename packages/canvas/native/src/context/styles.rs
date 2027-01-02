@@ -217,8 +217,8 @@ impl Context {
 #[napi]
 pub fn create_pattern(
     env: Env,
-    context: &Context,
-    #[napi(ts_arg_type = "Image | Context | undefined")] image: Drawn,
+    context: &mut Context,
+    #[napi(ts_arg_type = "Image | Context | undefined")] mut image: Drawn,
     #[napi(ts_arg_type = "Repetition | null")] repetition: Option<String>,
 ) -> Result<CanvasPattern> {
     let (across, down) = match repetition.as_deref().unwrap_or_default() {
@@ -228,7 +228,7 @@ pub fn create_pattern(
         "no-repeat" => (Spread::Decal, Spread::Decal),
         other => return Err(error(format!("A pattern can't repeat like {other:?}"))),
     };
-    let bitmap = picture_of(&image, context)?.bitmap(&context.fonts)?;
+    let bitmap = picture_of(&mut image, context)?.bitmap(&context.fonts)?;
 
     CanvasPattern { bitmap, across, down, matrix: Rc::new(RefCell::new(Matrix::IDENTITY)) }
         .for_javascript(env)

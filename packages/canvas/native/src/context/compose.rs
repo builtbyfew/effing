@@ -121,7 +121,7 @@ impl Context {
         let blend = *blend;
 
         let bounds = drawing.bounds(&canvas.matrix());
-        let everywhere = reaches_everything(blend);
+        let everywhere = blend.reaches_everything();
 
         // The drawing by itself, so that a filter and the blending see all of it at once.
         let through = |canvas: &mut Canvas, filter: SharedPtr<Filter>| {
@@ -147,18 +147,6 @@ impl Context {
         }
         drawing.draw(canvas, *alpha, blend, fonts);
     }
-}
-
-/// Whether a mode also changes the canvas where nothing is drawn.
-fn reaches_everything(blend: BlendMode) -> bool {
-    matches!(
-        blend,
-        BlendMode::Src
-            | BlendMode::SrcIn
-            | BlendMode::SrcOut
-            | BlendMode::DstIn
-            | BlendMode::DstATop
-    )
 }
 
 /// Draws on a layer, or right away when that is the same.

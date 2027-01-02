@@ -182,7 +182,9 @@ The average goes on the canvas once, as `ctx.drawImage` would put it there: unde
 
 It is made in more than 8 bits, and rounded up in some pixels and down in others where it falls between two levels, so a soft gradient has no bands. That pattern is the same in every frame, and what all drawings have in common stays exactly as it is.
 
-It takes as long as the drawings, and at 1080x1920 some 3 ms more for each and 40 ms once. A box in 3D (see [JSX](#jsx)) gets depth of field when its `perspectiveOrigin` moves within a small circle: what has no depth then stays sharp. `effing manual` has an example.
+What `draw` draws is noted down first. Then several drawings are made at once, one on each processor, and what is hidden behind something opaque is left out. So with more processors it takes less time, apart from what your own code takes. At 1080x1920 the average itself takes some 25 ms, and 1 ms for each drawing. A `draw` that reads pixels, with `getImageData` or by drawing `ctx.canvas`, has to wait for them: then that drawing is made right there, one after the other.
+
+A box in 3D (see [JSX](#jsx)) gets depth of field when its `perspectiveOrigin` moves within a small circle: what has no depth then stays sharp. `effing manual` has an example.
 
 ## Files
 

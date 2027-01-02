@@ -49,8 +49,13 @@ export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-was
 /** The canvases that are in it so far, all of one size. */
 export declare class Average {
   constructor(width: number, height: number)
-  /** Adds a canvas as it is now. */
-  add(canvas: Context): void
+  /**
+   * Adds a canvas as it is now, which leaves one that records empty. Returns whether it is time
+   * for `addUp`.
+   */
+  add(canvas: Context): boolean
+  /** Draws the canvases that were recorded, and adds them to the average. */
+  addUp(): Promise<undefined>
 }
 
 /** A gradient. Adding a colour also changes what is drawn later with styles set before. */
@@ -331,6 +336,12 @@ export declare function multiplyMatrix(context: Context, matrix: MatrixInit): vo
 
 /** RGBA that isn't premultiplied, transparent outside the canvas. */
 export declare function readPixels(context: Context, x: number, y: number, width: number, height: number): Uint8ClampedArray
+
+/**
+ * Has `reset()` only note down what is drawn from then on, for an `Average` or until somebody needs
+ * the pixels.
+ */
+export declare function record(context: Context): void
 
 export declare function setMatrix(context: Context, matrix: MatrixInit): void
 

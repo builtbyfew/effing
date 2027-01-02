@@ -3,7 +3,9 @@
 
 #include <array>
 #include <memory>
+#include <mutex>
 #include <optional>
+#include <vector>
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkImage.h"
@@ -38,6 +40,13 @@ enum class Spread : int32_t;
 
 struct Shader {
   sk_sp<SkShader> sk;
+  // The image that it reads, and how large that is.
+  uint32_t source = 0;
+  size_t source_bytes = 0;
+
+  bool is_opaque() const { return sk->isOpaque(); }
+  uint32_t image_id() const { return source; }
+  size_t image_bytes() const { return source_bytes; }
 };
 
 struct Filter {
@@ -48,26 +57,59 @@ struct Picture {
   sk_sp<SkPicture> sk;
 };
 
+// What was found out about a picture, to find it out only once. Any thread can ask.
+class Findings {
+ public:
+  // Of half the size, or a quarter and so on.
+  sk_sp<SkImage> smaller(const SkImage& image, SkISize size);
+  // Whether all of an image is opaque in an area.
+  bool is_opaque(const SkImage& image, const SkRect& area);
+
+ private:
+  void look_for_holes(const SkImage& image);
+
+  std::mutex scaling;
+  std::vector<sk_sp<SkImage>> scaled;
+
+  std::once_flag looked;
+  // How many squares of the picture, of those above and to the left of each corner, have a pixel
+  // that isn't opaque.
+  std::vector<uint32_t> holes;
+  SkISize squares = {0, 0};
+};
+
 struct Image {
   sk_sp<SkImage> sk;
+  std::shared_ptr<Findings> findings = std::make_shared<Findings>();
+  // Whether it is a snapshot of what wasn't there yet at the last one.
+  bool fresh = false;
 
   int width() const { return sk->width(); }
   int height() const { return sk->height(); }
+  uint32_t id() const { return sk->uniqueID(); }
+  bool is_fresh() const { return fresh; }
+  bool is_opaque(const Rect& area) const;
   rust::Slice<const uint8_t> premultiplied() const;
   rust::Vec<uint8_t> jpeg(int quality) const;
 };
 
 class Surface {
  public:
-  explicit Surface(sk_sp<SkSurface> surface) : sk(std::move(surface)) {}
+  explicit Surface(sk_sp<SkSurface> surface);
 
+  int width() const { return sk->width(); }
+  int height() const { return sk->height(); }
   Canvas& canvas() { return *sk->getCanvas(); }
   std::shared_ptr<Image> snapshot() const;
   void read(int x, int y, Pixels& pixels);
   void write(int x, int y, const Pixels& pixels);
+  rust::Slice<uint8_t> pixels();
 
  private:
   sk_sp<SkSurface> sk;
+  // Of the last snapshot, for the next one when nothing has changed in between.
+  mutable uint32_t known = 0;
+  mutable std::shared_ptr<Findings> findings;
 };
 
 class Recorder {
@@ -81,6 +123,14 @@ class Recorder {
   SkPictureRecorder sk;
 };
 
+// A path that never changes again.
+struct Outline {
+  SkPath sk;
+
+  bool is_rect(Rect& rect) const;
+  size_t bytes() const { return sk.approximateBytesUsed(); }
+};
+
 // A path under construction, which can be drawn at any time.
 class Path {
  public:
@@ -90,6 +140,7 @@ class Path {
   // What Skia draws, made again only after the path has changed.
   const SkPath& drawn() const;
 
+  std::shared_ptr<Outline> outline() const { return std::make_shared<Outline>(Outline{drawn()}); }
   std::unique_ptr<Path> copy() const { return std::make_unique<Path>(*this); }
   bool is_empty() const { return sk.isEmpty(); }
   Rect bounds() const;
@@ -131,18 +182,21 @@ std::unique_ptr<Recorder> new_recorder(const Rect& area);
 void save(Canvas& canvas);
 void save_layer(Canvas& canvas, const Layer& layer);
 void restore(Canvas& canvas);
+void restore_all(Canvas& canvas);
 Matrix matrix(const Canvas& canvas);
 void set_matrix(Canvas& canvas, const Matrix& matrix);
 void concat(Canvas& canvas, const Matrix& matrix);
-void clip_path(Canvas& canvas, const Path& path);
+void clip_path(Canvas& canvas, const Outline& path);
+void clip_to_areas(Canvas& canvas, rust::Slice<const Rect> areas);
 void clip_shader(Canvas& canvas, const Shader& shader, bool inside);
-void clip_out_path(Canvas& canvas, const Path& path);
-void draw_path(Canvas& canvas, const Path& path, const Paint& paint);
+void clip_out_path(Canvas& canvas, const Outline& path);
+void draw_path(Canvas& canvas, const Outline& path, const Paint& paint);
 void draw_paint(Canvas& canvas, const Paint& paint);
 void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect& to,
                 Sampling sampling, const Paint& paint);
 
 bool invert(const Matrix& matrix, Matrix& inverse);
+Matrix multiply(const Matrix& left, const Matrix& right);
 
 std::unique_ptr<Path> new_path();
 std::unique_ptr<Path> path_from_svg(rust::Str data);

@@ -6,17 +6,20 @@ What it has no code for is as much a part of it. Skia never sees a font: Takumi 
 
 ## Where things are
 
-| In `src/`   | What it does                                                                                                           |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `context/`  | The 2D context, `Path2D`, gradients and patterns                                                                       |
-| `jsx/`      | JSX, from the elements that JavaScript sends to a document that is ready to paint, and which of its text can't be read |
-| `paint/`    | Paints such a document, and SVGs                                                                                       |
-| `skia/`     | Skia as the rest sees it, without any `unsafe`; `bridge.*` is the only C++, [checked](https://cxx.rs) to match Rust    |
-| `fonts.rs`  | The fonts of a canvas: those it was given and no others                                                                |
-| `styled.rs` | Gives elements their styles, and says which fonts and pictures they lack                                               |
-| `text.rs`   | A line of text for the context                                                                                         |
-| `image.rs`  | Images                                                                                                                 |
-| `encode/`   | A canvas as a PNG, JPEG or QOI file                                                                                    |
+| In `src/`    | What it does                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `context/`   | The 2D context, `Path2D`, gradients and patterns                                                                       |
+| `jsx/`       | JSX, from the elements that JavaScript sends to a document that is ready to paint, and which of its text can't be read |
+| `paint/`     | Paints such a document, and SVGs                                                                                       |
+| `skia/`      | Skia as the rest sees it, without any `unsafe`; `bridge.*` is the only C++, [checked](https://cxx.rs) to match Rust    |
+| `fonts.rs`   | The fonts of a canvas: those it was given and no others                                                                |
+| `styled.rs`  | Gives elements their styles, and says which fonts and pictures they lack                                               |
+| `text.rs`    | A line of text for the context                                                                                         |
+| `image.rs`   | Images                                                                                                                 |
+| `encode/`    | A canvas as a PNG, JPEG or QOI file                                                                                    |
+| `threads.rs` | Work that is shared between all processors                                                                             |
+
+A canvas is drawn on right away, apart from those of `renderAverage`. What is drawn on these is recorded (`skia/recording.rs`), to be drawn later by whichever thread has time, without what ends up hidden (`skia/covers.rs`). Skia rounds a smooth edge a little differently under the clip that leaves out the hidden part, so now and then a pixel there is one level off. Apart from that, the picture is the same as when it is drawn right away.
 
 `index.js` and `index.d.ts` are written by the compile step, from what is marked `#[napi]`; `words.d.ts` has the types of strings that can be one of a few words.
 

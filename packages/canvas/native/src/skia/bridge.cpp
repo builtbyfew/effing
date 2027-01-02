@@ -20,6 +20,7 @@
 #include "include/core/SkPixmap.h"
 #include "include/core/SkPoint3.h"
 #include "include/core/SkRRect.h"
+#include "include/core/SkRegion.h"
 #include "include/core/SkStream.h"
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkGradient.h"
@@ -79,13 +80,12 @@ float scale_at(const SkMatrix& matrix, SkPoint point) {
 
 // A picture of half the size, or a quarter and so on, when it isn't drawn larger than that. Skia
 // takes care of that itself, but not in perspective.
-sk_sp<SkImage> smaller_version(const sk_sp<SkImage>& image, float scale) {
-  SkISize size = image->dimensions();
+sk_sp<SkImage> smaller_version(const Image& image, float scale) {
+  SkISize size = image.sk->dimensions();
   for (; scale <= 0.5f && size.width() > 1 && size.height() > 1; scale *= 2) {
     size = {size.width() / 2, size.height() / 2};
   }
-  if (size == image->dimensions()) return image;
-  return image->makeScaled(image->imageInfo().makeDimensions(size), to_sk(Sampling::Smooth));
+  return size == image.sk->dimensions() ? image.sk : image.findings->smaller(*image.sk, size);
 }
 
 SkM44 to_sk44(const Matrix& matrix) { return SkM44::ColMajor(matrix.data()); }
@@ -173,7 +173,25 @@ std::unique_ptr<Surface> new_surface(int width, int height) {
   return surface ? std::make_unique<Surface>(std::move(surface)) : nullptr;
 }
 
-std::shared_ptr<Image> Surface::snapshot() const { return shared<Image>(sk->makeImageSnapshot()); }
+Surface::Surface(sk_sp<SkSurface> surface) : sk(std::move(surface)) { restore_all(canvas()); }
+
+std::shared_ptr<Image> Surface::snapshot() const {
+  std::shared_ptr<Image> image = shared<Image>(sk->makeImageSnapshot());
+  if (image && image->id() == known) {
+    image->findings = findings;
+  } else if (image) {
+    image->fresh = true;
+    known = image->id();
+    findings = image->findings;
+  }
+  return image;
+}
+
+rust::Slice<uint8_t> Surface::pixels() {
+  SkPixmap pixels;
+  if (!sk->peekPixels(&pixels)) return {};
+  return {static_cast<uint8_t*>(pixels.writable_addr()), pixels.computeByteSize()};
+}
 
 void Surface::read(int x, int y, Pixels& pixels) { sk->readPixels(pixmap(pixels), x, y); }
 
@@ -209,6 +227,12 @@ void save_layer(Canvas& canvas, const Layer& layer) {
 
 void restore(Canvas& canvas) { canvas.restore(); }
 
+void restore_all(Canvas& canvas) {
+  // There is always a save, as a clip outside all of them would be there forever.
+  canvas.restoreToCount(1);
+  canvas.save();
+}
+
 Matrix matrix(const Canvas& canvas) {
   Matrix matrix;
   canvas.getLocalToDevice().getColMajor(matrix.data());
@@ -219,26 +243,39 @@ void set_matrix(Canvas& canvas, const Matrix& matrix) { canvas.setMatrix(to_sk44
 
 void concat(Canvas& canvas, const Matrix& matrix) { canvas.concat(to_sk44(matrix)); }
 
-void clip_path(Canvas& canvas, const Path& path) {
-  canvas.clipPath(path.drawn(), SkClipOp::kIntersect, true);
+void clip_path(Canvas& canvas, const Outline& path) {
+  canvas.clipPath(path.sk, SkClipOp::kIntersect, true);
+}
+
+void clip_to_areas(Canvas& canvas, rust::Slice<const Rect> areas) {
+  if (!canvas.isClipRect()) return;
+  // Skia cuts off a path at the bounds of the clip, which moves its edges a little. These two pixels
+  // keep the bounds as they are.
+  const SkIRect bounds = canvas.getDeviceClipBounds();
+  std::vector<SkIRect> all = {SkIRect::MakeXYWH(bounds.fLeft, bounds.fTop, 1, 1),
+                              SkIRect::MakeXYWH(bounds.fRight - 1, bounds.fBottom - 1, 1, 1)};
+  for (const Rect& area : areas) all.push_back(to_sk(area).round());
+  SkRegion region;
+  region.setRects(all);
+  canvas.clipRegion(region);
 }
 
 void clip_shader(Canvas& canvas, const Shader& shader, bool inside) {
   canvas.clipShader(shader.sk, inside ? SkClipOp::kIntersect : SkClipOp::kDifference);
 }
 
-void clip_out_path(Canvas& canvas, const Path& path) {
-  canvas.clipPath(path.drawn(), SkClipOp::kDifference, true);
+void clip_out_path(Canvas& canvas, const Outline& path) {
+  canvas.clipPath(path.sk, SkClipOp::kDifference, true);
 }
 
-void draw_path(Canvas& canvas, const Path& path, const Paint& paint) {
+void draw_path(Canvas& canvas, const Outline& path, const Paint& paint) {
   SkPaint how = to_sk(paint);
   // In perspective a mask filter blurs all of the edge by the same number of pixels.
   if (paint.blur > 0 && canvas.getTotalMatrix().hasPerspective()) {
     how.setMaskFilter(nullptr);
     how.setImageFilter(SkImageFilters::Blur(paint.blur, paint.blur, nullptr));
   }
-  canvas.drawPath(path.drawn(), how);
+  canvas.drawPath(path.sk, how);
 }
 
 void draw_paint(Canvas& canvas, const Paint& paint) { canvas.drawPaint(to_sk(paint)); }
@@ -265,7 +302,7 @@ void draw_image(Canvas& canvas, const Image& image, const Rect& from, const Rect
     sk_sp<SkImage> picture = image.sk;
     SkIRect held = picture->bounds();
     if (sampling == Sampling::Smooth) {
-      picture = smaller_version(picture, scale_at(matrix, to_sk(from).center()));
+      picture = smaller_version(image, scale_at(matrix, to_sk(from).center()));
     } else if (sampling == Sampling::Nearest) {
       // Without smoothing, nothing next to the part may show along its edges.
       held = to_sk(from).roundOut();
@@ -294,6 +331,12 @@ bool invert(const Matrix& matrix, Matrix& inverse) {
   return true;
 }
 
+Matrix multiply(const Matrix& left, const Matrix& right) {
+  Matrix product;
+  (to_sk44(left) * to_sk44(right)).getColMajor(product.data());
+  return product;
+}
+
 // Paths
 
 std::unique_ptr<Path> new_path() { return std::make_unique<Path>(); }
@@ -301,6 +344,13 @@ std::unique_ptr<Path> new_path() { return std::make_unique<Path>(); }
 std::unique_ptr<Path> path_from_svg(rust::Str data) {
   const std::optional<SkPath> path = SkParsePath::FromSVGString(std::string(data).c_str());
   return path ? std::make_unique<Path>(*path) : nullptr;
+}
+
+bool Outline::is_rect(Rect& rect) const {
+  SkRect bounds;
+  if (!sk.isRect(&bounds) || sk.isInverseFillType()) return false;
+  rect = {bounds.fLeft, bounds.fTop, bounds.fRight, bounds.fBottom};
+  return true;
 }
 
 const SkPath& Path::drawn() const {
@@ -392,7 +442,13 @@ std::shared_ptr<Shader> conic_gradient(Point center, float start, float end,
 std::shared_ptr<Shader> image_shader(const Image& image, Spread across, Spread down,
                                      Sampling sampling, const Matrix& matrix) {
   const SkMatrix local = to_sk33(matrix);
-  return shared<Shader>(image.sk->makeShader(to_sk(across), to_sk(down), to_sk(sampling), &local));
+  const std::shared_ptr<Shader> shader =
+      shared<Shader>(image.sk->makeShader(to_sk(across), to_sk(down), to_sk(sampling), &local));
+  if (shader) {
+    shader->source = image.id();
+    shader->source_bytes = image.sk->imageInfo().computeMinByteSize();
+  }
+  return shader;
 }
 
 std::shared_ptr<Shader> picture_shader(const Picture& picture, const Rect& tile,
@@ -552,6 +608,65 @@ std::shared_ptr<Image> image_from_pixels(const Pixels& pixels, bool premultiplie
   const SkAlphaType alpha = premultiplied ? kPremul_SkAlphaType : kUnpremul_SkAlphaType;
   return shared<Image>(SkImages::RasterFromPixmapCopy(pixmap(pixels, alpha)));
 }
+
+sk_sp<SkImage> Findings::smaller(const SkImage& image, SkISize size) {
+  std::lock_guard lock(scaling);
+  for (const sk_sp<SkImage>& version : scaled) {
+    if (version->dimensions() == size) return version;
+  }
+  sk_sp<SkImage> version =
+      image.makeScaled(image.imageInfo().makeDimensions(size), to_sk(Sampling::Smooth));
+  if (version) scaled.push_back(version);
+  return version;
+}
+
+namespace {
+
+// How wide and high the squares are that `Findings` looks for holes in.
+constexpr int kSquare = 32;
+
+}  // namespace
+
+void Findings::look_for_holes(const SkImage& image) {
+  SkPixmap pixels;
+  if (!image.peekPixels(&pixels)) return;
+  squares = {(pixels.width() + kSquare - 1) / kSquare, (pixels.height() + kSquare - 1) / kSquare};
+  const size_t across = squares.width() + 1;
+  holes.resize(across * (squares.height() + 1));
+
+  std::vector<uint32_t> together(squares.width());
+  for (int down = 0; down < squares.height(); down++) {
+    together.assign(squares.width(), ~0u);
+    const int bottom = std::min(pixels.height(), (down + 1) * kSquare);
+    for (int y = down * kSquare; y < bottom; y++) {
+      const uint32_t* row = pixels.addr32(0, y);
+      for (int x = 0; x < squares.width(); x++) {
+        const int end = std::min(pixels.width(), (x + 1) * kSquare);
+        for (int i = x * kSquare; i < end; i++) together[x] &= row[i];
+      }
+    }
+    uint32_t in_row = 0;
+    for (int x = 0; x < squares.width(); x++) {
+      // RGBA has its alpha last, and no byte of it goes before the lowest one.
+      in_row += together[x] >> 24 != 255;
+      holes[(down + 1) * across + x + 1] = holes[down * across + x + 1] + in_row;
+    }
+  }
+}
+
+bool Findings::is_opaque(const SkImage& image, const SkRect& area) {
+  std::call_once(looked, [&] { look_for_holes(image); });
+  SkRect inside = SkRect::Make(image.bounds());
+  if (holes.empty() || !inside.intersect(area)) return false;
+
+  const int left = int(inside.fLeft) / kSquare, top = int(inside.fTop) / kSquare;
+  const int right = std::min(int(inside.fRight) / kSquare + 1, squares.width());
+  const int bottom = std::min(int(inside.fBottom) / kSquare + 1, squares.height());
+  const auto before = [&](int x, int y) { return holes[size_t(squares.width() + 1) * y + x]; };
+  return before(right, bottom) - before(left, bottom) - before(right, top) + before(left, top) == 0;
+}
+
+bool Image::is_opaque(const Rect& area) const { return findings->is_opaque(*sk, to_sk(area)); }
 
 rust::Slice<const uint8_t> Image::premultiplied() const {
   SkPixmap pixels;

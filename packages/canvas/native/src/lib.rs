@@ -13,6 +13,7 @@ mod paint;
 mod skia;
 mod styled;
 mod text;
+mod threads;
 
 /// Runs when Node.js loads the addon.
 #[napi_derive::module_init]

@@ -64,11 +64,13 @@ pub fn share<Tools>(
     let Some(mut tools) = prepare() else { return false };
     thread::scope(|scope| {
         while let Some(i) = take() {
-            // Also when others are done only later on.
-            while next.load(Relaxed) < count
-                && let Some(busy) = Busy::start_below(processors)
-                && thread::Builder::new().spawn_scoped(scope, move || help(busy)).is_ok()
-            {
+            // No more than there are jobs left. This looks again each time, as a processor can be
+            // free only later on.
+            for _ in next.load(Relaxed)..count {
+                let Some(busy) = Busy::start_below(processors) else { break };
+                if thread::Builder::new().spawn_scoped(scope, move || help(busy)).is_err() {
+                    break;
+                }
             }
             job(&mut tools, i);
         }

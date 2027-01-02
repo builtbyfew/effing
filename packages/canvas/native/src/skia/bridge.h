@@ -4,7 +4,6 @@
 #include <array>
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <vector>
 
 #include "include/core/SkCanvas.h"
@@ -40,11 +39,14 @@ enum class Spread : int32_t;
 
 struct Shader {
   sk_sp<SkShader> sk;
+  // Whether it reads the pixels of something.
+  bool reads = false;
   // The image that it reads, and how large that is.
   uint32_t source = 0;
   size_t source_bytes = 0;
 
   bool is_opaque() const { return sk->isOpaque(); }
+  bool reads_pixels() const { return reads; }
   uint32_t image_id() const { return source; }
   size_t image_bytes() const { return source_bytes; }
 };
@@ -138,9 +140,9 @@ class Path {
   explicit Path(const SkPath& path) : sk(path) {}
 
   // What Skia draws, made again only after the path has changed.
-  const SkPath& drawn() const;
+  const std::shared_ptr<Outline>& outline() const;
+  const SkPath& drawn() const { return outline()->sk; }
 
-  std::shared_ptr<Outline> outline() const { return std::make_shared<Outline>(Outline{drawn()}); }
   std::unique_ptr<Path> copy() const { return std::make_unique<Path>(*this); }
   bool is_empty() const { return sk.isEmpty(); }
   Rect bounds() const;
@@ -172,7 +174,7 @@ class Path {
   }
 
   SkPathBuilder sk;
-  mutable std::optional<SkPath> cached;
+  mutable std::shared_ptr<Outline> cached;
 };
 
 void init();

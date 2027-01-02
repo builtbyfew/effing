@@ -177,7 +177,7 @@ impl Canvas<'_> {
     }
 
     pub fn clip(&mut self, path: &Path) {
-        self.act(Act::Clip(path.0.outline()), || path.bounds());
+        self.act(Act::Clip(path.0.outline().clone()), || path.bounds());
     }
 
     /// Clips to where `a * x + b * y` is more than `c`, or to everything else. Each pixel is on one
@@ -202,12 +202,20 @@ impl Canvas<'_> {
 
     /// Leaves out what is inside `path`.
     pub fn clip_out(&mut self, path: &Path) {
-        self.act(Act::ClipOut(path.0.outline()), || path.bounds());
+        self.act(Act::ClipOut(path.0.outline().clone()), || path.bounds());
     }
 
     pub fn draw(&mut self, path: &Path, paint: &Paint) {
         let bounds = || path.bounds().outset(paint.stroke.reach());
-        self.act(Act::Draw(path.0.outline(), paint.clone()), bounds);
+        match self {
+            // This happens a lot, so without a copy of the paint.
+            Self::Direct(canvas) => directly(canvas.as_mut(), bounds, |canvas| {
+                ffi::draw_path(canvas, path.0.outline(), paint);
+            }),
+            Self::Recording(recording) => {
+                recording.add(Act::Draw(path.0.outline().clone(), paint.clone()), &bounds());
+            }
+        }
     }
 
     /// Paints everything the clip leaves.
@@ -228,19 +236,28 @@ impl Canvas<'_> {
         self.act(Act::Picture { image, from: *from, to: *to, sampling, paint }, || *to);
     }
 
-    /// Does something with what is in `bounds`, with a matrix that suits that.
+    /// Does something with what is in `bounds`.
     fn act(&mut self, act: Act, bounds: impl FnOnce() -> Rect) {
-        let matrix = self.matrix();
         match self {
-            Self::Direct(canvas) if matrix.is_affine() => act.perform(canvas.as_mut()),
-            Self::Direct(canvas) => {
-                ffi::set_matrix(canvas.as_mut(), &matrix.balanced(&bounds()).0);
-                act.perform(canvas.as_mut());
-                ffi::set_matrix(canvas.as_mut(), &matrix.0);
-            }
+            Self::Direct(canvas) => directly(canvas.as_mut(), bounds, |canvas| act.perform(canvas)),
             Self::Recording(recording) => recording.add(act, &bounds()),
         }
     }
+}
+
+/// Does something with what is in `bounds`, with a matrix that suits that.
+fn directly(
+    mut canvas: Pin<&mut ffi::Canvas>,
+    bounds: impl FnOnce() -> Rect,
+    perform: impl FnOnce(Pin<&mut ffi::Canvas>),
+) {
+    let matrix = Matrix(ffi::matrix(&canvas));
+    if matrix.is_affine() {
+        return perform(canvas);
+    }
+    ffi::set_matrix(canvas.as_mut(), &matrix.balanced(&bounds()).0);
+    perform(canvas.as_mut());
+    ffi::set_matrix(canvas, &matrix.0);
 }
 
 pub struct Path(UniquePtr<ffi::Path>);

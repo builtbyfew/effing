@@ -257,8 +257,8 @@ pub mod ffi {
         fn concat(canvas: Pin<&mut Canvas>, matrix: &[f32; 16]);
         fn clip_path(canvas: Pin<&mut Canvas>, path: &Outline);
         /// May leave out what isn't in any of these areas of whole pixels, for speed. What is in them
-        /// is drawn as it would be without this, apart from a smooth edge that is now and then a
-        /// level off: Skia rounds a little differently under such a clip.
+        /// is drawn as it would be without this, apart from a pixel that is now and then a level
+        /// off: Skia rounds a little differently under such a clip.
         fn clip_to_areas(canvas: Pin<&mut Canvas>, areas: &[Rect]);
         /// Clips to what a shader fills, or to everything else.
         fn clip_shader(canvas: Pin<&mut Canvas>, shader: &Shader, inside: bool);
@@ -283,7 +283,8 @@ pub mod ffi {
         fn new_path() -> UniquePtr<Path>;
         /// `None`, as a null pointer, when `data` isn't SVG path data.
         fn path_from_svg(data: &str) -> UniquePtr<Path>;
-        fn outline(self: &Path) -> SharedPtr<Outline>;
+        /// As it is now.
+        fn outline(self: &Path) -> &SharedPtr<Outline>;
         /// Whether its fill is that of a rectangle, and of which.
         fn is_rect(self: &Outline, rect: &mut Rect) -> bool;
         fn bytes(self: &Outline) -> usize;
@@ -315,6 +316,8 @@ pub mod ffi {
 
         /// Whether it certainly is, everywhere.
         fn is_opaque(self: &Shader) -> bool;
+        /// Whether it reads those of an image, or of a picture that Skia makes an image of first.
+        fn reads_pixels(self: &Shader) -> bool;
         /// Which image it reads, 0 for none.
         fn image_id(self: &Shader) -> u32;
         fn image_bytes(self: &Shader) -> usize;

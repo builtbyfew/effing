@@ -34,8 +34,8 @@ pub struct Average {
     waiting: Vec<Recording>,
     /// How much memory these take.
     bytes: usize,
-    /// The images on the last one.
-    images: HashMap<u32, usize>,
+    /// The images on the last one, once there is one.
+    images: Option<HashMap<u32, usize>>,
 }
 
 /// What the red, green, blue and alpha of each pixel add up to. The colours are multiplied by their
@@ -72,7 +72,7 @@ impl Average {
             sums: Arc::new(Mutex::new(Sums::new([width, height]))),
             waiting: Vec::new(),
             bytes: 0,
-            images: HashMap::new(),
+            images: None,
         };
         // Else JavaScript sees a small object, and is in no hurry to clean it up.
         env.adjust_external_memory(average.sums_bytes())?;
@@ -88,11 +88,12 @@ impl Average {
             return false;
         };
         // What is on every canvas will be there anyway. What is only on this one is kept for it.
-        let is_first = self.images.is_empty();
-        let new = (recording.images().iter()).filter(|(id, _)| !self.images.contains_key(id));
-        let new: usize = new.map(|(_, bytes)| bytes).sum();
-        self.bytes += recording.bytes() + if is_first { 0 } else { new };
-        self.images.clone_from(recording.images());
+        if let Some(images) = &self.images {
+            let new = recording.images().iter().filter(|(id, _)| !images.contains_key(id));
+            self.bytes += new.map(|(_, bytes)| bytes).sum::<usize>();
+        }
+        self.images = Some(recording.images().clone());
+        self.bytes += recording.bytes();
 
         self.waiting.push(recording);
         // New memory takes more time than what was just used, so then there are no more of them than
@@ -174,8 +175,11 @@ impl Sums {
         // Each thread has a surface that is transparent between two drawings.
         let surface = || Surface::new(width as i32, height as i32);
         share(recordings.len(), surface, |surface, i| {
-            let Rect { left, top, right, bottom } = surface.draw(&recordings[i]).rounded_out();
-            // Nothing else has changed.
+            let changed = surface.draw(&recordings[i]);
+            if changed.is_empty() {
+                return;
+            }
+            let Rect { left, top, right, bottom } = changed.rounded_out();
             let across = 4 * left as usize..4 * right as usize;
             let down = top as usize..bottom as usize;
 

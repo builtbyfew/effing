@@ -57,6 +57,15 @@ impl Act {
         }
     }
 
+    /// Whether a part of what it paints is the same as when it paints everything. Skia goes through an
+    /// image in steps that it rounds, from where a row starts, except in perspective.
+    fn has_parts(&self, matrix: &Matrix) -> bool {
+        let Some(paint) = self.paint() else { return false };
+        let reads = matches!(self, Self::Picture { .. })
+            || paint.shader.as_ref().is_some_and(|shader| shader.reads_pixels());
+        !reads || !matrix.is_affine()
+    }
+
     /// Whether it can change more than what is under it.
     fn spreads(&self) -> bool {
         match self {
@@ -184,7 +193,11 @@ impl Recording {
             _ if self.is_blank => {}
             Act::Draw(path, paint) if is_opaque(paint) => self.covers.path(start, path, &matrix),
             Act::Fill(paint) if is_opaque(paint) => self.covers.fill(start),
-            Act::Picture { image, from, to, paint, .. } if is_opaque(paint) => {
+            // The cubic way to read a picture, never used in perspective, rounds its alpha so that what
+            // is under it can matter.
+            Act::Picture { image, from, to, sampling, paint }
+                if is_opaque(paint) && (*sampling != Sampling::Cubic || !matrix.is_affine()) =>
+            {
                 self.covers.picture(start, image, [from, to], &matrix);
             }
             _ => {}
@@ -262,16 +275,17 @@ impl Recording {
                 i = *next;
                 continue;
             }
-            let is_part = act.paint().is_some() && matches!(seen, Seen::Part(_));
-            if let Seen::Part(areas) = &seen
-                && is_part
-            {
+            let areas = match &seen {
+                Seen::Part(areas) if act.has_parts(matrix) => Some(areas),
+                _ => None,
+            };
+            if let Some(areas) = areas {
                 ffi::save(canvas.as_mut());
                 ffi::clip_to_areas(canvas.as_mut(), areas);
             }
             ffi::set_matrix(canvas.as_mut(), &matrix.0);
             act.perform(canvas.as_mut());
-            if is_part {
+            if areas.is_some() {
                 ffi::restore(canvas.as_mut());
             }
             i += 1;

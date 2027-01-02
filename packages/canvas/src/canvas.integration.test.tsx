@@ -750,6 +750,10 @@ describe("renderAverage", () => {
   // So that it isn't new to the drawings below, which don't look through what is.
   newContext().drawImage(card.canvas, 0, 0);
 
+  const stripes = newContext(140, 64);
+  for (let x = 0; x < 140; x++)
+    fill(stripes, x % 2 ? "#fff" : "#000", x, 0, 1, 64);
+
   const inPerspective = (ctx: Context, turn: number) => {
     const camera = new DOMMatrix();
     camera.m34 = -1 / 200;
@@ -793,6 +797,23 @@ describe("renderAverage", () => {
       fill(ctx, "lime", 0, 32, 32, 32);
       fill(ctx, "lime", 64, 32, 32, 32);
       fill(ctx, "lime", 0, 64, 96, 32);
+    },
+    "pictures at another size, behind something": (ctx, i) => {
+      fill(ctx, "#fff", 0, 0, 100, 100);
+      ctx.drawImage(stripes.canvas, 1.3, 2.7, 97, 45);
+      ctx.fillStyle = ctx.createPattern(stripes.canvas, "repeat");
+      ctx.setTransform(0.7, 0, 0, 0.7, 1.3, 50);
+      ctx.fillRect(0, 0, 130, 60);
+      ctx.resetTransform();
+      fill(ctx, "red", 30.5, 0, 35, 70 + i);
+    },
+    "something under a larger picture that is smoothed well": (ctx, i) => {
+      fill(ctx, "green", 0, 0, 100, 100);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(stripes.canvas, i, 0, 182, 101);
+    },
+    "nothing, now and then": (ctx, i) => {
+      if (i % 2) fill(ctx, "red", 0, 0, 50, 50);
     },
     "what shines through": (ctx, i) => {
       fill(ctx, "red", 0, 0, 100, 100);
@@ -1241,6 +1262,22 @@ describe("the context", () => {
       const { data } = ctx.getImageData(0, 0, 100, 100);
       expect(colorAt(ctx, 60, 90)).toEqual([0, 0, 255, 255]);
       expect(data.filter((n, i) => i % 4 === 0 && n > 0)).toHaveLength(0);
+    });
+
+    it("leaves nothing of a clip that is all behind the viewer", async () => {
+      const draw = (ctx: Context) => {
+        const matrix = new DOMMatrix();
+        matrix.m44 = -1;
+        ctx.setTransform(matrix);
+        ctx.rect(-80, -80, 50, 50);
+        ctx.clip();
+        ctx.resetTransform();
+        ctx.fillRect(0, 0, 100, 100);
+      };
+      const [plain, average] = [newContext(), newContext()];
+      draw(plain);
+      await average.renderAverage(1, draw);
+      expect([isBlank(plain), isBlank(average)]).toEqual([true, true]);
     });
 
     it("leaves the matrix as it is", async () => {

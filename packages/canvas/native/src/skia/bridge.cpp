@@ -244,6 +244,12 @@ void set_matrix(Canvas& canvas, const Matrix& matrix) { canvas.setMatrix(to_sk44
 void concat(Canvas& canvas, const Matrix& matrix) { canvas.concat(to_sk44(matrix)); }
 
 void clip_path(Canvas& canvas, const Outline& path) {
+  // Skia takes the mirror image of a rectangle that is as far behind the viewer everywhere.
+  const SkM44 matrix = canvas.getLocalToDevice();
+  if (matrix.rc(3, 0) == 0 && matrix.rc(3, 1) == 0 && matrix.rc(3, 3) <= 0) {
+    canvas.clipIRect(SkIRect::MakeEmpty());
+    return;
+  }
   canvas.clipPath(path.sk, SkClipOp::kIntersect, true);
 }
 
@@ -353,9 +359,9 @@ bool Outline::is_rect(Rect& rect) const {
   return true;
 }
 
-const SkPath& Path::drawn() const {
-  if (!cached) cached = sk.snapshot();
-  return *cached;
+const std::shared_ptr<Outline>& Path::outline() const {
+  if (!cached) cached = std::make_shared<Outline>(Outline{sk.snapshot()});
+  return cached;
 }
 
 Rect Path::bounds() const {
@@ -445,6 +451,7 @@ std::shared_ptr<Shader> image_shader(const Image& image, Spread across, Spread d
   const std::shared_ptr<Shader> shader =
       shared<Shader>(image.sk->makeShader(to_sk(across), to_sk(down), to_sk(sampling), &local));
   if (shader) {
+    shader->reads = true;
     shader->source = image.id();
     shader->source_bytes = image.sk->imageInfo().computeMinByteSize();
   }
@@ -455,8 +462,10 @@ std::shared_ptr<Shader> picture_shader(const Picture& picture, const Rect& tile,
                                        const Matrix& matrix) {
   const SkMatrix local = to_sk33(matrix);
   const SkRect sk_tile = to_sk(tile);
-  return shared<Shader>(picture.sk->makeShader(SkTileMode::kRepeat, SkTileMode::kRepeat,
-                                               SkFilterMode::kLinear, &local, &sk_tile));
+  const std::shared_ptr<Shader> shader = shared<Shader>(picture.sk->makeShader(
+      SkTileMode::kRepeat, SkTileMode::kRepeat, SkFilterMode::kLinear, &local, &sk_tile));
+  if (shader) shader->reads = true;
+  return shader;
 }
 
 std::shared_ptr<Shader> noise(bool fractal, Point frequency, int octaves, float seed, Point tile) {
